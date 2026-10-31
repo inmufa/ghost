@@ -1,0 +1,33 @@
+TEXTS = {
+    "command.doctor": "Check Ghost's own health",
+    "command.log": "Last runs",
+    "command.tasks": "Task ledger",
+    "doctor.head": "**Doctor**: {failed} problem(s)\n{lines}",
+    "doctor.line": "{mark} {label} {detail}",
+    "doctor.pass": "ok",
+    "doctor.fail": "FAIL",
+    "doctor.allowlist": "allowlist",
+    "doctor.bot_token_mode": "bot token file is private",
+    "doctor.session_mode": "telegram session is private",
+    "doctor.token_modes": "project token files are private",
+    "doctor.projects_file": "projects file",
+    "doctor.alias_clashes": "alias clashes",
+    "doctor.repo_folders": "repo folders exist",
+    "doctor.heartbeat": "watcher heartbeat",
+    "doctor.binary.claude": "claude binary",
+    "doctor.binary.glab": "glab binary",
+    "doctor.binary.gh": "gh binary",
+    "doctor.binary.git": "git binary",
+    "log.none": "No runs recorded yet.",
+    "log.head": "**Last runs**\n{lines}",
+    "log.line": "- {when} **{project}** {kind}, {seconds}s, {outcome}",
+    "cap.reached": (
+        "**Daily cap reached** ({cap} team-triggered runs). "
+        "Held {count} item(s) for **{project}**; your own commands still run."
+    ),
+    "outcome.ok": "done",
+    "outcome.timeout": "timed out",
+    "outcome.empty": "no output",
+    "outcome.crashed": "crashed",
+    "outcome.plan": "plan ready",
+}

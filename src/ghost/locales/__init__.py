@@ -1,6 +1,6 @@
-from ghost.locales import en
+from ghost.locales import en, ops, tasks
 
-TEXTS = en.TEXTS
+TEXTS = {**en.TEXTS, **ops.TEXTS, **tasks.TEXTS}
 
 
 def t(key: str, **ctx: object) -> str:

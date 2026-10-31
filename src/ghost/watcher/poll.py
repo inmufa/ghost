@@ -5,7 +5,8 @@ from telethon import TelegramClient
 from telethon.errors import RPCError
 from telethon.tl.custom import Message
 
-from ghost import runner
+from ghost import outbox, runlog, runner
+from ghost.locales import t
 from ghost.paths import StatePaths
 from ghost.projects import Project, ProjectRegistry, chat_projects
 from ghost.settings import Settings
@@ -87,6 +88,18 @@ async def collect(
     return batches
 
 
+def launch_batch(
+    paths: StatePaths, watch: WatchConfig, project: str, items: list[dict]
+) -> None:
+    if runlog.team_runs_today(paths) >= watch.daily_team_cap:
+        text = t(
+            "cap.reached", cap=watch.daily_team_cap, count=len(items), project=project
+        )
+        outbox.put(paths, text)
+        return
+    runner.launch(paths, {"kind": "team_batch", "items": items}, project)
+
+
 async def poll_loop(
     client: TelegramClient,
     settings: Settings,
@@ -105,9 +118,10 @@ async def poll_loop(
             log.info(
                 "poll ok: %d chats, %d batch(es)", len(state.last_id), len(batches)
             )
+            paths.heartbeat.touch()
             for project, items in batches.items():
                 spotted(paths, project, items)
-                runner.launch(paths, {"kind": "team_batch", "items": items}, project)
+                launch_batch(paths, watch, project, items)
         except (RPCError, OSError) as error:
             log.warning("poll failed, retrying next round: %s", error)
         await asyncio.sleep(watch.poll_seconds)

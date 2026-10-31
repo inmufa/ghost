@@ -19,6 +19,8 @@ COMMAND_NAMES = (
     "projects",
     "chats",
     "pending",
+    "doctor",
+    "log",
     "stop",
     "pause",
     "resume",

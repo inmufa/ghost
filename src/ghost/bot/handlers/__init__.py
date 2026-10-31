@@ -4,6 +4,7 @@ from ghost.bot.handlers import (
     approvals,
     commands,
     controls,
+    ops,
     plans,
     text,
     unknown,
@@ -16,6 +17,7 @@ def build_router() -> Router:
     root.include_routers(
         commands.router,
         controls.router,
+        ops.router,
         approvals.router,
         plans.router,
         voice.router,

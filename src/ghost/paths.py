@@ -78,6 +78,38 @@ class StatePaths:
     def watcher_state(self) -> Path:
         return self.root / "watcher_state.json"
 
+    @property
+    def runlog(self) -> Path:
+        return self.root / "runs.jsonl"
+
+    @property
+    def tasks(self) -> Path:
+        return self.root / "tasks"
+
+    @property
+    def questions(self) -> Path:
+        return self.root / "questions"
+
+    @property
+    def attachments(self) -> Path:
+        return self.root / "attachments"
+
+    @property
+    def worktrees(self) -> Path:
+        return self.root / "worktrees"
+
+    @property
+    def reminders(self) -> Path:
+        return self.root / "reminders.json"
+
+    @property
+    def intents(self) -> Path:
+        return self.root / "intents.json"
+
+    @property
+    def digest_state(self) -> Path:
+        return self.root / "digest.json"
+
     def ensure(self) -> None:
         for folder in (
             self.outbox,
@@ -93,5 +125,9 @@ class StatePaths:
             self.plans_used,
             self.requests,
             self.notes,
+            self.tasks,
+            self.questions,
+            self.attachments,
+            self.worktrees,
         ):
             folder.mkdir(parents=True, exist_ok=True)

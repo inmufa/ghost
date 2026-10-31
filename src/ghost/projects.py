@@ -1,6 +1,9 @@
 import json
+import re
 from dataclasses import dataclass
 from pathlib import Path
+
+KEY_PATTERN = re.compile(r"^[A-Za-z0-9_.-]{1,40}$")
 
 
 @dataclass(frozen=True)
@@ -12,6 +15,10 @@ class Project:
     dms: frozenset[int]
     approver: int | None
     aliases: frozenset[str]
+    worktree: bool = False
+    health_url: str = ""
+    orders: tuple[dict, ...] = ()
+    reply_tier: str = "draft"
 
 
 def load_projects(path: Path) -> dict[str, Project]:
@@ -25,6 +32,10 @@ def load_projects(path: Path) -> dict[str, Project]:
             dms=frozenset(int(chat) for chat in data.get("dms", {})),
             approver=data.get("approver"),
             aliases=frozenset({name, *data.get("aliases", [])}),
+            worktree=bool(data.get("worktree", False)),
+            health_url=data.get("health_url", ""),
+            orders=tuple(data.get("orders", [])),
+            reply_tier=data.get("reply_tier", "draft"),
         )
         for name, data in raw.items()
         if isinstance(data, dict) and "policy" in data

@@ -4,9 +4,10 @@ import os
 import shutil
 import subprocess
 import sys
+import time
 from pathlib import Path
 
-from ghost import control, outbox, plans
+from ghost import control, outbox, plans, runlog, tokens
 from ghost.locales import t
 from ghost.paths import StatePaths
 from ghost.projects import load_projects
@@ -49,7 +50,9 @@ def build_prompt(
     )
 
 
-def execute(settings: Settings, prompt: str, repo: str, *, plan_mode: bool) -> str:
+def execute(
+    settings: Settings, prompt: str, repo: str, *, plan_mode: bool, project: str = ""
+) -> tuple[str, str]:
     command = [
         settings.CLAUDE_BIN,
         "-p",
@@ -67,10 +70,12 @@ def execute(settings: Settings, prompt: str, repo: str, *, plan_mode: bool) -> s
             text=True,
             timeout=TIMEOUT_SECONDS,
             check=False,
+            env=tokens.worker_env(settings.TOKENS_DIR, project),
         )
     except subprocess.TimeoutExpired:
-        return t("worker.timeout")
-    return result.stdout or result.stderr or t("worker.empty")
+        return t("worker.timeout"), "timeout"
+    text = result.stdout or result.stderr
+    return (text, "ok") if text else (t("worker.empty"), "empty")
 
 
 def claim(paths: StatePaths, run_file: Path) -> Path | None:
@@ -86,11 +91,11 @@ def claim(paths: StatePaths, run_file: Path) -> Path | None:
 
 def work(
     settings: Settings, paths: StatePaths, claimed: Path, name: str, *, plan_mode: bool
-) -> str:
+) -> tuple[str, str]:
     project = load_projects(settings.projects_file).get(name)
     prompt = build_prompt(settings, paths, claimed, name, plan_mode=plan_mode)
     repo = project.repo if project else str(Path.home())
-    return execute(settings, prompt, repo, plan_mode=plan_mode)
+    return execute(settings, prompt, repo, plan_mode=plan_mode, project=name)
 
 
 def finish(
@@ -118,12 +123,25 @@ def run(run_file: Path) -> None:
         name = payload.get("project") or "general"
         plan_mode = payload.get("kind") in PLAN_KINDS
         paths.active_file.write_text(json.dumps({"pid": os.getpid(), "project": name}))
+        started = time.time()
         try:
-            report = work(settings, paths, claimed, name, plan_mode=plan_mode)
-            as_plan = plan_mode
+            report, outcome = work(settings, paths, claimed, name, plan_mode=plan_mode)
+            as_plan = plan_mode and outcome == "ok"
         except (OSError, KeyError, ValueError) as error:
-            report, as_plan = t("worker.failed", name=name, error=error), False
+            report, outcome, as_plan = (
+                t("worker.failed", name=name, error=error),
+                "crashed",
+                False,
+            )
+        kind = payload.get("kind") or "owner"
         finish(paths, claimed, name, report, as_plan=as_plan)
+        runlog.record(
+            paths,
+            project=name,
+            kind=kind,
+            seconds=time.time() - started,
+            outcome=outcome,
+        )
 
 
 if __name__ == "__main__":
