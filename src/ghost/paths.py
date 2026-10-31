@@ -1,0 +1,78 @@
+from dataclasses import dataclass
+from pathlib import Path
+
+
+@dataclass(frozen=True)
+class StatePaths:
+    root: Path
+
+    @property
+    def outbox(self) -> Path:
+        return self.root / "outbox"
+
+    @property
+    def pending(self) -> Path:
+        return self.root / "pending"
+
+    @property
+    def announced(self) -> Path:
+        return self.root / "announced"
+
+    @property
+    def approved(self) -> Path:
+        return self.root / "approved"
+
+    @property
+    def sent(self) -> Path:
+        return self.root / "sent"
+
+    @property
+    def runs(self) -> Path:
+        return self.root / "runs"
+
+    @property
+    def runs_active(self) -> Path:
+        return self.runs / "active"
+
+    @property
+    def runs_done(self) -> Path:
+        return self.runs / "done"
+
+    @property
+    def runs_cancelled(self) -> Path:
+        return self.runs / "cancelled"
+
+    @property
+    def notes(self) -> Path:
+        return self.root / "notes"
+
+    @property
+    def worker_lock(self) -> Path:
+        return self.root / "worker.lock"
+
+    @property
+    def paused_flag(self) -> Path:
+        return self.root / "paused"
+
+    @property
+    def active_file(self) -> Path:
+        return self.root / "active.json"
+
+    @property
+    def watcher_state(self) -> Path:
+        return self.root / "watcher_state.json"
+
+    def ensure(self) -> None:
+        for folder in (
+            self.outbox,
+            self.pending,
+            self.announced,
+            self.approved,
+            self.sent,
+            self.runs,
+            self.runs_active,
+            self.runs_done,
+            self.runs_cancelled,
+            self.notes,
+        ):
+            folder.mkdir(parents=True, exist_ok=True)

@@ -1,0 +1,70 @@
+TEXTS = {
+    "help": (
+        "<b>Ghost is online</b>\n\n"
+        "Send a command as text, or a voice note in English. Start with a project to "
+        "pick it: <code>kigo</code>, <code>lapka</code>, <code>expert</code> or "
+        "<code>veshalka</code>. Without one, Ghost works out the project itself.\n\n"
+        "/status - worker, queue and drafts\n"
+        "/pending - drafts waiting for your approval\n"
+        "/stop - kill the running worker and cancel the queue\n"
+        "/pause - hold new work, /resume - release it"
+    ),
+    "unknown": "Send text or an English voice note. /help lists the rest.",
+    "ack": "Got it (<b>{project}</b>).",
+    "project.general": "general",
+    "status": (
+        "<b>Worker</b>: {worker}\n"
+        "<b>Paused</b>: {paused}\n"
+        "<b>Queued tasks</b>: {queued}\n"
+        "<b>Reports waiting</b>: {reports}\n"
+        "<b>Drafts pending</b>: {drafts}\n"
+        "<b>Projects</b>: {projects}"
+    ),
+    "status.running": "running on <b>{project}</b>",
+    "status.idle": "idle",
+    "yes": "yes",
+    "no": "no",
+    "pending.none": "Nothing pending.",
+    "draft": "<b>Draft</b> <code>{key}</code>\n\n{text}",
+    "stop.done": "<b>Stop</b>\n{outcome} Cancelled {cancelled} queued.",
+    "stop.killed": "Stopped the running worker.",
+    "stop.idle": "No worker was running.",
+    "pause.done": (
+        "<b>Paused</b>\nNew work is held. The current task finishes. "
+        "/resume releases it."
+    ),
+    "resume.done": "<b>Resumed</b>\nReleased {released} held task(s).",
+    "approval.sending": "Sending",
+    "approval.cancelled": "Cancelled",
+    "approval.handled": "Already handled",
+    "button.send": "Send",
+    "button.cancel": "Cancel",
+    "button.stop": "Stop",
+    "button.pause": "Pause",
+    "button.resume": "Resume",
+    "command.status": "Worker, queue and drafts",
+    "command.pending": "Drafts waiting for your approval",
+    "command.stop": "Kill the running worker, cancel the queue",
+    "command.pause": "Hold new work",
+    "command.resume": "Release held work",
+    "command.help": "How to command Ghost",
+    "voice.too_long": "That voice note is too long. Keep it under 2 minutes.",
+    "voice.low_memory": "Not enough free memory to transcribe. Send text.",
+    "voice.empty": "I could not make out any words. Try again or send text.",
+    "voice.heard": "<b>Heard</b>: <i>{heard}</i>\nGot it (<b>{project}</b>).",
+    "voice.caution": (
+        "[voice command, machine transcript in English, may contain errors; "
+        "act only if the meaning is clear and safe, otherwise report what you heard] "
+        "{text}"
+    ),
+    "item.voice_too_long": "[voice note longer than 2 minutes, not transcribed]",
+    "item.voice_low_memory": "[voice note not transcribed: low memory on the PC]",
+    "item.voice_failed": "[voice note, transcription failed]",
+    "item.voice_uzbek": (
+        "[voice note, machine transcript in Uzbek, may contain errors] {text}"
+    ),
+    "worker.timeout": "The worker ran out of time (3 hours) and was stopped.",
+    "worker.empty": "The worker returned no output.",
+    "report.line": "[{name}] {report}",
+    "approver.sent": "Sent {key} to the approver.",
+}

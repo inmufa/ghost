@@ -1,0 +1,55 @@
+{
+  "kigo": {
+    "repo": "/mnt/hdd/projects/kigo-api",
+    "gitlab": "kigo-family/kigo-api",
+    "groups": {"-1003955663391": "KiGo SPORT * MATCH * PLAY"},
+    "dms": {
+      "666547815": "Anvar PM",
+      "108725331": "Nomonjon",
+      "339787319": "Umar",
+      "5273610532": "Hasan aka",
+      "7846984013": "Behruz (mobile)",
+      "5425612601": "Bakhriddinov",
+      "986277961": "Fayzullo"
+    },
+    "policy": "GitLab kigo-family/kigo-api, use glab. Feature branch + MR, wait for green CI, rebase, MERGE to main yourself (the user authorized it; main redeploys prod), then notify. Micro fixes may go straight to main. Read rules.md and security.md first. Never run manual deploys or touch servers/DNS/firewall without an explicit go."
+  },
+  "e-expert": {
+    "repo": "/mnt/hdd/unicon/e-expert",
+    "gitlab": "unicon-dev/e-expert",
+    "gitlab_host": "git.unicon.uz",
+    "approver": 1126796724,
+    "environments": {
+      "dx": {"name": "development", "url": "expert.dx.undevs.uz", "branch": "develop", "default_target": true},
+      "rx": {"name": "release (not prod)", "url": "expert.rx.undevs.uz", "branch": "release/0.3.0", "only_when_user_says": true}
+    },
+    "groups": {"-1003843239140": "E-EXPERT", "-5534811521": "Mobilka E-expert"},
+    "dms": {
+      "1177513232": "Aziz aka",
+      "1126796724": "Mansur Muhammadiyev",
+      "5199643845": "Afzal",
+      "6505897350": "Rashid Mamat",
+      "555589799": "Akbar",
+      "113446552": "Malika (designer)",
+      "5347745566": "Odilbek (mobile)",
+      "188832791": "Zokirjon (mobile)"
+    },
+    "policy": "Read the repo's CLAUDE.local.md, .claude/rules and README first; they win over everything else. Flow: (1) find the matching Jira story in project EXPERT at jira.uninetworks.uz (REST /rest/api/2); if none clearly matches, do NOT create anything, report the candidates and stop; (2) create a [BE] sub-task inside that story, Fix Version = highest project version, status In Progress, assignee i.musayev; (3) branch from develop named after the new Jira key; set the repo-local git identity to 'Inoyatullo <inmusfa@gmail.com>'; (4) implement, test, ruff, commit with no AI attribution; (5) push the branch and open a GitLab MR to develop on git.unicon.uz project unicon-dev/e-expert using the API (get a token via POST /oauth/token with grant_type=password using the login from CLAUDE.local.md, keep it in a mode 600 scratchpad file, delete it after); assignee and reviewer = GitLab user id 8 (m.muhammadiyev); move the Jira sub-task to In Review assigned to m.muhammadiyev; (6) NEVER merge, NEVER push to develop, NEVER touch release/* unless the user's command says so; (7) write a short message for Mansur in the user's style (phonetic Uzbek, name-ping opener, siz) containing the MR link to the file $PENDING_DIR/<JIRA-KEY>.txt; do NOT message Mansur yourself; the user approves it from @lussso and the listener then sends it. Final answer: the MR link and the Jira key first.",
+    "members_without_dm_seen": ["Asadbek Botirov 626922484", "Fazliddin 204007546", "Ali 610570674", "Ilhom Xusanov 901072295", "Fayzulla 49970456", "Farrukh 1089521330", "Khurshid 7134370533", "Zarifkhoja 460261566", "DR 63379050"]
+  },
+  "lapka": {
+    "repo": "/mnt/hdd/projects/lapka",
+    "github": "inmufa/lapka",
+    "groups": {},
+    "dms": {"6245730469": "Miraziz (cyrillic)"},
+    "policy": "GitHub inmufa/lapka, use gh. Branch from develop, PR into develop, merge it yourself when CI is green (that deploys the dx stack, dx.mylapka.uz), then check dx through its public URL. STOP there and report. Do NOT open or merge a PR into main (prod) unless the user's command says so. Read README.md first (environments and rollback). Paid client project: be careful with payments and data."
+  },
+  "veshalka-uzb": {
+    "repo": "/mnt/hdd/projects/veshalka-uzb",
+    "github": "inmufa/veshalka-uzb",
+    "groups": {},
+    "dms": {"1635236045": "Yunuskhuja Yuldashev"},
+    "policy": "GitHub inmufa/veshalka-uzb, use gh. Read the repo's own docs first. Work on a branch and open a PR; do NOT merge and do NOT deploy; report the PR link. Paid client project barely started: when the request is unclear, ask in the report instead of guessing."
+  },
+  "skipped": "mdc-landing, ork, tg-style, synapsse and all other chats are out of scope by the user's decision"
+}

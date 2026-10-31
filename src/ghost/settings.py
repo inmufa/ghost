@@ -1,0 +1,41 @@
+from functools import lru_cache
+from pathlib import Path
+
+from pydantic import SecretStr
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+ROOT = Path(__file__).resolve().parents[2]
+CONFIG_DIR = Path.home() / ".config" / "ghost"
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_file=CONFIG_DIR / "bot.env", extra="ignore")
+
+    ALLOWED_IDS: frozenset[int] = frozenset({6829227018, 1120883710})
+    REPORT_CHAT_ID: int = 6829227018
+    STATE_DIR: Path = Path.home() / ".local" / "state" / "ghost"
+    ASR_HOME: Path = Path.home() / ".local" / "share" / "ghost" / "asr"
+    CLAUDE_BIN: str = "claude"
+    FFMPEG_BIN: str = "/mnt/hdd/tools/bin/ffmpeg"
+    MIN_FREE_MB_FOR_ASR: int = 900
+    MAX_VOICE_SECONDS: int = 120
+
+    TG_ENV_FILE: Path = Path.home() / ".config" / "telegram" / ".env"
+    TG_SESSION: Path = Path.home() / ".config" / "telegram" / "session"
+
+    @property
+    def projects_file(self) -> Path:
+        return ROOT / "config" / "projects.json"
+
+    @property
+    def watch_file(self) -> Path:
+        return ROOT / "config" / "watch.json"
+
+
+class BotSettings(Settings):
+    BOT_TOKEN: SecretStr
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()

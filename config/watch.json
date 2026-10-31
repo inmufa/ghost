@@ -1,0 +1,6 @@
+{
+  "poll_seconds": 300,
+  "gitlab_project": "kigo-family/kigo-api",
+  "issue_project": "kigo",
+  "triggers": ["inoyatullo", "inmufa", "inoyat", "иноятулло", "task", "vazifa", "bug", "xato", "fix", "issue", "mr ", "deploy", "backend", "api"]
+}
