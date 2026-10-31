@@ -60,6 +60,12 @@ def execute(settings: Settings, prompt: str, repo: str) -> str:
     return result.stdout or result.stderr or t("worker.empty")
 
 
+def work(settings: Settings, paths: StatePaths, claimed: Path, name: str) -> str:
+    project = load_projects(settings.projects_file).get(name)
+    prompt = build_prompt(settings, paths, claimed, name)
+    return execute(settings, prompt, project.repo if project else str(Path.home()))
+
+
 def claim(paths: StatePaths, run_file: Path) -> Path | None:
     if control.is_paused(paths):
         return None
@@ -82,11 +88,10 @@ def run(run_file: Path) -> None:
             return
         name = json.loads(claimed.read_text()).get("project") or "general"
         paths.active_file.write_text(json.dumps({"pid": os.getpid(), "project": name}))
-        project = load_projects(settings.projects_file).get(name)
-        prompt = build_prompt(settings, paths, claimed, name)
-        report = execute(
-            settings, prompt, project.repo if project else str(Path.home())
-        )
+        try:
+            report = work(settings, paths, claimed, name)
+        except (OSError, KeyError, ValueError) as error:
+            report = t("worker.failed", name=name, error=error)
         paths.active_file.unlink(missing_ok=True)
         shutil.move(claimed, paths.runs_done / claimed.name)
     outbox.put(paths, t("report.line", name=name, report=report))

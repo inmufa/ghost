@@ -10,6 +10,7 @@ from ghost.paths import StatePaths
 from ghost.projects import Project, chat_projects
 from ghost.settings import Settings
 from ghost.watcher.issues import WatchConfig, new_issues
+from ghost.watcher.notice import spotted
 from ghost.watcher.state import WatcherState
 from ghost.watcher.triage import is_relevant
 from ghost.watcher.voice import voice_text
@@ -105,6 +106,7 @@ async def poll_loop(
                 "poll ok: %d chats, %d batch(es)", len(state.last_id), len(batches)
             )
             for project, items in batches.items():
+                spotted(paths, project, items)
                 runner.launch(paths, {"kind": "team_batch", "items": items}, project)
         except (RPCError, OSError) as error:
             log.warning("poll failed, retrying next round: %s", error)
