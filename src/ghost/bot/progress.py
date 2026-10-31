@@ -9,7 +9,9 @@ from ghost import ledger
 from ghost.locales import t
 from ghost.paths import StatePaths
 
-TICK_SECONDS = 3
+TICK_SECONDS = 2
+WORD_TICKS = 4
+DOT_CYCLE = 4
 MAX_TICKS = 3600
 FINAL = {"ok", "plan", "timeout", "empty", "crashed", "cancelled"}
 _running: set[asyncio.Task] = set()
@@ -39,7 +41,8 @@ async def animate(bot: Bot, sent: Message, paths: StatePaths, key: str) -> None:
                 await bot.delete_message(sent.chat.id, sent.message_id)
             return
         pool = frames("running" if status == "running" else "queued")
-        await _edit(bot, sent, pool[tick % len(pool)])
+        word = pool[tick // WORD_TICKS % len(pool)]
+        await _edit(bot, sent, word + "." * (tick % DOT_CYCLE))
         await asyncio.sleep(TICK_SECONDS)
 
 
