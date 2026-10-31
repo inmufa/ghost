@@ -69,4 +69,4 @@ async def test_text_command_starts_a_worker_and_acknowledges(paths, monkeypatch)
 def test_progress_frame_has_a_tag_and_cycling_dots():
     assert frame("scan", 0) == "<code>[*] scan</code>"
     assert frame("scan", 3) == "<code>[*] scan...</code>"
-    assert frame("done", 4, "+") == "<code>[+] done</code>"
+    assert frame("done", 4, "x") == "<code>[x] done</code>"

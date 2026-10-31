@@ -12,7 +12,7 @@ from ghost.paths import StatePaths
 TICK_SECONDS = 1
 WORD_TICKS = 10
 DOT_CYCLE = 4
-MARKS = "***+"
+FLICKER = "*+x+"
 MAX_TICKS = 3600
 FINAL = {"ok", "plan", "timeout", "empty", "crashed", "cancelled"}
 _running: set[asyncio.Task] = set()
@@ -47,7 +47,7 @@ async def animate(bot: Bot, sent: Message, paths: StatePaths, key: str) -> None:
             return
         pool = frames("running" if status == "running" else "queued")
         word = pool[tick // WORD_TICKS % len(pool)]
-        mark = MARKS[tick // WORD_TICKS % len(MARKS)] if status == "running" else "-"
+        mark = FLICKER[tick % len(FLICKER)]
         await _edit(bot, sent, frame(word, tick, mark))
         await asyncio.sleep(TICK_SECONDS)
 
