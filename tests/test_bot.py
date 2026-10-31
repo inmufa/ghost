@@ -1,0 +1,52 @@
+from types import SimpleNamespace
+from unittest.mock import AsyncMock
+
+from ghost import runner
+from ghost.bot.handlers.text import command_text
+from ghost.bot.middlewares.allowlist import AllowlistMiddleware
+
+
+def private(user_id):
+    return {
+        "event_from_user": SimpleNamespace(id=user_id),
+        "event_chat": SimpleNamespace(type="private"),
+    }
+
+
+async def test_allowlist_lets_the_owner_through_and_drops_others():
+    calls = []
+
+    async def handler(event, data):
+        calls.append(event)
+        return "ok"
+
+    middleware = AllowlistMiddleware(frozenset({1}))
+    assert await middleware(handler, "e1", private(1)) == "ok"
+    assert await middleware(handler, "e2", private(2)) is None
+    assert await middleware(handler, "e3", {}) is None
+    assert calls == ["e1"]
+
+
+async def test_allowlisted_user_is_ignored_inside_a_group():
+    async def handler(event, data):
+        return "ok"
+
+    middleware = AllowlistMiddleware(frozenset({1}))
+    in_group = {
+        "event_from_user": SimpleNamespace(id=1),
+        "event_chat": SimpleNamespace(type="supergroup"),
+    }
+    assert await middleware(handler, "e", in_group) is None
+
+
+async def test_text_command_starts_a_worker_and_acknowledges(paths, monkeypatch):
+    launched = []
+    monkeypatch.setattr(
+        runner,
+        "launch",
+        lambda p, payload, project: launched.append((payload, project)),
+    )
+    message = SimpleNamespace(text="kigo fix issue 3", answer=AsyncMock())
+    await command_text(message, paths)
+    assert launched == [({"source": "bot", "text": "fix issue 3"}, "kigo")]
+    message.answer.assert_awaited_once_with("Got it (<b>kigo</b>).")
