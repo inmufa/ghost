@@ -101,6 +101,9 @@ async def poll_loop(
             if issues:
                 batches.setdefault(watch.issue_project, []).extend(issues)
             state.save(paths)
+            log.info(
+                "poll ok: %d chats, %d batch(es)", len(state.last_id), len(batches)
+            )
             for project, items in batches.items():
                 runner.launch(paths, {"kind": "team_batch", "items": items}, project)
         except (RPCError, OSError) as error:
