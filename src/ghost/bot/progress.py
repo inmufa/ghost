@@ -1,5 +1,6 @@
 import asyncio
 import contextlib
+import json
 
 from aiogram import Bot
 from aiogram.exceptions import TelegramAPIError
@@ -42,11 +43,17 @@ def stage_of(paths: StatePaths, key: str, total: int) -> int:
     return min(int(digit), total) if digit.isdigit() and int(digit) else 1
 
 
+def orphaned(paths: StatePaths, key: str) -> bool:
+    file = paths.active_file
+    active = json.loads(file.read_text()) if file.exists() else {}
+    return active.get("key") != key
+
+
 async def animate(bot: Bot, sent: Message, paths: StatePaths, key: str) -> None:
     for tick in range(MAX_TICKS):
         task = ledger.get(paths, key)
         status = task.status if task else "ok"
-        if status in FINAL:
+        if status in FINAL or (status == "running" and orphaned(paths, key)):
             with contextlib.suppress(TelegramAPIError):
                 await bot.delete_message(sent.chat.id, sent.message_id)
             return

@@ -13,7 +13,7 @@ from ghost import (
     runner,
     worker,
 )
-from ghost.bot.progress import stage_of
+from ghost.bot.progress import orphaned, stage_of
 from ghost.settings import Settings
 from ghost.watcher.approvals import target_of
 
@@ -126,3 +126,11 @@ def test_stage_comes_from_the_workers_file(paths):
     assert stage_of(paths, "k", 4) == 3
     (paths.stages / "k").write_text("9")
     assert stage_of(paths, "k", 4) == 4
+
+
+def test_orphaned_running_task_detected(paths):
+    assert orphaned(paths, "k")
+    paths.active_file.write_text('{"key": "k"}')
+    assert not orphaned(paths, "k")
+    paths.active_file.write_text('{"key": "other"}')
+    assert orphaned(paths, "k")
