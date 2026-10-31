@@ -1,3 +1,4 @@
+from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
@@ -45,7 +46,9 @@ async def test_text_command_starts_a_worker_and_acknowledges(paths, monkeypatch)
     monkeypatch.setattr(
         runner,
         "launch",
-        lambda p, payload, project: launched.append((payload, project)),
+        lambda p, payload, project: (
+            launched.append((payload, project)) or Path("1.json")
+        ),
     )
     projects = {
         "kigo": Project(
@@ -53,8 +56,9 @@ async def test_text_command_starts_a_worker_and_acknowledges(paths, monkeypatch)
         )
     }
     registry = SimpleNamespace(get=lambda: projects)
+    monkeypatch.setattr("ghost.bot.handlers.text.track", lambda *args: None)
     message = SimpleNamespace(text="kigo fix issue 3", answer=AsyncMock())
-    await command_text(message, paths, registry)
+    await command_text(message, AsyncMock(), paths, registry)
     assert launched == [
         ({"source": "bot", "kind": "owner", "text": "fix issue 3"}, "kigo")
     ]

@@ -30,7 +30,7 @@ def test_placeholders_are_plain_names(key):
 
 
 def test_t_fills_placeholders():
-    assert t("ack", project="kigo") == "Got it (<b>kigo</b>)."
+    assert t("ack", tag=t("project.tag", project="kigo")) == "Got it (<b>kigo</b>)."
 
 
 def test_dynamic_button_and_command_keys_exist():

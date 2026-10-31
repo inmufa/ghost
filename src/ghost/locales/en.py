@@ -15,8 +15,8 @@ TEXTS = {
         "/pause - hold new work, /resume - release it"
     ),
     "unknown": "Send text or an English voice note. /help lists the rest.",
-    "ack": "Got it (<b>{project}</b>).",
-    "project.general": "no project named, working it out",
+    "ack": "Got it{tag}.",
+    "project.tag": " (<b>{project}</b>)",
     "status": (
         "<b>Worker</b>: {worker}\n"
         "<b>Paused</b>: {paused}\n"
@@ -74,7 +74,7 @@ TEXTS = {
     "voice.too_long": "That voice note is too long. Keep it under 2 minutes.",
     "voice.low_memory": "Not enough free memory to transcribe. Send text.",
     "voice.empty": "I could not make out any words. Try again or send text.",
-    "voice.heard": "<b>Heard</b>: <i>{heard}</i>\nGot it (<b>{project}</b>).",
+    "voice.heard": "<b>Heard</b>: <i>{heard}</i>\nGot it{tag}.",
     "voice.caution": (
         "[voice command, machine transcript in English, may contain errors; "
         "act only if the meaning is clear and safe, otherwise report what you heard] "
