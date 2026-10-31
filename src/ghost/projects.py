@@ -83,4 +83,8 @@ def route(text: str, projects: dict[str, Project]) -> tuple[str | None, str]:
     }
     if key in owners and rest.strip():
         return owners[key], rest.strip()
+    words = {w.lower().strip("?.,!:;") for w in text.split()}
+    named = {owners[word] for word in words if word in owners}
+    if len(named) == 1:
+        return named.pop(), text.strip()
     return None, text.strip()

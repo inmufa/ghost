@@ -16,7 +16,7 @@ TEXTS = {
     ),
     "unknown": "Send text or an English voice note. /help lists the rest.",
     "ack": "Got it (<b>{project}</b>).",
-    "project.general": "general",
+    "project.general": "no project named, working it out",
     "status": (
         "<b>Worker</b>: {worker}\n"
         "<b>Paused</b>: {paused}\n"

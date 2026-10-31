@@ -22,7 +22,8 @@ QUESTION_MODEL = "haiku"
 READ_ONLY_TOOLS = (
     "Read Grep Glob Bash(git log:*) Bash(git diff:*) Bash(git status:*) "
     "Bash(git show:*) Bash(glab issue view:*) Bash(glab mr view:*) "
-    "Bash(gh issue view:*) Bash(gh pr view:*)"
+    "Bash(gh issue view:*) Bash(gh pr view:*) Bash(glab issue list:*) "
+    "Bash(glab mr list:*) Bash(gh issue list:*) Bash(gh pr list:*)"
 )
 
 

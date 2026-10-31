@@ -1,6 +1,7 @@
 import json
 
 from ghost.projects import (
+    Project,
     ProjectRegistry,
     all_aliases,
     chat_projects,
@@ -59,7 +60,7 @@ def test_route_picks_the_project_from_any_alias(tmp_path):
 def test_route_without_a_project_keeps_the_text(tmp_path):
     projects = load_projects(write(tmp_path, SAMPLE))
     assert route("what is open?", projects) == (None, "what is open?")
-    assert route("kigo", projects) == (None, "kigo")
+    assert route("kigo", projects) == ("kigo", "kigo")
 
 
 def test_registry_picks_up_a_new_project_without_restart(tmp_path):
@@ -79,3 +80,17 @@ def test_registry_keeps_the_old_list_while_the_file_is_broken(tmp_path):
     file.write_text("{ not json")
     file.touch()
     assert set(registry.get()) == before
+
+
+def test_a_project_named_mid_sentence_is_found():
+    kigo = Project(
+        "kigo", "/r", "p", frozenset(), frozenset(), None, frozenset({"kigo"})
+    )
+    lapka = Project(
+        "lapka", "/r", "p", frozenset(), frozenset(), None, frozenset({"lapka"})
+    )
+    both = {"kigo": kigo, "lapka": lapka}
+    text = "are all the tasks from kigo done?"
+    assert route(text, both) == ("kigo", text)
+    assert route("kigo and lapka status", both)[0] == "kigo"
+    assert route("what is open?", both)[0] is None
