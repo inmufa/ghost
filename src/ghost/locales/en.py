@@ -95,6 +95,6 @@ TEXTS = {
     "worker.failed": "**Worker crashed** on {name}: {error}",
     "worker.timeout": "The worker ran out of time (3 hours) and was stopped.",
     "worker.empty": "The worker returned no output.",
-    "report.line": "[{name}] {report}",
+    "report.line": "{report}",
     "approver.sent": "Sent {key} to the approver.",
 }
