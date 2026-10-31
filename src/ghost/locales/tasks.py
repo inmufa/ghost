@@ -1,6 +1,6 @@
 TEXTS = {
-    "progress.queued": "[ o  ] waiting|[  o ] waiting|[   o] waiting|[  o ] waiting",
-    "progress.running": "(o_o) thinking|(-_-) reading|(o_o) working|(^_^) nearly there",
+    "progress.queued": "waiting for a slot",
+    "progress.running": "scanning repo|tracing history|building patch|verifying output",
     "tasks.none": "No tasks yet.",
     "tasks.head": "**Tasks**\n{lines}",
     "tasks.line": "- `{key}` {status} **{project}** {kind}: {summary}",

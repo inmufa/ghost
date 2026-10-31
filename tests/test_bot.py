@@ -5,6 +5,7 @@ from unittest.mock import AsyncMock
 from ghost import runner
 from ghost.bot.handlers.text import command_text
 from ghost.bot.middlewares.allowlist import AllowlistMiddleware
+from ghost.bot.progress import frame
 from ghost.projects import Project
 
 
@@ -63,3 +64,9 @@ async def test_text_command_starts_a_worker_and_acknowledges(paths, monkeypatch)
         ({"source": "bot", "kind": "owner", "text": "fix issue 3"}, "kigo")
     ]
     message.answer.assert_awaited_once_with("Got it (<b>kigo</b>).")
+
+
+def test_progress_frame_has_a_tag_and_cycling_dots():
+    assert frame("scan", 0) == "<code>[*] scan</code>"
+    assert frame("scan", 3) == "<code>[*] scan...</code>"
+    assert frame("done", 4, "+") == "<code>[+] done</code>"

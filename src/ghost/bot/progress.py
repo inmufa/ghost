@@ -9,9 +9,10 @@ from ghost import ledger
 from ghost.locales import t
 from ghost.paths import StatePaths
 
-TICK_SECONDS = 2
-WORD_TICKS = 4
+TICK_SECONDS = 1
+WORD_TICKS = 10
 DOT_CYCLE = 4
+MARKS = "***+"
 MAX_TICKS = 3600
 FINAL = {"ok", "plan", "timeout", "empty", "crashed", "cancelled"}
 _running: set[asyncio.Task] = set()
@@ -32,6 +33,10 @@ async def _edit(bot: Bot, sent: Message, text: str) -> None:
         )
 
 
+def frame(word: str, tick: int, mark: str = "*") -> str:
+    return f"<code>[{mark}] {word}{'.' * (tick % DOT_CYCLE)}</code>"
+
+
 async def animate(bot: Bot, sent: Message, paths: StatePaths, key: str) -> None:
     for tick in range(MAX_TICKS):
         task = ledger.get(paths, key)
@@ -42,7 +47,8 @@ async def animate(bot: Bot, sent: Message, paths: StatePaths, key: str) -> None:
             return
         pool = frames("running" if status == "running" else "queued")
         word = pool[tick // WORD_TICKS % len(pool)]
-        await _edit(bot, sent, word + "." * (tick % DOT_CYCLE))
+        mark = MARKS[tick // WORD_TICKS % len(MARKS)] if status == "running" else "-"
+        await _edit(bot, sent, frame(word, tick, mark))
         await asyncio.sleep(TICK_SECONDS)
 
 
