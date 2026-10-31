@@ -35,10 +35,8 @@ async def animate(bot: Bot, sent: Message, paths: StatePaths, key: str) -> None:
         task = ledger.get(paths, key)
         status = task.status if task else "ok"
         if status in FINAL:
-            done = t(
-                "progress.final", label=label, status=t(f"status.{status}")
-            ).strip()
-            await _edit(bot, sent, done)
+            with contextlib.suppress(TelegramAPIError):
+                await bot.delete_message(sent.chat.id, sent.message_id)
             return
         pool = frames("running" if status == "running" else "queued")
         await _edit(bot, sent, pool[tick % len(pool)])
