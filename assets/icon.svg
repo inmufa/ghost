@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="1024" height="1024">
+  <defs>
+    <linearGradient id="plate" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1A1F26"/>
+      <stop offset="1" stop-color="#0B0D10"/>
+    </linearGradient>
+    <radialGradient id="spec" cx="0.5" cy="0" r="0.9">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.12"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="bone" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#F6F4EE"/>
+      <stop offset="1" stop-color="#BDB9AF"/>
+    </linearGradient>
+    <linearGradient id="rim" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.7"/>
+      <stop offset="0.4" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+    <mask id="cut" maskUnits="userSpaceOnUse" x="0" y="0" width="120" height="120">
+      <rect width="120" height="120" fill="#FFFFFF"/>
+      <polygon points="42,48 78,48 82,52 78,56 42,56 38,52" fill="#000000"/>
+    </mask>
+  </defs>
+  <rect width="120" height="120" rx="27" fill="url(#plate)"/>
+  <rect width="120" height="120" rx="27" fill="url(#spec)"/>
+  <rect x="0.5" y="0.5" width="119" height="119" rx="26.5" fill="none" stroke="#FFFFFF" stroke-opacity="0.1"/>
+  <g transform="translate(18 16.6) scale(0.7)">
+    <path fill="url(#bone)" mask="url(#cut)" d="M28 50A32 32 0 0 1 92 50L92 92L81.33 106L70.67 92L60 106L49.33 92L38.67 106L28 92Z"/>
+    <path fill="none" stroke="url(#rim)" stroke-width="1" d="M28.5 50A31.5 31.5 0 0 1 91.5 50"/>
+      <polygon points="42,48 78,48 82,52 78,56 42,56 38,52" fill="#FF4D2E" stroke="#FF4D2E" stroke-width="14" stroke-linejoin="round" opacity="0.025"/>
+  <polygon points="42,48 78,48 82,52 78,56 42,56 38,52" fill="#FF4D2E" stroke="#FF4D2E" stroke-width="11" stroke-linejoin="round" opacity="0.035"/>
+  <polygon points="42,48 78,48 82,52 78,56 42,56 38,52" fill="#FF4D2E" stroke="#FF4D2E" stroke-width="8.5" stroke-linejoin="round" opacity="0.05"/>
+  <polygon points="42,48 78,48 82,52 78,56 42,56 38,52" fill="#FF4D2E" stroke="#FF4D2E" stroke-width="6" stroke-linejoin="round" opacity="0.07"/>
+  <polygon points="42,48 78,48 82,52 78,56 42,56 38,52" fill="#FF4D2E" stroke="#FF4D2E" stroke-width="4" stroke-linejoin="round" opacity="0.1"/>
+  <polygon points="42,48 78,48 82,52 78,56 42,56 38,52" fill="#FF4D2E" stroke="#FF4D2E" stroke-width="2" stroke-linejoin="round" opacity="0.14"/>
+  <polygon points="43.5,49.6 76.5,49.6 79.4,52 76.5,54.4 43.5,54.4 40.6,52" fill="#FF4D2E"/>
+  </g>
+</svg>

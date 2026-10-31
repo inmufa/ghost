@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120">
+  <defs>
+    <mask id="cut" maskUnits="userSpaceOnUse" x="0" y="0" width="120" height="120">
+      <rect width="120" height="120" fill="#FFFFFF"/>
+      <polygon points="42,48 78,48 82,52 78,56 42,56 38,52" fill="#000000"/>
+    </mask>
+  </defs>
+  <path fill="currentColor" mask="url(#cut)" d="M28 50A32 32 0 0 1 92 50L92 92L81.33 106L70.67 92L60 106L49.33 92L38.67 106L28 92Z"/>
+</svg>
