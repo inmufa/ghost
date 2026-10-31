@@ -13,6 +13,7 @@ from ghost import (
     runner,
     worker,
 )
+from ghost.bot.progress import stage_of
 from ghost.settings import Settings
 from ghost.watcher.approvals import target_of
 
@@ -117,3 +118,11 @@ def test_every_worker_template_renders(paths):
         run.write_text("{}")
         text = worker.build_prompt(settings, paths, run, "kigo", kind=kind, repo="/r")
         assert text.startswith("You are Ghost")
+
+
+def test_stage_comes_from_the_workers_file(paths):
+    assert stage_of(paths, "k", 4) == 1
+    (paths.stages / "k").write_text("3\n")
+    assert stage_of(paths, "k", 4) == 3
+    (paths.stages / "k").write_text("9")
+    assert stage_of(paths, "k", 4) == 4

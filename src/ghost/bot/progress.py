@@ -12,7 +12,6 @@ from ghost.paths import StatePaths
 TICK_SECONDS = 1
 WORD_TICKS = 10
 DOT_CYCLE = 4
-FLICKER = "*+x+"
 MAX_TICKS = 3600
 FINAL = {"ok", "plan", "timeout", "empty", "crashed", "cancelled"}
 _running: set[asyncio.Task] = set()
@@ -33,8 +32,14 @@ async def _edit(bot: Bot, sent: Message, text: str) -> None:
         )
 
 
-def frame(word: str, tick: int, mark: str = "*") -> str:
-    return f"[{mark}] {word}{'.' * (tick % DOT_CYCLE)}"
+def frame(word: str, tick: int, stage: str = "") -> str:
+    return f"{stage}{word}{'.' * (tick % DOT_CYCLE)}"
+
+
+def stage_of(paths: StatePaths, key: str, total: int) -> int:
+    file = paths.stages / key
+    digit = file.read_text().strip() if file.exists() else ""
+    return min(int(digit), total) if digit.isdigit() and int(digit) else 1
 
 
 async def animate(bot: Bot, sent: Message, paths: StatePaths, key: str) -> None:
@@ -45,10 +50,14 @@ async def animate(bot: Bot, sent: Message, paths: StatePaths, key: str) -> None:
             with contextlib.suppress(TelegramAPIError):
                 await bot.delete_message(sent.chat.id, sent.message_id)
             return
-        pool = frames("running" if status == "running" else "queued")
-        word = pool[tick // WORD_TICKS % len(pool)]
-        mark = FLICKER[tick % len(FLICKER)]
-        await _edit(bot, sent, frame(word, tick, mark))
+        if status == "running":
+            pool = frames("running")
+            number = stage_of(paths, key, len(pool))
+            label = f"[{number}/{len(pool)}] "
+            word = pool[number - 1]
+        else:
+            label, word = "[0/4] ", frames("queued")[0]
+        await _edit(bot, sent, frame(word, tick, label))
         await asyncio.sleep(TICK_SECONDS)
 
 

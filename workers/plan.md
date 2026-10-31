@@ -19,3 +19,5 @@ Answer with a short plan the owner can approve with one tap:
 3. Risks, and anything you need from the owner before you can start.
 
 Write it in English, concise, no preamble.
+
+Progress: overwrite {stage_file} with a single digit as you go: 1 reading, 2 changing, 3 checking, 4 writing the report.

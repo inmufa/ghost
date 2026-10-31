@@ -79,6 +79,7 @@ def build_prompt(
         health=project.health_url if project else "",
         tier=project.reply_tier if project else "draft",
         auto_dir=paths.auto,
+        stage_file=paths.stages / run_file.stem,
         questions_dir=paths.questions,
         policy=project.policy if project else general,
         input_file=run_file,
