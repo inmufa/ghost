@@ -4,9 +4,9 @@ import logging
 from aiogram import Bot
 from aiogram.exceptions import TelegramAPIError, TelegramBadRequest
 
-from ghost import outbox, pending
+from ghost import outbox, pending, plans
 from ghost.bot.formatting import esc, to_html
-from ghost.bot.keyboards import approval_keyboard
+from ghost.bot.keyboards import approval_keyboard, plan_keyboard
 from ghost.locales import t
 from ghost.paths import StatePaths
 from ghost.settings import Settings
@@ -14,6 +14,7 @@ from ghost.settings import Settings
 log = logging.getLogger(__name__)
 IDLE_SECONDS = 1
 RETRY_SECONDS = 15
+PLAN_LIMIT = 3500
 
 
 async def send_report(bot: Bot, chat_id: int, part: str) -> None:
@@ -41,12 +42,25 @@ async def announce_pending(bot: Bot, settings: Settings, paths: StatePaths) -> N
         pending.mark_announced(paths, draft.key)
 
 
+async def announce_plans(bot: Bot, settings: Settings, paths: StatePaths) -> None:
+    for plan in plans.unannounced(paths):
+        head = t("plan.head", project=esc(plan.project))
+        body = to_html(plan.text[:PLAN_LIMIT])
+        await bot.send_message(
+            settings.REPORT_CHAT_ID,
+            f"{head}\n\n{body}",
+            reply_markup=plan_keyboard(plan.key),
+        )
+        plans.mark_announced(paths, plan.key)
+
+
 async def delivery_loop(bot: Bot, settings: Settings, paths: StatePaths) -> None:
     while True:
         delay = IDLE_SECONDS
         try:
             await deliver_outbox(bot, settings, paths)
             await announce_pending(bot, settings, paths)
+            await announce_plans(bot, settings, paths)
         except (TelegramAPIError, OSError) as error:
             log.warning("delivery failed, retrying: %s", error)
             delay = RETRY_SECONDS

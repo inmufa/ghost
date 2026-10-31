@@ -1,6 +1,14 @@
 from aiogram import Router
 
-from ghost.bot.handlers import approvals, commands, controls, text, unknown, voice
+from ghost.bot.handlers import (
+    approvals,
+    commands,
+    controls,
+    plans,
+    text,
+    unknown,
+    voice,
+)
 
 
 def build_router() -> Router:
@@ -9,6 +17,7 @@ def build_router() -> Router:
         commands.router,
         controls.router,
         approvals.router,
+        plans.router,
         voice.router,
         text.router,
         unknown.router,

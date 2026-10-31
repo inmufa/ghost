@@ -1,7 +1,7 @@
 from aiogram.types import InlineKeyboardMarkup
 from aiogram.utils.keyboard import InlineKeyboardBuilder
 
-from ghost.bot.callbacks import ApprovalCb, ControlCb
+from ghost.bot.callbacks import ApprovalCb, ControlCb, PlanCb
 from ghost.locales import t
 
 
@@ -13,6 +13,14 @@ def approval_keyboard(key: str) -> InlineKeyboardMarkup:
     builder.button(
         text=t("button.cancel"), callback_data=ApprovalCb(action="cancel", key=key)
     )
+    builder.adjust(2)
+    return builder.as_markup()
+
+
+def plan_keyboard(key: str) -> InlineKeyboardMarkup:
+    builder = InlineKeyboardBuilder()
+    builder.button(text=t("button.run"), callback_data=PlanCb(action="run", key=key))
+    builder.button(text=t("button.skip"), callback_data=PlanCb(action="skip", key=key))
     builder.adjust(2)
     return builder.as_markup()
 

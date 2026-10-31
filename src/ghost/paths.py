@@ -43,6 +43,18 @@ class StatePaths:
         return self.runs / "cancelled"
 
     @property
+    def plans(self) -> Path:
+        return self.root / "plans"
+
+    @property
+    def plans_used(self) -> Path:
+        return self.plans / "used"
+
+    @property
+    def heartbeat(self) -> Path:
+        return self.root / "watcher.heartbeat"
+
+    @property
     def requests(self) -> Path:
         return self.root / "requests"
 
@@ -77,6 +89,8 @@ class StatePaths:
             self.runs_active,
             self.runs_done,
             self.runs_cancelled,
+            self.plans,
+            self.plans_used,
             self.requests,
             self.notes,
         ):

@@ -50,6 +50,13 @@ TEXTS = {
     "approval.sending": "Sending",
     "approval.cancelled": "Cancelled",
     "approval.handled": "Already handled",
+    "plan.head": (
+        "<b>Plan</b> for <b>{project}</b>. A team request, nothing has been done yet."
+    ),
+    "plan.started": "Plan approved, starting",
+    "plan.skipped": "Plan skipped",
+    "button.run": "Run it",
+    "button.skip": "Skip",
     "button.send": "Send",
     "button.cancel": "Cancel",
     "button.stop": "Stop",

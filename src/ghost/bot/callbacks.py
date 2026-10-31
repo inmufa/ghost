@@ -6,5 +6,10 @@ class ApprovalCb(CallbackData, prefix="appr"):
     key: str
 
 
+class PlanCb(CallbackData, prefix="plan"):
+    action: str
+    key: str
+
+
 class ControlCb(CallbackData, prefix="ctl"):
     action: str
