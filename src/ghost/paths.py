@@ -83,6 +83,10 @@ class StatePaths:
         return self.root / "runs.jsonl"
 
     @property
+    def auto(self) -> Path:
+        return self.root / "auto"
+
+    @property
     def tasks(self) -> Path:
         return self.root / "tasks"
 
@@ -125,6 +129,7 @@ class StatePaths:
             self.plans_used,
             self.requests,
             self.notes,
+            self.auto,
             self.tasks,
             self.questions,
             self.attachments,

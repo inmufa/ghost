@@ -3,8 +3,8 @@
 Ideas come from the OpenClaw research (OC) and from the owner's task flow (G). Each phase ships working, tested and pushed before the next starts.
 
 ## Status (2026-10-31)
-Done: core bot, watcher, projects as data, stop and pause, spotted notices, plan-only step for team requests (first row of Phase 1).
-Next, in this order: `/doctor`, per-project tokens, run log and daily cap, then Phase 2.
+All four phases are built, tested and pushed. Where a feature is data-driven it is off until the owner turns it on in `config/projects.json`: `worktree` (checkout per task), `health_url`, `orders` (standing orders), `reply_tier` (`off`, `draft`, `auto`).
+Known limits: one worker runs at a time even with worktrees; auto replies are sent only for projects set to `auto`; team plans can only run read commands.
 
 ## Phase 1 - safety
 | Feature | Source | Done when |

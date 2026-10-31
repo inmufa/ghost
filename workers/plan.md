@@ -7,6 +7,9 @@ This is PLAN ONLY. Investigate read-only and change nothing: no edits, commits, 
 PROJECT POLICY the plan must follow:
 {policy}
 
+Standing orders for this project:
+{orders}
+
 Project notes from earlier runs (compact memory, verify before relying on it):
 {notes}
 

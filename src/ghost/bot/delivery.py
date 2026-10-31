@@ -4,9 +4,9 @@ import logging
 from aiogram import Bot
 from aiogram.exceptions import TelegramAPIError, TelegramBadRequest
 
-from ghost import outbox, pending, plans
+from ghost import digest, outbox, pending, plans, questions, reminders
 from ghost.bot.formatting import esc, to_html
-from ghost.bot.keyboards import approval_keyboard, plan_keyboard
+from ghost.bot.keyboards import approval_keyboard, plan_keyboard, question_keyboard
 from ghost.locales import t
 from ghost.paths import StatePaths
 from ghost.settings import Settings
@@ -39,7 +39,7 @@ async def announce_pending(bot: Bot, settings: Settings, paths: StatePaths) -> N
             t("draft", key=esc(draft.key), text=esc(draft.text)),
             reply_markup=approval_keyboard(draft.key),
         )
-        pending.mark_announced(paths, draft.key)
+        pending.mark_announced(paths, draft.key, draft.text)
 
 
 async def announce_plans(bot: Bot, settings: Settings, paths: StatePaths) -> None:
@@ -54,13 +54,32 @@ async def announce_plans(bot: Bot, settings: Settings, paths: StatePaths) -> Non
         plans.mark_announced(paths, plan.key)
 
 
+async def announce_questions(bot: Bot, settings: Settings, paths: StatePaths) -> None:
+    for question in questions.unannounced(paths):
+        head = t("ask.head", project=esc(question.project), question=esc(question.text))
+        await bot.send_message(
+            settings.REPORT_CHAT_ID,
+            to_html(head),
+            reply_markup=question_keyboard(question.key, question.options),
+        )
+        questions.mark_announced(paths, question.key)
+
+
+def fire_timers(paths: StatePaths) -> None:
+    for row in reminders.pop_due(paths):
+        outbox.put(paths, t("reminder.fire", text=row["text"]))
+    digest.tick(paths)
+
+
 async def delivery_loop(bot: Bot, settings: Settings, paths: StatePaths) -> None:
     while True:
         delay = IDLE_SECONDS
         try:
+            fire_timers(paths)
             await deliver_outbox(bot, settings, paths)
             await announce_pending(bot, settings, paths)
             await announce_plans(bot, settings, paths)
+            await announce_questions(bot, settings, paths)
         except (TelegramAPIError, OSError) as error:
             log.warning("delivery failed, retrying: %s", error)
             delay = RETRY_SECONDS

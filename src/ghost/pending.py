@@ -1,3 +1,4 @@
+import hashlib
 import re
 import shutil
 from dataclasses import dataclass
@@ -28,13 +29,25 @@ def unannounced(paths: StatePaths) -> list[Draft]:
     return [d for d in drafts(paths) if not (paths.announced / d.key).exists()]
 
 
-def mark_announced(paths: StatePaths, key: str) -> None:
-    (paths.announced / key).touch()
+def fingerprint(text: str) -> str:
+    return hashlib.sha256(text.encode()).hexdigest()
+
+
+def mark_announced(paths: StatePaths, key: str, text: str = "") -> None:
+    (paths.announced / key).write_text(fingerprint(text) if text else "")
+
+
+def is_unchanged(paths: StatePaths, key: str) -> bool:
+    mark = paths.announced / key
+    source = paths.pending / f"{key}.txt"
+    if not mark.exists() or not source.exists() or not mark.read_text():
+        return True
+    return mark.read_text() == fingerprint(source.read_text().strip())
 
 
 def approve(paths: StatePaths, key: str) -> bool:
     source = paths.pending / f"{key}.txt"
-    if not is_valid_key(key) or not source.exists():
+    if not is_valid_key(key) or not source.exists() or not is_unchanged(paths, key):
         return False
     shutil.move(source, paths.approved / source.name)
     return True

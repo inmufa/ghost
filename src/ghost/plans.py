@@ -1,3 +1,4 @@
+import hashlib
 import json
 import shutil
 from dataclasses import dataclass
@@ -12,10 +13,26 @@ class Plan:
     project: str
     text: str
     items: list
+    head: str = ""
+    digest: str = ""
 
 
-def save(paths: StatePaths, key: str, project: str, text: str, items: list) -> None:
-    body = json.dumps({"project": project, "text": text, "items": items})
+def digest_of(text: str, items: list) -> str:
+    return hashlib.sha256(json.dumps([text, items]).encode()).hexdigest()
+
+
+def save(
+    paths: StatePaths, key: str, project: str, text: str, items: list, head: str = ""
+) -> None:
+    body = json.dumps(
+        {
+            "project": project,
+            "text": text,
+            "items": items,
+            "head": head,
+            "digest": digest_of(text, items),
+        }
+    )
     (paths.plans / f"{key}.json").write_text(body)
 
 
@@ -24,7 +41,14 @@ def _read(paths: StatePaths, key: str) -> Plan | None:
     if not is_valid_key(key) or not file.exists():
         return None
     raw = json.loads(file.read_text())
-    return Plan(key, raw["project"], raw["text"], raw["items"])
+    return Plan(
+        key,
+        raw["project"],
+        raw["text"],
+        raw["items"],
+        raw.get("head", ""),
+        raw.get("digest", ""),
+    )
 
 
 def unannounced(paths: StatePaths) -> list[Plan]:
@@ -44,3 +68,7 @@ def take(paths: StatePaths, key: str, *, approved: bool) -> Plan | None:
     target = paths.plans_used / f"{key}.{'approved' if approved else 'skipped'}.json"
     shutil.move(paths.plans / f"{key}.json", target)
     return plan
+
+
+def is_untouched(plan: Plan) -> bool:
+    return not plan.digest or plan.digest == digest_of(plan.text, plan.items)

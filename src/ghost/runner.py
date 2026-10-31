@@ -5,6 +5,7 @@ import sys
 import time
 from pathlib import Path
 
+from ghost import ledger
 from ghost.paths import StatePaths
 
 
@@ -22,6 +23,7 @@ def launch(paths: StatePaths, payload: dict, project: str | None) -> Path:
     run_file = paths.runs / f"{time.time_ns()}.json"
     body = json.dumps({**payload, "project": project}, ensure_ascii=False, indent=1)
     run_file.write_text(body)
+    ledger.create(paths, run_file.stem, project, payload)
     spawn_worker(run_file)
     return run_file
 

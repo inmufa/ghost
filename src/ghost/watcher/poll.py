@@ -5,11 +5,12 @@ from telethon import TelegramClient
 from telethon.errors import RPCError
 from telethon.tl.custom import Message
 
-from ghost import outbox, runlog, runner
+from ghost import intents, ledger, outbox, runlog, runner
 from ghost.locales import t
 from ghost.paths import StatePaths
 from ghost.projects import Project, ProjectRegistry, chat_projects
 from ghost.settings import Settings
+from ghost.watcher.context import save_attachment, thread_context
 from ghost.watcher.issues import WatchConfig, new_issues
 from ghost.watcher.notice import spotted
 from ghost.watcher.state import WatcherState
@@ -62,13 +63,16 @@ async def _item(
     mentioned = bool(message.mentioned)
     if not is_relevant(text, mentioned=mentioned, is_dm=is_dm, triggers=watch.triggers):
         return None
-    return {
+    item = {
         "src": "dm" if is_dm else "group",
         "chat": message.chat_id,
         "msg_id": message.id,
         "from": _name(sender),
         "text": text[:TEXT_LIMIT],
+        **await thread_context(client, message),
     }
+    files = await save_attachment(message, settings.STATE_DIR / "attachments")
+    return {**item, "files": files} if files else item
 
 
 async def collect(
@@ -91,13 +95,29 @@ async def collect(
 def launch_batch(
     paths: StatePaths, watch: WatchConfig, project: str, items: list[dict]
 ) -> None:
+    payload = {"kind": "team_batch", "items": items}
+    if ledger.is_duplicate(paths, project, payload):
+        return
     if runlog.team_runs_today(paths) >= watch.daily_team_cap:
         text = t(
             "cap.reached", cap=watch.daily_team_cap, count=len(items), project=project
         )
         outbox.put(paths, text)
         return
-    runner.launch(paths, {"kind": "team_batch", "items": items}, project)
+    runner.launch(paths, payload, project)
+
+
+def fire_intents(paths: StatePaths, items: list[dict]) -> None:
+    for item in items:
+        for hit in intents.fire(paths, item["text"]):
+            text = t(
+                "intent.fire",
+                word=hit["word"],
+                message=hit["message"],
+                sender=item.get("from", ""),
+                text=item["text"][:200],
+            )
+            outbox.put(paths, text)
 
 
 async def poll_loop(
@@ -119,6 +139,8 @@ async def poll_loop(
                 "poll ok: %d chats, %d batch(es)", len(state.last_id), len(batches)
             )
             paths.heartbeat.touch()
+            for items in batches.values():
+                fire_intents(paths, items)
             for project, items in batches.items():
                 spotted(paths, project, items)
                 launch_batch(paths, watch, project, items)

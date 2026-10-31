@@ -13,3 +13,8 @@ class PlanCb(CallbackData, prefix="plan"):
 
 class ControlCb(CallbackData, prefix="ctl"):
     action: str
+
+
+class AskCb(CallbackData, prefix="ask"):
+    key: str
+    index: int

@@ -55,5 +55,7 @@ async def test_text_command_starts_a_worker_and_acknowledges(paths, monkeypatch)
     registry = SimpleNamespace(get=lambda: projects)
     message = SimpleNamespace(text="kigo fix issue 3", answer=AsyncMock())
     await command_text(message, paths, registry)
-    assert launched == [({"source": "bot", "text": "fix issue 3"}, "kigo")]
+    assert launched == [
+        ({"source": "bot", "kind": "owner", "text": "fix issue 3"}, "kigo")
+    ]
     message.answer.assert_awaited_once_with("Got it (<b>kigo</b>).")

@@ -8,6 +8,9 @@ TEXTS = {
         "/projects - configured projects\n"
         "/chats name - find chat IDs by name\n"
         "/pending - drafts waiting for your approval\n"
+        "/tasks - task ledger, /retry id - run one again\n"
+        "/log - last runs, /doctor - health check\n"
+        "/remind in 30m text - reminder, /intent - keyword watches\n"
         "/stop - kill the running worker and cancel the queue\n"
         "/pause - hold new work, /resume - release it"
     ),

@@ -4,7 +4,7 @@ import shutil
 import signal
 from dataclasses import dataclass
 
-from ghost import runner
+from ghost import ledger, runner
 from ghost.paths import StatePaths
 
 
@@ -39,7 +39,9 @@ def active_project(paths: StatePaths) -> str | None:
 def _kill_active(paths: StatePaths) -> bool:
     if not paths.active_file.exists():
         return False
-    pid = json.loads(paths.active_file.read_text())["pid"]
+    active = json.loads(paths.active_file.read_text())
+    pid = active["pid"]
+    ledger.set_status(paths, active.get("key", ""), "cancelled")
     paths.active_file.unlink(missing_ok=True)
     try:
         os.killpg(os.getpgid(pid), signal.SIGTERM)
@@ -52,4 +54,5 @@ def stop(paths: StatePaths) -> StopResult:
     queued = sorted(paths.runs.glob("*.json"))
     for run_file in queued:
         shutil.move(run_file, paths.runs_cancelled / run_file.name)
+        ledger.set_status(paths, run_file.stem, "cancelled")
     return StopResult(killed=_kill_active(paths), cancelled=len(queued))
