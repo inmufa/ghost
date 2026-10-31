@@ -1,6 +1,6 @@
 TEXTS = {
-    "progress.queued": "waiting in the dark",
-    "progress.running": "watching from the dark|nothing escapes|reading what was hidden|rewriting in silence|almost done, no trace left",
+    "progress.queued": "waiting in line",
+    "progress.running": "thinking|reading the repo|working on it|getting it done|writing it up",
     "tasks.none": "No tasks yet.",
     "tasks.head": "**Tasks**\n{lines}",
     "tasks.line": "- `{key}` {status} **{project}** {kind}: {summary}",
