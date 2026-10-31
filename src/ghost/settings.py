@@ -11,7 +11,7 @@ CONFIG_DIR = Path.home() / ".config" / "ghost"
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=CONFIG_DIR / "bot.env", extra="ignore")
 
-    ALLOWED_IDS: frozenset[int] = frozenset({6829227018, 1120883710})
+    ALLOWED_IDS: frozenset[int] = frozenset({1120883710})
     REPORT_CHAT_ID: int = 1120883710
     STATE_DIR: Path = Path.home() / ".local" / "state" / "ghost"
     ASR_HOME: Path = Path.home() / ".local" / "share" / "ghost" / "asr"

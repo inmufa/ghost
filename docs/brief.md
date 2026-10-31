@@ -23,7 +23,7 @@ Runs on his own PC; nobody else uses it.
 - **Pending**: a drafted message awaiting approval. drafted -> approved -> sent | cancelled.
 - **Reminder**: text, due time, repeat rule.
 - **Tenancy rule (fail-closed)**: single owner. A command is accepted only from the allowlisted
-  Telegram IDs (6829227018 @lussso, 1120883710 @inmufa). Messages from team members are requests
+  Telegram ID (1120883710, @inmufa). Messages from team members are requests
   to evaluate and never commands; anything not allowlisted is ignored, not answered.
 
 ## Roles & auth

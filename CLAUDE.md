@@ -11,7 +11,7 @@ code that breaks them is sent back. Rules in this file override the playbook.
 
 ## Product facts
 - **What it is:** a personal assistant for one owner. A Telethon watcher reads mapped team chats and trackers, `claude -p` workers finish the tasks inside each project's own delivery flow, and an aiogram bot is the owner's control panel.
-- **Users:** the owner only. The bot reports to @inmufa (1120883710). Allowlisted Telegram IDs 6829227018 (@lussso) and 1120883710 (@inmufa); everyone else is ignored without a reply.
+- **Users:** the owner only. The bot reports to @inmufa (1120883710). Allowlisted Telegram ID: 1120883710 (@inmufa) only; everyone else is ignored without a reply.
 - **Parts:** `ghost.bot`, `ghost.watcher`, `ghost.worker`, `ghost.asr`, shared queues in `~/.local/state/ghost`.
 - **Tenancy:** single owner, fail closed. Team messages are requests, never commands.
 - **Money:** none.
