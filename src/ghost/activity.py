@@ -1,0 +1,88 @@
+import json
+import re
+from pathlib import Path
+from urllib.parse import urlparse
+
+THINKING = "thinking"
+SHORT = 40
+
+_BASH_RULES = (
+    (r"git (pull|fetch|clone)", "pulling the repo"),
+    (r"git push", "pushing"),
+    (r"git (commit|add)", "committing"),
+    (r"git (log|diff|status|show)", "checking git history"),
+    (r"pytest|ruff|mypy|npm (test|run)|make test", "running checks"),
+    (r"systemctl", "managing a service"),
+    (r"curl|wget", "calling a URL"),
+    (r"gh |glab ", "talking to the git host"),
+)
+
+
+def _short(text: str) -> str:
+    text = " ".join(text.split())
+    return text if len(text) <= SHORT else text[: SHORT - 1] + "…"
+
+
+def _bash(command: str) -> str:
+    for pattern, label in _BASH_RULES:
+        if re.search(pattern, command):
+            return label
+    return "running a command"
+
+
+def _search(args: dict) -> str:
+    return f"searching the web: {_short(str(args.get('query', '')))}".rstrip(": ")
+
+
+def _fetch(args: dict) -> str:
+    host = urlparse(str(args.get("url", ""))).netloc
+    return f"reading {host}" if host else "reading a web page"
+
+
+def _name(args: dict) -> str:
+    return Path(str(args.get("file_path", "a file"))).name
+
+
+_LABELS = {
+    "WebSearch": _search,
+    "WebFetch": _fetch,
+    "Bash": lambda args: _bash(str(args.get("command", ""))),
+    "Read": lambda args: f"reading {_name(args)}",
+    "Edit": lambda args: f"editing {_name(args)}",
+    "Write": lambda args: f"editing {_name(args)}",
+    "Grep": lambda _: "searching the code",
+    "Glob": lambda _: "searching the code",
+    "Agent": lambda _: "delegating to a helper",
+    "Task": lambda _: "delegating to a helper",
+}
+
+
+def label_for(tool: str, args: dict) -> str:
+    if tool in _LABELS:
+        return _LABELS[tool](args)
+    if tool.startswith("mcp__"):
+        return f"using {tool.split('__')[1].replace('_', ' ')}"
+    return f"using {tool}"
+
+
+def of_event(event: dict) -> str | None:
+    """The activity label a stream-json event implies, or None."""
+    if event.get("type") != "assistant":
+        return None
+    label = None
+    for block in event.get("message", {}).get("content", []):
+        if block.get("type") == "tool_use":
+            label = label_for(block.get("name", ""), block.get("input") or {})
+        elif block.get("type") in {"thinking", "text"} and label is None:
+            label = THINKING
+    return label
+
+
+def result_of(line: str) -> str | None:
+    try:
+        event = json.loads(line)
+    except ValueError:
+        return None
+    if isinstance(event, dict) and event.get("type") == "result":
+        return str(event.get("result") or "")
+    return None

@@ -66,6 +66,6 @@ async def test_text_command_starts_a_worker_and_acknowledges(paths, monkeypatch)
     message.answer.assert_awaited_once_with("Got it (<b>kigo</b>).")
 
 
-def test_progress_frame_has_a_stage_counter_and_cycling_dots():
-    assert frame("scan", 0, "[1/4] ") == "[1/4] scan"
-    assert frame("scan", 3, "[2/4] ") == "[2/4] scan..."
+def test_progress_frame_has_cycling_dots():
+    assert frame("scan", 0) == "scan"
+    assert frame("scan", 3) == "scan..."

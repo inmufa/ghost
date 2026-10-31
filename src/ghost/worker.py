@@ -4,10 +4,22 @@ import os
 import shutil
 import subprocess
 import sys
+import tempfile
+import threading
 import time
 from pathlib import Path
 
-from ghost import control, ledger, notes, outbox, plans, runlog, tokens, worktree
+from ghost import (
+    activity,
+    control,
+    ledger,
+    notes,
+    outbox,
+    plans,
+    runlog,
+    tokens,
+    worktree,
+)
 from ghost.locales import t
 from ghost.paths import StatePaths
 from ghost.projects import load_projects
@@ -79,7 +91,6 @@ def build_prompt(
         health=project.health_url if project else "",
         tier=project.reply_tier if project else "draft",
         auto_dir=paths.auto,
-        stage_file=paths.stages / run_file.stem,
         questions_dir=paths.questions,
         policy=project.policy if project else general,
         input_file=run_file,
@@ -97,6 +108,7 @@ def execute(
     *,
     kind: str,
     project: str = "",
+    activity_file: Path | None = None,
 ) -> tuple[str, str]:
     read_only = kind in PLAN_KINDS | QUESTION_KINDS
     model = QUESTION_MODEL if kind in QUESTION_KINDS else ""
@@ -109,20 +121,61 @@ def execute(
         *flags(plan_mode=read_only, model=model),
     ]
     try:
-        result = subprocess.run(
-            command,
-            cwd=repo,
-            stdin=subprocess.DEVNULL,
-            capture_output=True,
-            text=True,
-            timeout=TIMEOUT_SECONDS,
-            check=False,
-            env=tokens.worker_env(settings.TOKENS_DIR, project),
-        )
+        text = stream(command, repo, settings, project, activity_file)
     except subprocess.TimeoutExpired:
         return t("worker.timeout"), "timeout"
-    text = result.stdout or result.stderr
     return (text, "ok") if text else (t("worker.empty"), "empty")
+
+
+def stream(
+    command: list[str],
+    repo: str,
+    settings: Settings,
+    project: str,
+    activity_file: Path | None,
+) -> str:
+    """Run claude with stream-json, publish what it is doing, return its result."""
+    errors = tempfile.TemporaryFile(mode="w+")  # noqa: SIM115 - closed in finally
+    proc = subprocess.Popen(
+        [*command, "--output-format", "stream-json", "--verbose"],
+        cwd=repo,
+        stdin=subprocess.DEVNULL,
+        stdout=subprocess.PIPE,
+        stderr=errors,
+        text=True,
+        env=tokens.worker_env(settings.TOKENS_DIR, project),
+    )
+    timer = threading.Timer(TIMEOUT_SECONDS, proc.kill)
+    timer.start()
+    result = None
+    try:
+        for line in proc.stdout:
+            done = activity.result_of(line)
+            if done is not None:
+                result = done
+                continue
+            label = activity.of_event(_event(line))
+            if label and activity_file:
+                activity_file.write_text(label)
+        proc.wait()
+        fired = not timer.is_alive()
+    finally:
+        timer.cancel()
+        proc.stdout.close()
+        errors.seek(0)
+        failure = errors.read()
+        errors.close()
+    if fired and result is None:
+        raise subprocess.TimeoutExpired(command, TIMEOUT_SECONDS)
+    return result if result is not None else failure
+
+
+def _event(line: str) -> dict:
+    try:
+        event = json.loads(line)
+    except ValueError:
+        return {}
+    return event if isinstance(event, dict) else {}
 
 
 def claim(paths: StatePaths, run_file: Path) -> Path | None:
@@ -146,7 +199,14 @@ def work(
         base, paths.worktrees / claimed.stem, enabled=isolated
     ) as repo:
         prompt = build_prompt(settings, paths, claimed, name, kind=kind, repo=repo)
-        return execute(settings, prompt, repo, kind=kind, project=name)
+        return execute(
+            settings,
+            prompt,
+            repo,
+            kind=kind,
+            project=name,
+            activity_file=paths.activity / claimed.stem,
+        )
 
 
 def finish(

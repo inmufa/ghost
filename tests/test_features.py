@@ -13,7 +13,8 @@ from ghost import (
     runner,
     worker,
 )
-from ghost.bot.progress import orphaned, stage_of
+from ghost.activity import of_event, result_of
+from ghost.bot.progress import activity_of, orphaned
 from ghost.settings import Settings
 from ghost.watcher.approvals import target_of
 
@@ -120,12 +121,25 @@ def test_every_worker_template_renders(paths):
         assert text.startswith("You are Ghost")
 
 
-def test_stage_comes_from_the_workers_file(paths):
-    assert stage_of(paths, "k", 4) == 1
-    (paths.stages / "k").write_text("3\n")
-    assert stage_of(paths, "k", 4) == 3
-    (paths.stages / "k").write_text("9")
-    assert stage_of(paths, "k", 4) == 4
+def test_activity_defaults_to_thinking_then_follows_the_worker(paths):
+    assert activity_of(paths, "k") == "thinking"
+    (paths.activity / "k").write_text("searching the web: x")
+    assert activity_of(paths, "k") == "searching the web: x"
+
+
+def test_activity_labels_from_stream_events():
+    def tool(name, **args):
+        block = {"type": "tool_use", "name": name, "input": args}
+        return {"type": "assistant", "message": {"content": [block]}}
+
+    assert of_event(tool("WebSearch", query="aiogram")) == "searching the web: aiogram"
+    assert of_event(tool("Bash", command="git pull")) == "pulling the repo"
+    assert of_event(tool("Read", file_path="/a/b.py")) == "reading b.py"
+    think = {"type": "assistant", "message": {"content": [{"type": "thinking"}]}}
+    assert of_event(think) == "thinking"
+    assert of_event({"type": "user"}) is None
+    assert result_of('{"type": "result", "result": "hi"}') == "hi"
+    assert result_of("garbage") is None
 
 
 def test_orphaned_running_task_detected(paths):
