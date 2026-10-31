@@ -34,7 +34,7 @@ async def _edit(bot: Bot, sent: Message, text: str) -> None:
 
 
 def frame(word: str, tick: int, mark: str = "*") -> str:
-    return f"<code>[{mark}] {word}{'.' * (tick % DOT_CYCLE)}</code>"
+    return f"[{mark}] {word}{'.' * (tick % DOT_CYCLE)}"
 
 
 async def animate(bot: Bot, sent: Message, paths: StatePaths, key: str) -> None:
