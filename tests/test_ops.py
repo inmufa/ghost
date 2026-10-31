@@ -1,5 +1,3 @@
-import os
-
 from ghost import doctor, runlog, tokens
 from ghost.settings import Settings
 
@@ -21,8 +19,8 @@ def test_loose_token_files_are_reported(tmp_path):
     good, bad = tmp_path / "a.env", tmp_path / "b.env"
     good.write_text("A=1")
     bad.write_text("B=1")
-    os.chmod(good, 0o600)
-    os.chmod(bad, 0o644)
+    good.chmod(0o600)
+    bad.chmod(0o644)
     assert tokens.loose_files(tmp_path) == ["b.env"]
 
 
