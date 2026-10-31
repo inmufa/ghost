@@ -47,4 +47,4 @@ async def voice_command(
     )
     label = project or ""
     sent = await message.answer(t("voice.heard", heard=esc(heard), tag=tag(label)))
-    track(bot, sent, paths, run_file.stem, label)
+    track(bot, sent, paths, run_file.stem)

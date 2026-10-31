@@ -30,9 +30,7 @@ async def _edit(bot: Bot, sent: Message, text: str) -> None:
         )
 
 
-async def animate(
-    bot: Bot, sent: Message, paths: StatePaths, key: str, label: str
-) -> None:
+async def animate(bot: Bot, sent: Message, paths: StatePaths, key: str) -> None:
     for tick in range(MAX_TICKS):
         task = ledger.get(paths, key)
         status = task.status if task else "ok"
@@ -43,11 +41,11 @@ async def animate(
             await _edit(bot, sent, done)
             return
         pool = frames("running" if status == "running" else "queued")
-        await _edit(bot, sent, f"{pool[tick % len(pool)]}  {label}".strip())
+        await _edit(bot, sent, pool[tick % len(pool)])
         await asyncio.sleep(TICK_SECONDS)
 
 
-def track(bot: Bot, sent: Message, paths: StatePaths, key: str, label: str) -> None:
-    job = asyncio.create_task(animate(bot, sent, paths, key, label))
+def track(bot: Bot, sent: Message, paths: StatePaths, key: str) -> None:
+    job = asyncio.create_task(animate(bot, sent, paths, key))
     _running.add(job)
     job.add_done_callback(_running.discard)

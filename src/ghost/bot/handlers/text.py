@@ -21,4 +21,4 @@ async def command_text(
     )
     label = project or ""
     sent = await message.answer(t("ack", tag=tag(label)))
-    track(bot, sent, paths, run_file.stem, label)
+    track(bot, sent, paths, run_file.stem)
