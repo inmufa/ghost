@@ -11,7 +11,9 @@ from ghost import (
     questions,
     reminders,
     runner,
+    worker,
 )
+from ghost.settings import Settings
 from ghost.watcher.approvals import target_of
 
 
