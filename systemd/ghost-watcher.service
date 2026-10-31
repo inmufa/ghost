@@ -1,0 +1,12 @@
+[Unit]
+Description=Ghost team-chat watcher
+
+[Service]
+ExecStart=%h/.local/share/ghost/venv/bin/python -m ghost.watcher
+Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin:/mnt/hdd/tools/bin
+Restart=always
+RestartSec=10
+KillMode=process
+
+[Install]
+WantedBy=default.target

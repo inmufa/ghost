@@ -1,0 +1,108 @@
+import asyncio
+import logging
+
+from telethon import TelegramClient
+from telethon.errors import RPCError
+from telethon.tl.custom import Message
+
+from ghost import runner
+from ghost.paths import StatePaths
+from ghost.projects import Project, chat_projects
+from ghost.settings import Settings
+from ghost.watcher.issues import WatchConfig, new_issues
+from ghost.watcher.state import WatcherState
+from ghost.watcher.triage import is_relevant
+from ghost.watcher.voice import voice_text
+
+log = logging.getLogger(__name__)
+FETCH_LIMIT = 100
+TEXT_LIMIT = 1200
+
+
+async def _fresh(
+    client: TelegramClient, chat: int, state: WatcherState
+) -> list[Message]:
+    last = state.last_id.get(chat)
+    if last is None:
+        top = await client.get_messages(chat, limit=1)
+        state.last_id[chat] = top[0].id if top else 0
+        return []
+    found = [
+        m
+        async for m in client.iter_messages(chat, min_id=last, limit=FETCH_LIMIT)
+        if m.id > last
+    ]
+    if found:
+        state.last_id[chat] = max(m.id for m in found)
+    return list(reversed(found))
+
+
+def _name(sender) -> str:
+    parts = (getattr(sender, "first_name", ""), getattr(sender, "last_name", ""))
+    return " ".join(part for part in parts if part)
+
+
+async def _item(
+    client: TelegramClient,
+    settings: Settings,
+    message: Message,
+    is_dm: bool,
+    watch: WatchConfig,
+) -> dict | None:
+    if message.out:
+        return None
+    text = message.message or ""
+    if not text and (message.voice or message.audio or message.video_note):
+        text = await voice_text(client, settings, message)
+    sender = await message.get_sender()
+    if not text or getattr(sender, "bot", False):
+        return None
+    mentioned = bool(message.mentioned)
+    if not is_relevant(text, mentioned=mentioned, is_dm=is_dm, triggers=watch.triggers):
+        return None
+    return {
+        "src": "dm" if is_dm else "group",
+        "chat": message.chat_id,
+        "msg_id": message.id,
+        "from": _name(sender),
+        "text": text[:TEXT_LIMIT],
+    }
+
+
+async def collect(
+    client: TelegramClient,
+    settings: Settings,
+    projects: dict[str, Project],
+    watch: WatchConfig,
+    state: WatcherState,
+) -> dict[str, list[dict]]:
+    batches: dict[str, list[dict]] = {}
+    dm_chats = {chat for project in projects.values() for chat in project.dms}
+    for chat, project in chat_projects(projects).items():
+        for message in await _fresh(client, chat, state):
+            item = await _item(client, settings, message, chat in dm_chats, watch)
+            if item:
+                batches.setdefault(project, []).append(item)
+    return batches
+
+
+async def poll_loop(
+    client: TelegramClient,
+    settings: Settings,
+    paths: StatePaths,
+    projects: dict[str, Project],
+    watch: WatchConfig,
+) -> None:
+    state = WatcherState.load(paths)
+    while True:
+        try:
+            batches = await collect(client, settings, projects, watch, state)
+            issues = await new_issues(watch, state)
+            if issues:
+                batches.setdefault(watch.issue_project, []).extend(issues)
+            state.save(paths)
+            for project, items in batches.items():
+                runner.launch(paths, {"kind": "team_batch", "items": items}, project)
+        except (RPCError, OSError) as error:
+            log.warning("poll failed, retrying next round: %s", error)
+        await asyncio.sleep(watch.poll_seconds)

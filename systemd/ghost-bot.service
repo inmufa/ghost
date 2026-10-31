@@ -1,0 +1,12 @@
+[Unit]
+Description=Ghost Telegram bot
+
+[Service]
+ExecStart=%h/.local/share/ghost/venv/bin/python -m ghost.bot
+Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin:/mnt/hdd/tools/bin
+Restart=always
+RestartSec=5
+KillMode=process
+
+[Install]
+WantedBy=default.target
