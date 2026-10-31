@@ -5,6 +5,7 @@ import signal
 from dataclasses import dataclass
 
 from ghost import ledger, runner
+from ghost.locales import t
 from ghost.paths import StatePaths
 
 
@@ -56,3 +57,39 @@ def stop(paths: StatePaths) -> StopResult:
         shutil.move(run_file, paths.runs_cancelled / run_file.name)
         ledger.set_status(paths, run_file.stem, "cancelled")
     return StopResult(killed=_kill_active(paths), cancelled=len(queued))
+
+
+INTERRUPTIBLE = {"owner"}
+
+
+def interrupt(paths: StatePaths) -> list[str]:
+    """Cancel unfinished owner commands and return their texts, oldest first."""
+    files = sorted(paths.runs.glob("*.json")) + sorted(paths.runs_active.glob("*.json"))
+    texts: list[str] = []
+    for run_file in sorted(files, key=lambda file: file.stem):
+        payload = json.loads(run_file.read_text())
+        if (payload.get("kind") or "owner") not in INTERRUPTIBLE:
+            continue
+        if run_file.parent == paths.runs_active:
+            if not _kill_if_active(paths, run_file.stem):
+                continue
+        else:
+            ledger.set_status(paths, run_file.stem, "cancelled")
+        shutil.move(run_file, paths.runs_cancelled / run_file.name)
+        texts.append(payload.get("text", ""))
+    return texts
+
+
+def _kill_if_active(paths: StatePaths, key: str) -> bool:
+    if not paths.active_file.exists():
+        return False
+    if json.loads(paths.active_file.read_text()).get("key") != key:
+        return False
+    _kill_active(paths)
+    return True
+
+
+def combine(earlier: list[str], text: str) -> str:
+    if not earlier:
+        return text
+    return t("interrupt.combined", earlier="\n---\n".join(earlier), text=text)

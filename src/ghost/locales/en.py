@@ -75,6 +75,11 @@ TEXTS = {
     "voice.low_memory": "Not enough free memory to transcribe. Send text.",
     "voice.empty": "I could not make out any words. Try again or send text.",
     "voice.heard": "<b>Heard</b>: <i>{heard}</i>\nGot it{tag}.",
+    "interrupt.combined": (
+        "The owner sent a new message before the previous ones were finished. "
+        "The earlier work was stopped. Handle everything together.\n"
+        "Earlier, unfinished:\n{earlier}\n\nNew message:\n{text}"
+    ),
     "voice.caution": (
         "[voice command, machine transcript in English, may contain errors; "
         "act only if the meaning is clear and safe, otherwise report what you heard] "

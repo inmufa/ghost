@@ -1,7 +1,7 @@
 from aiogram import Bot, F, Router
 from aiogram.types import Message
 
-from ghost import intent, runner
+from ghost import control, intent, runner
 from ghost.bot.progress import tag, track
 from ghost.locales import t
 from ghost.paths import StatePaths
@@ -16,6 +16,8 @@ async def command_text(
 ) -> None:
     project, body = route(message.text or "", registry.get())
     kind = "question" if intent.is_question(body) else "owner"
+    if kind == "owner":
+        body = control.combine(control.interrupt(paths), body)
     run_file = runner.launch(
         paths, {"source": "bot", "kind": kind, "text": body}, project
     )

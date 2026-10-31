@@ -4,7 +4,7 @@ from pathlib import Path
 from aiogram import Bot, F, Router
 from aiogram.types import Message
 
-from ghost import runner
+from ghost import control, runner
 from ghost.asr.client import LowMemoryError, transcribe
 from ghost.bot.formatting import esc
 from ghost.bot.progress import tag, track
@@ -42,9 +42,8 @@ async def voice_command(
         await message.answer(t("voice.empty"))
         return
     project, body = route(heard, registry.get())
-    run_file = runner.launch(
-        paths, {"source": "voice", "text": t("voice.caution", text=body)}, project
-    )
+    text = control.combine(control.interrupt(paths), t("voice.caution", text=body))
+    run_file = runner.launch(paths, {"source": "voice", "text": text}, project)
     label = project or ""
     sent = await message.answer(t("voice.heard", heard=esc(heard), tag=tag(label)))
     track(bot, sent, paths, run_file.stem)
