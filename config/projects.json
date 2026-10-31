@@ -2,6 +2,7 @@
   "kigo": {
     "repo": "/mnt/hdd/projects/kigo-api",
     "gitlab": "kigo-family/kigo-api",
+    "aliases": ["kigo"],
     "groups": {"-1003955663391": "KiGo SPORT * MATCH * PLAY"},
     "dms": {
       "666547815": "Anvar PM",
@@ -17,6 +18,7 @@
   "e-expert": {
     "repo": "/mnt/hdd/unicon/e-expert",
     "gitlab": "unicon-dev/e-expert",
+    "aliases": ["expert", "e-expert", "eexpert"],
     "gitlab_host": "git.unicon.uz",
     "approver": 1126796724,
     "environments": {
@@ -40,6 +42,7 @@
   "lapka": {
     "repo": "/mnt/hdd/projects/lapka",
     "github": "inmufa/lapka",
+    "aliases": ["lapka"],
     "groups": {},
     "dms": {"6245730469": "Miraziz (cyrillic)"},
     "policy": "GitHub inmufa/lapka, use gh. Branch from develop, PR into develop, merge it yourself when CI is green (that deploys the dx stack, dx.mylapka.uz), then check dx through its public URL. STOP there and report. Do NOT open or merge a PR into main (prod) unless the user's command says so. Read README.md first (environments and rollback). Paid client project: be careful with payments and data."
@@ -47,6 +50,7 @@
   "veshalka-uzb": {
     "repo": "/mnt/hdd/projects/veshalka-uzb",
     "github": "inmufa/veshalka-uzb",
+    "aliases": ["veshalka"],
     "groups": {},
     "dms": {"1635236045": "Yunuskhuja Yuldashev"},
     "policy": "GitHub inmufa/veshalka-uzb, use gh. Read the repo's own docs first. Work on a branch and open a PR; do NOT merge and do NOT deploy; report the PR link. Paid client project barely started: when the request is unclear, ask in the report instead of guessing."

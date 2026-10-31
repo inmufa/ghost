@@ -43,6 +43,10 @@ class StatePaths:
         return self.runs / "cancelled"
 
     @property
+    def requests(self) -> Path:
+        return self.root / "requests"
+
+    @property
     def notes(self) -> Path:
         return self.root / "notes"
 
@@ -73,6 +77,7 @@ class StatePaths:
             self.runs_active,
             self.runs_done,
             self.runs_cancelled,
+            self.requests,
             self.notes,
         ):
             folder.mkdir(parents=True, exist_ok=True)

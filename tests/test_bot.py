@@ -4,6 +4,7 @@ from unittest.mock import AsyncMock
 from ghost import runner
 from ghost.bot.handlers.text import command_text
 from ghost.bot.middlewares.allowlist import AllowlistMiddleware
+from ghost.projects import Project
 
 
 def private(user_id):
@@ -46,7 +47,13 @@ async def test_text_command_starts_a_worker_and_acknowledges(paths, monkeypatch)
         "launch",
         lambda p, payload, project: launched.append((payload, project)),
     )
+    projects = {
+        "kigo": Project(
+            "kigo", "/r", "p", frozenset(), frozenset(), None, frozenset({"kigo"})
+        )
+    }
+    registry = SimpleNamespace(get=lambda: projects)
     message = SimpleNamespace(text="kigo fix issue 3", answer=AsyncMock())
-    await command_text(message, paths)
+    await command_text(message, paths, registry)
     assert launched == [({"source": "bot", "text": "fix issue 3"}, "kigo")]
     message.answer.assert_awaited_once_with("Got it (<b>kigo</b>).")

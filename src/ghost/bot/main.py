@@ -11,10 +11,19 @@ from ghost.bot.handlers import build_router
 from ghost.bot.middlewares.allowlist import AllowlistMiddleware
 from ghost.locales import t
 from ghost.paths import StatePaths
-from ghost.projects import load_projects
+from ghost.projects import ProjectRegistry
 from ghost.settings import BotSettings
 
-COMMAND_NAMES = ("status", "pending", "stop", "pause", "resume", "help")
+COMMAND_NAMES = (
+    "status",
+    "projects",
+    "chats",
+    "pending",
+    "stop",
+    "pause",
+    "resume",
+    "help",
+)
 COMMANDS = [
     BotCommand(command=name, description=t(f"command.{name}")) for name in COMMAND_NAMES
 ]
@@ -25,12 +34,12 @@ async def run() -> None:
     settings = BotSettings()
     paths = StatePaths(settings.STATE_DIR)
     paths.ensure()
-    projects = load_projects(settings.projects_file)
+    registry = ProjectRegistry(settings.projects_file)
     bot = Bot(
         settings.BOT_TOKEN.get_secret_value(),
         default=DefaultBotProperties(parse_mode=ParseMode.HTML),
     )
-    dispatcher = Dispatcher(settings=settings, paths=paths, projects=projects)
+    dispatcher = Dispatcher(settings=settings, paths=paths, registry=registry)
     dispatcher.update.outer_middleware(AllowlistMiddleware(settings.ALLOWED_IDS))
     dispatcher.include_router(build_router())
     await bot.set_my_commands(COMMANDS)

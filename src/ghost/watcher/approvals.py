@@ -8,7 +8,7 @@ from telethon.errors import RPCError
 from ghost import outbox
 from ghost.locales import t
 from ghost.paths import StatePaths
-from ghost.projects import Project
+from ghost.projects import Project, ProjectRegistry
 
 log = logging.getLogger(__name__)
 IDLE_SECONDS = 1
@@ -28,12 +28,13 @@ async def send_approved(
 
 
 async def approval_loop(
-    client: TelegramClient, paths: StatePaths, projects: dict[str, Project]
+    client: TelegramClient, paths: StatePaths, registry: ProjectRegistry
 ) -> None:
-    approver = find_approver(projects)
-    while approver is not None:
+    while True:
+        approver = find_approver(registry.get())
         try:
-            await send_approved(client, paths, approver)
+            if approver is not None:
+                await send_approved(client, paths, approver)
         except (RPCError, OSError) as error:
             log.warning("sending approved message failed, retrying: %s", error)
         await asyncio.sleep(IDLE_SECONDS)

@@ -2,9 +2,11 @@ TEXTS = {
     "help": (
         "<b>Ghost is online</b>\n\n"
         "Send a command as text, or a voice note in English. Start with a project to "
-        "pick it: <code>kigo</code>, <code>lapka</code>, <code>expert</code> or "
-        "<code>veshalka</code>. Without one, Ghost works out the project itself.\n\n"
+        "pick it: {projects}. Without one, Ghost works out the project itself. "
+        "To add, change or remove a project, just tell Ghost.\n\n"
         "/status - worker, queue and drafts\n"
+        "/projects - configured projects\n"
+        "/chats name - find chat IDs by name\n"
         "/pending - drafts waiting for your approval\n"
         "/stop - kill the running worker and cancel the queue\n"
         "/pause - hold new work, /resume - release it"
@@ -24,6 +26,17 @@ TEXTS = {
     "status.idle": "idle",
     "yes": "yes",
     "no": "no",
+    "projects.list": "<b>Projects</b>\n{lines}",
+    "projects.line": (
+        "- <b>{name}</b> (<code>{aliases}</code>): {chats} chats, <code>{repo}</code>"
+    ),
+    "chats.usage": "Usage: <code>/chats name</code>, part of a chat or person name.",
+    "chats.asked": "Looking for chats matching <b>{query}</b>.",
+    "chats.none": "No chats match `{query}`.",
+    "chats.result": "**Chats** matching `{query}`:\n{lines}",
+    "chats.line": "- {name} `{id}` ({kind})",
+    "command.projects": "Configured projects",
+    "command.chats": "Find chat IDs by name",
     "pending.none": "Nothing pending.",
     "draft": "<b>Draft</b> <code>{key}</code>\n\n{text}",
     "stop.done": "<b>Stop</b>\n{outcome} Cancelled {cancelled} queued.",

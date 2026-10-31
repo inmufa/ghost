@@ -26,6 +26,10 @@ The bot and the watcher never talk to each other directly. They share small file
 - Each project has its own policy in `config/projects.json`: KiGo merges to `main` on green CI, e-expert opens an MR and waits for review, Lapka stops after the dx stage unless you say deploy.
 - Anything meant for another person is a draft first. It goes out only after you press Send.
 
+## Projects are data
+
+The list of projects is `config/projects.json`: repo, aliases, policy, mapped chats, approver. Nothing in the code names a project. To add, change or remove one, tell Ghost in plain words ("add project X, repo ..., chat ..."): a worker edits the file and commits it, and the bot and watcher reload it on their own. Use `/chats name` to find chat IDs first.
+
 ## Telegram commands
 
 | Command | Does |
@@ -33,6 +37,8 @@ The bot and the watcher never talk to each other directly. They share small file
 | plain text | Runs a task. Start with `kigo`, `lapka`, `expert` or `veshalka` to pick a project |
 | voice note | Same, in English |
 | `/status` | Worker, queue, paused flag, drafts |
+| `/projects` | The configured projects, their aliases and chat counts |
+| `/chats name` | Finds chat IDs by name in your Telegram dialogs |
 | `/pending` | Drafts waiting for approval |
 | `/stop` | Kills the running worker and cancels the queue |
 | `/pause`, `/resume` | Hold new work, release it |

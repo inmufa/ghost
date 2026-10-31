@@ -9,7 +9,7 @@ from ghost.asr.client import LowMemoryError, transcribe
 from ghost.bot.formatting import esc
 from ghost.locales import t
 from ghost.paths import StatePaths
-from ghost.projects import route
+from ghost.projects import ProjectRegistry, route
 from ghost.settings import Settings
 
 router = Router(name="voice")
@@ -17,7 +17,11 @@ router = Router(name="voice")
 
 @router.message(F.voice | F.audio | F.video_note)
 async def voice_command(
-    message: Message, bot: Bot, settings: Settings, paths: StatePaths
+    message: Message,
+    bot: Bot,
+    settings: Settings,
+    paths: StatePaths,
+    registry: ProjectRegistry,
 ) -> None:
     media = message.voice or message.audio or message.video_note
     if media is None:
@@ -36,7 +40,7 @@ async def voice_command(
     if not heard:
         await message.answer(t("voice.empty"))
         return
-    project, body = route(heard)
+    project, body = route(heard, registry.get())
     runner.launch(
         paths, {"source": "voice", "text": t("voice.caution", text=body)}, project
     )

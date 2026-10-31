@@ -7,7 +7,7 @@ from telethon.tl.custom import Message
 
 from ghost import runner
 from ghost.paths import StatePaths
-from ghost.projects import Project, chat_projects
+from ghost.projects import Project, ProjectRegistry, chat_projects
 from ghost.settings import Settings
 from ghost.watcher.issues import WatchConfig, new_issues
 from ghost.watcher.notice import spotted
@@ -91,13 +91,13 @@ async def poll_loop(
     client: TelegramClient,
     settings: Settings,
     paths: StatePaths,
-    projects: dict[str, Project],
+    registry: ProjectRegistry,
     watch: WatchConfig,
 ) -> None:
     state = WatcherState.load(paths)
     while True:
         try:
-            batches = await collect(client, settings, projects, watch, state)
+            batches = await collect(client, settings, registry.get(), watch, state)
             issues = await new_issues(watch, state)
             if issues:
                 batches.setdefault(watch.issue_project, []).extend(issues)
