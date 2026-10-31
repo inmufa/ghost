@@ -1,0 +1,26 @@
+from aiogram.types import InlineKeyboardMarkup
+from aiogram.utils.keyboard import InlineKeyboardBuilder
+
+from ghost.bot.callbacks import ApprovalCb, ControlCb
+from ghost.locales import t
+
+
+def approval_keyboard(key: str) -> InlineKeyboardMarkup:
+    builder = InlineKeyboardBuilder()
+    builder.button(
+        text=t("button.send"), callback_data=ApprovalCb(action="send", key=key)
+    )
+    builder.button(
+        text=t("button.cancel"), callback_data=ApprovalCb(action="cancel", key=key)
+    )
+    builder.adjust(2)
+    return builder.as_markup()
+
+
+def control_keyboard(*, paused: bool) -> InlineKeyboardMarkup:
+    toggle = "resume" if paused else "pause"
+    builder = InlineKeyboardBuilder()
+    builder.button(text=t("button.stop"), callback_data=ControlCb(action="stop"))
+    builder.button(text=t(f"button.{toggle}"), callback_data=ControlCb(action=toggle))
+    builder.adjust(2)
+    return builder.as_markup()

@@ -1,0 +1,44 @@
+import asyncio
+import logging
+
+from aiogram import Bot, Dispatcher
+from aiogram.client.default import DefaultBotProperties
+from aiogram.enums import ParseMode
+from aiogram.types import BotCommand
+
+from ghost.bot.delivery import delivery_loop
+from ghost.bot.handlers import build_router
+from ghost.bot.middlewares.allowlist import AllowlistMiddleware
+from ghost.locales import t
+from ghost.paths import StatePaths
+from ghost.projects import load_projects
+from ghost.settings import BotSettings
+
+COMMAND_NAMES = ("status", "pending", "stop", "pause", "resume", "help")
+COMMANDS = [
+    BotCommand(command=name, description=t(f"command.{name}")) for name in COMMAND_NAMES
+]
+
+
+async def run() -> None:
+    logging.basicConfig(level=logging.INFO)
+    settings = BotSettings()
+    paths = StatePaths(settings.STATE_DIR)
+    paths.ensure()
+    projects = load_projects(settings.projects_file)
+    bot = Bot(
+        settings.BOT_TOKEN.get_secret_value(),
+        default=DefaultBotProperties(parse_mode=ParseMode.HTML),
+    )
+    dispatcher = Dispatcher(settings=settings, paths=paths, projects=projects)
+    dispatcher.update.outer_middleware(AllowlistMiddleware(settings.ALLOWED_IDS))
+    dispatcher.include_router(build_router())
+    await bot.set_my_commands(COMMANDS)
+    delivery = asyncio.create_task(delivery_loop(bot, settings, paths))
+    try:
+        await dispatcher.start_polling(
+            bot, allowed_updates=dispatcher.resolve_used_update_types()
+        )
+    finally:
+        delivery.cancel()
+        await bot.session.close()

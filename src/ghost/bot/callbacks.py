@@ -1,0 +1,10 @@
+from aiogram.filters.callback_data import CallbackData
+
+
+class ApprovalCb(CallbackData, prefix="appr"):
+    action: str
+    key: str
+
+
+class ControlCb(CallbackData, prefix="ctl"):
+    action: str

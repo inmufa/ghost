@@ -1,0 +1,45 @@
+import tempfile
+from pathlib import Path
+
+from aiogram import Bot, F, Router
+from aiogram.types import Message
+
+from ghost import runner
+from ghost.asr.client import LowMemoryError, transcribe
+from ghost.bot.formatting import esc
+from ghost.locales import t
+from ghost.paths import StatePaths
+from ghost.projects import route
+from ghost.settings import Settings
+
+router = Router(name="voice")
+
+
+@router.message(F.voice | F.audio | F.video_note)
+async def voice_command(
+    message: Message, bot: Bot, settings: Settings, paths: StatePaths
+) -> None:
+    media = message.voice or message.audio or message.video_note
+    if media is None:
+        return
+    if (media.duration or 0) > settings.MAX_VOICE_SECONDS:
+        await message.answer(t("voice.too_long"))
+        return
+    with tempfile.TemporaryDirectory() as folder:
+        target = Path(folder) / "note"
+        await bot.download(media, destination=target)
+        try:
+            heard = await transcribe(settings, target, "en")
+        except LowMemoryError:
+            await message.answer(t("voice.low_memory"))
+            return
+    if not heard:
+        await message.answer(t("voice.empty"))
+        return
+    project, body = route(heard)
+    runner.launch(
+        paths, {"source": "voice", "text": t("voice.caution", text=body)}, project
+    )
+    await message.answer(
+        t("voice.heard", heard=esc(heard), project=project or t("project.general"))
+    )
