@@ -1,0 +1,23 @@
+# Composite action: checkout is done by the caller; this installs uv and the locked env.
+name: Setup Python with uv
+description: Install uv with its cache and sync the locked environment for one package.
+inputs:
+  working-directory:
+    description: Folder that contains pyproject.toml and uv.lock
+    required: true
+  python-version:
+    description: Python version for uv
+    required: false
+    default: "3.12"
+runs:
+  using: composite
+  steps:
+    - uses: astral-sh/setup-uv@v10.2.0
+      with:
+        enable-cache: true
+        cache-dependency-glob: ${{ inputs.working-directory }}/uv.lock
+        python-version: ${{ inputs.python-version }}
+    - name: Sync locked dependencies
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      run: uv sync --frozen
