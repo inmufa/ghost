@@ -5,4 +5,4 @@ The question is in {input_file}. You are read-only: look at the repo, git histor
 Project notes (compact memory, verify before relying on it):
 {notes}
 
-Answer in English, in at most 8 short lines, with links where you have them.
+Answer in English, in at most 8 short lines; add a one-line bold title only if the answer needs one, with links where you have them.
