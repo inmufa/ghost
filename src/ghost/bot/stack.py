@@ -1,5 +1,6 @@
 import contextlib
 import json
+import logging
 
 from aiogram import Bot
 from aiogram.exceptions import TelegramAPIError
@@ -10,6 +11,7 @@ from ghost.bot.progress import tag, track
 from ghost.locales import t
 from ghost.paths import StatePaths
 
+log = logging.getLogger(__name__)
 QUOTE_LIMIT = 4000
 SEEN = "👀"
 
@@ -110,10 +112,12 @@ async def flush_if_idle(bot: Bot, paths: StatePaths) -> None:
 
 
 async def _seen(bot: Bot, message: Message) -> None:
-    with contextlib.suppress(TelegramAPIError):
+    try:
         await bot.set_message_reaction(
             message.chat.id, message.message_id, [ReactionTypeEmoji(emoji=SEEN)]
         )
+    except TelegramAPIError as error:
+        log.warning("reaction failed: %s", error)
 
 
 async def submit(  # noqa: PLR0913
