@@ -34,7 +34,7 @@ NOTES_LIMIT = 3000
 PLAN_KINDS = frozenset({"team_batch"})
 QUESTION_KINDS = frozenset({"question"})
 QUESTION_MODEL = "haiku"
-TG_CMD = f"{ROOT.parent.parent}/.local/share/ghost/venv/bin/python -m ghost.tg"
+TG_CMD = f"{Path.home()}/.local/share/ghost/venv/bin/python -m ghost.tg"
 READ_ONLY_TOOLS = (
     "Read Grep Glob Bash(git log:*) Bash(git diff:*) Bash(git status:*) "
     "Bash(git show:*) Bash(glab issue view:*) Bash(glab mr view:*) "

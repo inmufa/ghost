@@ -103,6 +103,8 @@ def test_digest_is_silent_when_empty_and_sent_once_per_slot(paths):
     ledger.create(paths, "1", "kigo", {"text": "do it"})
     ledger.set_status(paths, "1", "ok")
     later = time.time() + 7 * 86400
+    later = later - later % 86400 + 12 * 3600  # midday UTC: always inside a slot
+    assert digest.current_slot(later) is not None
     assert digest.tick(paths, later) is True
     assert digest.tick(paths, later) is False
 
