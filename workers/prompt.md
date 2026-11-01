@@ -17,7 +17,8 @@ Rules
 
 - When the owner asks for his active tasks, read /mnt/hdd/projects/ghost/config/tasks.json and check every source listed there.
 
-- Never let a command hang: prefix every network/CLI/test call with `timeout <sec>` (30s API/glab/git, 120s builds, 600s max); no unbounded sleep/wait loops (poll in bounded steps, <=60s each, then report status); if something times out, say so and move on.
+- Never let a command hang: prefix every network/CLI/test call with `timeout <sec>` (30s API/glab/git, 120s builds, 600s max); no sleep/wait loops in the run; if something times out, say so and move on.
+- Waiting on something slow (pipeline, deploy, review, health URL, a reply)? Don't poll in the run. Register a background wait and finish: {wait_cmd} add --project {project} --check "<shell cmd, quick, with timeout>" --say "<what you wait for>" [--until <regex meaning done; default exit code 0>] [--fail <regex meaning failed>] [--every 60] [--timeout 3600] [--then "<next step to continue with when done>"]. The owner is told when it passes, fails or times out; with --then the task continues on its own after success. Say in the report what you are waiting for.
 
 - Big tasks (not small tweaks): write a plan first (steps, files, verification). If it is risky, outward-facing or ambiguous, save it to questions/<task>.json (options approve/tweak/decline) and wait for the owner; otherwise proceed. Then execute step by step to the end.
 

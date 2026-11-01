@@ -15,6 +15,7 @@ NOTES_LIMIT = 3000
 PLAN_KINDS = frozenset({"team_batch"})
 QUESTION_KINDS = frozenset({"question"})
 TG_CMD = f"{Path.home()}/.local/share/ghost/venv/bin/python -m ghost.tg"
+WAIT_CMD = f"{Path.home()}/.local/share/ghost/venv/bin/python -m ghost.waitctl"
 PLAIN_FIELDS = {"source", "kind", "text", "reply_to", "project", "continued"}
 
 
@@ -64,6 +65,7 @@ def build_prompt(  # noqa: PLR0913
         pending_dir=paths.pending,
         projects_file=settings.projects_file,
         tg_cmd=TG_CMD,
+        wait_cmd=WAIT_CMD,
         now=datetime.now(TZ).strftime("%a %b %d %H:%M"),
     )
 

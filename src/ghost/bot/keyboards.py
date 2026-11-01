@@ -12,6 +12,7 @@ from ghost.bot.callbacks import (
     ModelCb,
     PlanCb,
     QueueCb,
+    WaitCb,
 )
 from ghost.locales import t
 
@@ -92,4 +93,14 @@ def followup_keyboard(name: str) -> InlineKeyboardMarkup:
             callback_data=FollowCb(action=action, name=name),
         )
     builder.adjust(2)
+    return builder.as_markup()
+
+
+def waits_keyboard(ids: list[str]) -> InlineKeyboardMarkup:
+    builder = InlineKeyboardBuilder()
+    for index, wait_id in enumerate(ids, start=1):
+        builder.button(
+            text=t("wait.cancel", index=index), callback_data=WaitCb(id=wait_id)
+        )
+    builder.adjust(3)
     return builder.as_markup()

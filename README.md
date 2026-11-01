@@ -47,9 +47,12 @@ The list of projects is `config/projects.json`: repo, aliases, policy, mapped ch
 | `/chats name` | Finds chat IDs by name in your Telegram dialogs |
 | `/pending` | Drafts waiting for approval |
 | `/remind`, `/intent` | Reminders and keyword watches |
+| `/waits` | Background waits (pipeline, deploy, health) with cancel buttons |
 | `/doctor` | Health check |
 
 A message sent while a task runs joins that task after its current command (the bot marks it with an eye). A message for another project, or one sent while a team plan runs, waits in the queue and runs right after.
+
+When a task has to wait for something slow (a pipeline, a deploy, a health URL), the worker registers a background wait and ends its run. The bot runs the check on an interval at zero token cost and reports when it passes, fails or times out; a wait can continue the task by itself after success.
 
 When an account hits its usage limit, the report comes with a button to continue on the other account (`~/.claude2`). The task starts there from a short digest of the conversation.
 

@@ -186,8 +186,13 @@ class StatePaths:
     def followups(self) -> Path:
         return self.root / "followups"
 
+    @property
+    def waits(self) -> Path:
+        return self.root / "waits"
+
     def ensure(self) -> None:
         for folder in (
+            self.waits,
             self.inbox,
             self.followups,
             self.limited,

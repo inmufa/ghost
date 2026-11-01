@@ -40,3 +40,7 @@ class QueueCb(CallbackData, prefix="que"):
 class FollowCb(CallbackData, prefix="fup"):
     action: str
     name: str
+
+
+class WaitCb(CallbackData, prefix="wait"):
+    id: str

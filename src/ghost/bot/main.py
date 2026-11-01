@@ -10,6 +10,7 @@ from ghost.bot.delivery import delivery_loop
 from ghost.bot.handlers import build_router
 from ghost.bot.middlewares.allowlist import AllowlistMiddleware
 from ghost.bot.middlewares.markdown import BoldMiddleware
+from ghost.bot.waitloop import wait_loop
 from ghost.locales import t
 from ghost.paths import StatePaths
 from ghost.projects import ProjectRegistry
@@ -25,6 +26,7 @@ COMMAND_NAMES = (
     "model",
     "account",
     "usage",
+    "waits",
     "tasks",
     "retry",
     "pending",
@@ -55,10 +57,12 @@ async def run() -> None:
     dispatcher.include_router(build_router())
     await bot.set_my_commands(COMMANDS)
     delivery = asyncio.create_task(delivery_loop(bot, settings, paths))
+    waiting = asyncio.create_task(wait_loop(bot, settings, paths))
     try:
         await dispatcher.start_polling(
             bot, allowed_updates=dispatcher.resolve_used_update_types()
         )
     finally:
         delivery.cancel()
+        waiting.cancel()
         await bot.session.close()

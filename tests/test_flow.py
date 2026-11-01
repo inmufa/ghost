@@ -4,7 +4,8 @@ import textwrap
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
-from ghost import accounts, control, followups, inbox, session, worker
+from ghost import accounts, control, followups, inbox, session, waitctl, waits, worker
+from ghost.bot import waitloop
 from ghost.bot.handlers.controls import show_queue
 
 FAKE_CLAUDE = textwrap.dedent(
@@ -156,3 +157,41 @@ async def test_queue_lists_stacked_messages(paths):
     message = SimpleNamespace(answer=AsyncMock())
     await show_queue(message, paths)
     assert "finished all the tasks" in message.answer.call_args.args[0]
+
+
+def _wait(paths, **extra):
+    fields = {
+        "project": "kigo",
+        "check": "true",
+        "say": "CI",
+        "every": 60,
+        "timeout": 600,
+    }
+    return waits.add(paths, **{**fields, **extra})
+
+
+def test_wait_verdicts(paths):
+    wait = _wait(paths, until="success", fail="failed")
+    assert waits.verdict(wait, 0, "status: running", wait.next_at) == ""
+    assert waits.verdict(wait, 0, "status: SUCCESS", wait.next_at) == "done"
+    assert waits.verdict(wait, 0, "job failed", wait.next_at) == "failed"
+    assert waits.verdict(wait, 0, "running", wait.deadline) == "timeout"
+    plain = _wait(paths)
+    assert waits.verdict(plain, 0, "", plain.next_at) == "done"
+    assert waits.verdict(plain, 1, "", plain.next_at) == ""
+
+
+async def test_finished_wait_reports_and_continues(paths, settings_for):
+    _wait(paths, check="echo pipeline success", until="success", then="check health")
+    await waitloop.tick(settings_for(paths), paths)
+    assert waits.active(paths) == []
+    assert "pipeline success" in next(paths.outbox.glob("*.txt")).read_text()
+    [entry] = control.peek_stack(paths)
+    assert "check health" in entry["text"]
+
+
+def test_team_runs_cannot_register_waits(paths, monkeypatch, settings_for):
+    monkeypatch.setenv("GHOST_RUN_KIND", "team_batch")
+    monkeypatch.setattr(waitctl, "Settings", lambda: settings_for(paths))
+    assert waitctl.main(["add", "--project", "k", "--check", "true", "--say", "x"]) == 1
+    assert waits.active(paths) == []
