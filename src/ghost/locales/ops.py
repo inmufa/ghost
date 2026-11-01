@@ -1,6 +1,12 @@
 TEXTS = {
     "command.doctor": "Check Ghost's own health",
     "command.log": "Last runs",
+    "command.usage": "Tokens and cost of Ghost runs",
+    "usage.none": "No usage recorded yet.",
+    "usage.head": "**Usage** (runs / tokens in / out / cached / cost)\n{lines}",
+    "usage.line": "- {label}: {runs} / {tin} / {tout} / {cached} / ${cost}",
+    "usage.today": "last 24h",
+    "usage.week": "last 7 days",
     "command.tasks": "Task ledger",
     "doctor.head": "**Doctor**: {failed} problem(s)\n{lines}",
     "doctor.line": "{mark} {label} {detail}",

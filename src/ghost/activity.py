@@ -86,3 +86,24 @@ def result_of(line: str) -> str | None:
     if isinstance(event, dict) and event.get("type") == "result":
         return str(event.get("result") or "")
     return None
+
+
+def usage_of(line: str) -> dict | None:
+    """Cost and token totals from a stream-json result event, or None."""
+    try:
+        event = json.loads(line)
+    except ValueError:
+        return None
+    if not isinstance(event, dict) or event.get("type") != "result":
+        return None
+    raw = event.get("usage") or {}
+    fields = (
+        "input_tokens",
+        "output_tokens",
+        "cache_read_input_tokens",
+        "cache_creation_input_tokens",
+    )
+    usage = {name: int(raw.get(name) or 0) for name in fields}
+    usage["cost"] = float(event.get("total_cost_usd") or 0)
+    usage["turns"] = int(event.get("num_turns") or 0)
+    return usage

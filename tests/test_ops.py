@@ -1,4 +1,6 @@
-from ghost import doctor, runlog, tokens
+import json
+
+from ghost import activity, doctor, runlog, tokens
 from ghost.settings import Settings
 
 
@@ -37,3 +39,19 @@ def test_doctor_flags_a_stale_heartbeat(paths):
     assert keys["heartbeat"] is False
     paths.heartbeat.touch()
     assert {c.key: c.ok for c in doctor.run(settings, paths)}["heartbeat"] is True
+
+
+def test_usage_of_reads_result_event():
+    line = json.dumps(
+        {
+            "type": "result",
+            "result": "ok",
+            "total_cost_usd": 0.5,
+            "num_turns": 3,
+            "usage": {"input_tokens": 10, "output_tokens": 5},
+        }
+    )
+    usage = activity.usage_of(line)
+    assert usage["input_tokens"] == 10
+    assert usage["cost"] == 0.5
+    assert activity.usage_of('{"type": "assistant"}') is None

@@ -25,6 +25,7 @@ COMMAND_NAMES = (
     "remind",
     "intent",
     "log",
+    "usage",
     "stop",
     "pause",
     "resume",

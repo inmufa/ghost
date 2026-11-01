@@ -16,6 +16,7 @@ class Settings(BaseSettings):
     STATE_DIR: Path = Path.home() / ".local" / "state" / "ghost"
     ASR_HOME: Path = Path.home() / ".local" / "share" / "ghost" / "asr"
     CLAUDE_BIN: str = "claude"
+    WORKER_MODEL: str = ""
     FFMPEG_BIN: str = "/mnt/hdd/tools/bin/ffmpeg"
     TOKENS_DIR: Path = CONFIG_DIR / "tokens"
     MIN_FREE_MB_FOR_ASR: int = 900
