@@ -55,6 +55,10 @@ class StatePaths:
         return self.plans / "used"
 
     @property
+    def ctx_file(self) -> Path:
+        return self.root / "ctx.json"
+
+    @property
     def model_file(self) -> Path:
         return self.root / "model"
 

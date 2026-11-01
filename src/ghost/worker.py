@@ -167,11 +167,13 @@ def stream(  # noqa: PLR0913, PLR0917
     timer = threading.Timer(TIMEOUT_SECONDS, proc.kill)
     timer.start()
     result = None
+    ctx_file = StatePaths(settings.STATE_DIR).ctx_file
     try:
         for line in proc.stdout:
             done = activity.result_of(line)
             if done is not None:
                 result = done
+                _save_context(ctx_file, window=activity.window_of(line))
                 spent = activity.usage_of(line)
                 if spent and usage_file:
                     usage_file.write_text(json.dumps(spent))
@@ -179,6 +181,8 @@ def stream(  # noqa: PLR0913, PLR0917
                     session_file.write_text(activity.session_of(line))
                 continue
             event = _event(line)
+            if tokens_now := activity.context_of(event):
+                _save_context(ctx_file, tokens=tokens_now)
             if activity_file:
                 _log_entries(activity_file, activity.entries_of(event))
             label = activity.of_event(event)
@@ -195,6 +199,16 @@ def stream(  # noqa: PLR0913, PLR0917
     if fired and result is None:
         raise subprocess.TimeoutExpired(command, TIMEOUT_SECONDS)
     return result if result is not None else failure
+
+
+def _save_context(file: Path, **fields: int) -> None:
+    """Remember the latest context size / window for the bot footer."""
+    try:
+        data = json.loads(file.read_text())
+    except (OSError, ValueError):
+        data = {}
+    data.update({key: value for key, value in fields.items() if value})
+    file.write_text(json.dumps(data))
 
 
 def _log_entries(activity_file: Path, entries: list[dict]) -> None:

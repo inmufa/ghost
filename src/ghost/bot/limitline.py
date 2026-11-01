@@ -1,3 +1,4 @@
+import json
 from datetime import UTC, datetime
 
 from ghost import limits, models
@@ -7,6 +8,7 @@ from ghost.settings import get_settings
 
 FIVE_RESET_AT = 70
 WEEK_RESET_AT = 95
+DEFAULT_WINDOW = 200_000
 IDLE_FIVE = {"pct": 0.0, "resets_at": 0}
 
 
@@ -17,6 +19,19 @@ def _label(key: str, window: dict, reset_at: int) -> str:
         at = datetime.fromtimestamp(window["resets_at"], tz=UTC).astimezone()
         text += " · " + t("limits.resets", at=at.strftime("%H:%M"))
     return text
+
+
+def _context(paths: StatePaths) -> str:
+    """'ctx N%' of the last run's context window, empty when unknown."""
+    try:
+        data = json.loads(paths.ctx_file.read_text())
+        tokens = int(data.get("tokens") or 0)
+        window = int(data.get("window") or 0) or DEFAULT_WINDOW
+    except (OSError, ValueError, AttributeError):
+        return ""
+    return (
+        t("limits.ctx", pct=f"{min(tokens / window * 100, 100):.0f}") if tokens else ""
+    )
 
 
 def footer() -> str:
@@ -31,7 +46,10 @@ def footer() -> str:
     if week := found.get("seven_day"):
         parts.append(_label("limits.week", week, WEEK_RESET_AT))
     settings = get_settings()
-    model = models.active(StatePaths(settings.STATE_DIR), settings.WORKER_MODEL)
+    paths = StatePaths(settings.STATE_DIR)
+    if ctx := _context(paths):
+        parts.append(ctx)
+    model = models.active(paths, settings.WORKER_MODEL)
     parts.insert(
         0, models.display(model or models.claude_default() or models.DEFAULT_LABEL)
     )

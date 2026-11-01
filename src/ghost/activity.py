@@ -154,3 +154,27 @@ def session_of(line: str) -> str:
     if not isinstance(event, dict) or event.get("type") != "result":
         return ""
     return str(event.get("session_id") or "")
+
+
+def context_of(event: dict) -> int:
+    """Tokens in the context after an assistant turn (input + cache), 0 if not one."""
+    if event.get("type") != "assistant":
+        return 0
+    raw = (event.get("message") or {}).get("usage") or {}
+    keys = ("input_tokens", "cache_read_input_tokens", "cache_creation_input_tokens")
+    return sum(int(raw.get(key) or 0) for key in keys)
+
+
+def window_of(line: str) -> int:
+    """Context window size from a stream-json result event, 0 if unknown."""
+    try:
+        event = json.loads(line)
+    except ValueError:
+        return 0
+    if not isinstance(event, dict) or event.get("type") != "result":
+        return 0
+    used = event.get("modelUsage") or {}
+    sizes = [
+        int(m.get("contextWindow") or 0) for m in used.values() if isinstance(m, dict)
+    ]
+    return max(sizes, default=0)
