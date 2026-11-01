@@ -55,7 +55,29 @@ async def handle(client: TelegramClient, request: dict) -> dict:
             int(request["chat"]), limit=limit, search=str(request["text"])
         )
         return {"messages": [_row(m) for m in reversed(messages)]}
+    if op in tg_bridge.WRITE_OPS:
+        return await _write(client, op, request)
     return {"error": f"unknown op {op}"}
+
+
+async def _write(client: TelegramClient, op: str, request: dict) -> dict:
+    chat = int(request["chat"])
+    if op == "send":
+        sent = await client.send_message(
+            chat,
+            str(request.get("text", "")),
+            reply_to=int(request.get("reply_to") or 0) or None,
+            file=str(request.get("file") or "") or None,
+        )
+        result = {"sent": sent.id}
+    elif op == "edit":
+        await client.edit_message(chat, int(request["message"]), str(request["text"]))
+        result = {"edited": int(request["message"])}
+    else:
+        await client.delete_messages(chat, [int(request["message"])])
+        result = {"deleted": int(request["message"])}
+    log.info("tg write %s chat=%s %s", op, chat, result)
+    return result
 
 
 async def serve_loop(client: TelegramClient, paths: StatePaths) -> None:

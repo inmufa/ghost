@@ -20,6 +20,7 @@ from ghost import (
     outbox,
     plans,
     runlog,
+    tg_bridge,
     tokens,
     worktree,
 )
@@ -392,6 +393,7 @@ def run(run_file: Path) -> None:
         payload = json.loads(claimed.read_text())
         name = payload.get("project") or "general"
         kind = payload.get("kind") or "owner"
+        os.environ[tg_bridge.KIND_ENV] = kind
         active = {"pid": os.getpid(), "project": name, "key": claimed.stem}
         paths.active_file.write_text(json.dumps(active))
         ledger.set_status(paths, claimed.stem, "running")

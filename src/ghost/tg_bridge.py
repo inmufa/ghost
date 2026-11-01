@@ -1,4 +1,4 @@
-"""Read-only Telegram access for workers, served by the watcher.
+"""Telegram access for workers, served by the watcher (read, and write for owner runs).
 
 Workers never open the Telethon session (one process owns it). They drop a JSON
 request into the state dir and wait for the watcher's reply file.
@@ -6,13 +6,18 @@ request into the state dir and wait for the watcher's reply file.
 
 import contextlib
 import json
+import os
 import time
 import uuid
 from pathlib import Path
 
 from ghost.paths import StatePaths
 
-OPS = frozenset({"chats", "history", "search"})
+READ_OPS = frozenset({"chats", "history", "search"})
+WRITE_OPS = frozenset({"send", "edit", "delete"})
+OPS = READ_OPS | WRITE_OPS
+OWNER_KIND = "owner"
+KIND_ENV = "GHOST_RUN_KIND"
 DEFAULT_LIMIT = 30
 MAX_LIMIT = 200
 TIMEOUT_SECONDS = 60
@@ -34,6 +39,8 @@ def request(
 ) -> dict:
     if op not in OPS:
         return {"error": f"unknown op {op}"}
+    if op in WRITE_OPS and os.environ.get(KIND_ENV) != OWNER_KIND:
+        return {"error": "writing to Telegram is allowed only in the owner's runs"}
     paths.tg_requests.mkdir(parents=True, exist_ok=True)
     paths.tg_replies.mkdir(parents=True, exist_ok=True)
     key = f"{time.time_ns()}-{uuid.uuid4().hex[:6]}"
