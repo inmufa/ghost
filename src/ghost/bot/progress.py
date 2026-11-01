@@ -71,12 +71,25 @@ def render(entry: dict) -> str:
     return f"▸ {esc(text)}{tail}"
 
 
-def latest(entries: list[dict], *, closing: bool = False) -> str:
-    """Body of the newest renderable stream entry; the closing text is the report."""
-    if closing and entries and entries[-1].get("kind") == "text":
-        entries = entries[:-1]
-    bodies = [body for body in map(render, entries) if body]
-    return bodies[-1] if bodies else ""
+def split_messages(entries: list[dict], *, closing: bool) -> tuple[list[str], str]:
+    """Assistant messages to keep as their own Telegram messages, and the step to show."""
+    last = (
+        len(entries) - 1
+        if closing and entries and entries[-1].get("kind") == "text"
+        else len(entries)
+    )
+    kept: list[str] = []
+    step = ""
+    for entry in entries[:last]:
+        body = render(entry)
+        if not body:
+            continue
+        if entry.get("kind") == "text":
+            kept.append(body)
+            step = ""
+        else:
+            step = body
+    return kept, step
 
 
 def orphaned(paths: StatePaths, key: str) -> bool:
@@ -101,7 +114,13 @@ async def animate(
         fresh = read_log(paths, key, seen)
         seen += len(fresh)
         done = status in FINAL or (status == "running" and orphaned(paths, key))
-        shown = latest(fresh, closing=done) or shown
+        kept, step = split_messages(fresh, closing=done)
+        for body in kept:
+            await _edit(bot, sent, body)
+            with contextlib.suppress(TelegramAPIError):
+                sent = await bot.send_message(sent.chat.id, frame(THINKING, tick))
+            shown = ""
+        shown = step or shown
         if done:
             (paths.activity / f"{key}.log").unlink(missing_ok=True)
             doomed = [(sent.chat.id, sent.message_id), *extra]

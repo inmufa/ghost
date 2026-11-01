@@ -14,7 +14,7 @@ from ghost import (
     worker,
 )
 from ghost.activity import of_event, result_of
-from ghost.bot.progress import activity_of, orphaned
+from ghost.bot.progress import activity_of, orphaned, split_messages
 from ghost.settings import Settings
 from ghost.watcher.approvals import target_of
 
@@ -148,3 +148,18 @@ def test_orphaned_running_task_detected(paths):
     assert not orphaned(paths, "k")
     paths.active_file.write_text('{"key": "other"}')
     assert orphaned(paths, "k")
+
+
+def test_split_messages_keeps_text_and_shows_latest_step():
+    entries = [
+        {"kind": "tool", "text": "Read", "detail": "a"},
+        {"kind": "text", "text": "hello"},
+        {"kind": "tool", "text": "Bash", "detail": "b"},
+        {"kind": "text", "text": "report"},
+    ]
+    kept, step = split_messages(entries, closing=False)
+    assert kept == ["hello", "report"]
+    assert step == ""
+    kept, step = split_messages(entries, closing=True)
+    assert kept == ["hello"]
+    assert "Bash" in step
