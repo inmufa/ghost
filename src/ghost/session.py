@@ -120,7 +120,7 @@ def _feed(live: _Live) -> None:
             os.kill(live.proc.pid, signal.SIGTERM)
             return
         _cut_stuck_tool(live)
-        if live.live and not live.closed:
+        if live.live and not live.closed and not live.tools:
             for entry in inbox.take(live.paths):
                 live.send(entry["text"])
         time.sleep(POLL_SECONDS)
