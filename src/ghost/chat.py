@@ -1,12 +1,20 @@
-"""Per-project conversation threads: owner runs resume the same Claude session."""
+"""Per-project conversation threads.
+
+A thread is resumed only while its prompt cache is still warm and it is not too big;
+otherwise the next run starts fresh from a short local digest of recent exchanges.
+The same digest carries a thread over to another Claude account.
+"""
 
 import json
+import time
 
 from ghost.paths import StatePaths
 
-MAX_RUNS = (
-    6  # a thread this long is dropped: every resumed turn re-reads the whole thread
-)
+WARM_SECONDS = 55 * 60
+MAX_RESUME_TOKENS = 90_000
+KEEP_EXCHANGES = 6
+ASK_CHARS = 700
+ANSWER_CHARS = 1500
 
 
 def _load(paths: StatePaths) -> dict:
@@ -18,54 +26,87 @@ def _load(paths: StatePaths) -> dict:
 
 
 def _save(paths: StatePaths, data: dict) -> None:
-    paths.chat_file.write_text(json.dumps(data))
+    paths.chat_file.write_text(json.dumps(data, ensure_ascii=False))
 
 
-def session(paths: StatePaths, project: str) -> str:
-    entry = _load(paths).get(project) or {}
-    if int(entry.get("runs", 0)) >= MAX_RUNS:
+def _entry(paths: StatePaths, project: str) -> dict:
+    entry = _load(paths).get(project)
+    return entry if isinstance(entry, dict) else {}
+
+
+def session(paths: StatePaths, project: str, account: str, now: float = 0.0) -> str:
+    """The thread to resume, or empty when a fresh session is cheaper."""
+    entry = _entry(paths, project)
+    age = (now or time.time()) - float(entry.get("last_at") or 0)
+    if entry.get("account", account) != account or age > WARM_SECONDS:
         return ""
-    return str(entry.get("session", ""))
+    if int(entry.get("tokens") or 0) > MAX_RESUME_TOKENS:
+        return ""
+    return str(entry.get("session") or "")
 
 
-def remember(paths: StatePaths, project: str, session_id: str) -> None:
-    if not session_id:
-        return
+def remember(  # noqa: PLR0913
+    paths: StatePaths,
+    project: str,
+    *,
+    session_id: str,
+    account: str,
+    tokens: int,
+    ask: str,
+    answer: str,
+) -> None:
     data = _load(paths)
-    runs = int((data.get(project) or {}).get("runs", 0)) + 1
-    data[project] = {"session": session_id, "runs": runs}
+    entry = data.get(project) if isinstance(data.get(project), dict) else {}
+    history = [*entry.get("history", []), {"ask": ask[:ASK_CHARS], "answer": answer}]
+    for item in history:
+        item["answer"] = item["answer"][:ANSWER_CHARS]
+    data[project] = {
+        **entry,
+        "session": session_id,
+        "account": account,
+        "tokens": tokens,
+        "last_at": time.time(),
+        "history": history[-KEEP_EXCHANGES:],
+    }
     _save(paths, data)
+
+
+def seed(paths: StatePaths, project: str) -> str:
+    """Summary plus the last exchanges, for a fresh session that continues the thread."""
+    entry = _entry(paths, project)
+    parts = [str(entry.get("summary") or "")]
+    parts.extend(
+        f"Owner: {item.get('ask', '')}\nGhost: {item.get('answer', '')}"
+        for item in entry.get("history", [])
+    )
+    return "\n\n".join(part for part in parts if part)
 
 
 def drop(paths: StatePaths, project: str) -> int:
-    """Forget a project's thread; returns how many runs it had."""
+    """Forget a project's thread; returns how many exchanges it had."""
     data = _load(paths)
     entry = data.pop(project, None)
     _save(paths, data)
-    return int((entry or {}).get("runs", 0))
+    return len((entry or {}).get("history", []))
 
 
 def drop_all(paths: StatePaths) -> int:
     data = _load(paths)
     _save(paths, {})
-    return sum(int(e.get("runs", 0)) for e in data.values() if isinstance(e, dict))
+    return sum(len(e.get("history", [])) for e in data.values() if isinstance(e, dict))
 
 
 def threads(paths: StatePaths) -> dict[str, int]:
-    """Projects with a live thread and how many runs each has."""
+    """Projects with a thread and how many exchanges each holds."""
     return {
-        name: int(e.get("runs", 0))
+        name: len(e.get("history", []))
         for name, e in _load(paths).items()
-        if isinstance(e, dict) and e.get("session")
+        if isinstance(e, dict) and (e.get("session") or e.get("history"))
     }
-
-
-def summary(paths: StatePaths, project: str) -> str:
-    return str((_load(paths).get(project) or {}).get("summary", ""))
 
 
 def compacted(paths: StatePaths, project: str, text: str) -> None:
     """Replace the thread by a summary that seeds the next fresh session."""
     data = _load(paths)
-    data[project] = {"session": "", "runs": 0, "summary": text}
+    data[project] = {"summary": text, "history": []}
     _save(paths, data)

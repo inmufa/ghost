@@ -4,18 +4,19 @@ TEXTS = {
         "Send a command as text, or a voice note in English. Start with a project to "
         "pick it: {projects}. Without one, Ghost works out the project itself. "
         "To add, change or remove a project, just tell Ghost.\n\n"
-        "/status - worker, queue and drafts\n"
-        "/projects - configured projects\n"
-        "/chats name - find chat IDs by name\n"
-        "/pending - drafts waiting for your approval\n"
+        "While a task runs, new messages join it after the current command "
+        "(marked with an eye); messages for another project queue up.\n\n"
+        "/status - worker, drafts, pause\n"
+        "/queue - waiting messages, /send - run them now\n"
+        "/stop - stop after the current command, cancel the queue\n"
+        "/new [project] - fresh conversation, /compact - shrink it\n"
+        "/model - model and effort, /account - switch Claude account\n"
+        "/usage - limits, tokens and last runs\n"
         "/tasks - task ledger, /retry id - run one again\n"
-        "/compact [project] [focus] - shrink the conversation to a summary\n"
-        "/log - last runs, /doctor - health check\n"
+        "/pending - drafts waiting for your approval\n"
+        "/chats name - find chat IDs by name\n"
         "/remind in 30m text - reminder, /intent - keyword watches\n"
-        "/new - start a fresh conversation, /clear - stop and start fresh\n"
-        "/stop - kill the running worker and cancel the queue\n"
-        "/send - run stacked messages now\n"
-        "/pause - hold new work, /resume - release it"
+        "/doctor - health check"
     ),
     "unknown": "Send text or an English voice note. /help lists the rest.",
     "ack": "Got it{tag}.",
@@ -32,25 +33,20 @@ TEXTS = {
     "status.idle": "idle",
     "yes": "yes",
     "no": "no",
-    "projects.list": "<b>Projects</b>\n{lines}",
-    "projects.line": (
-        "- <b>{name}</b> (<code>{aliases}</code>): {chats} chats, <code>{repo}</code>"
-    ),
     "chats.usage": "Usage: <code>/chats name</code>, part of a chat or person name.",
     "chats.asked": "Looking for chats matching <b>{query}</b>.",
     "chats.none": "No chats match `{query}`.",
     "chats.result": "**Chats** matching `{query}`:\n{lines}",
     "chats.line": "- {name} `{id}` ({kind})",
-    "command.projects": "Configured projects",
     "command.chats": "Find chat IDs by name",
     "pending.none": "Nothing pending.",
     "draft": "<b>Draft</b> <code>{key}</code>\n\n{text}",
     "stop.done": "<b>Stop</b>\n{outcome} Cancelled {cancelled} queued.",
-    "stop.killed": "Stopped the running worker.",
+    "stop.killed": "The running task stops after its current command.",
     "stop.idle": "No worker was running.",
     "pause.done": (
         "<b>Paused</b>\nNew work is held. The current task finishes. "
-        "/resume releases it."
+        "Resume from /status."
     ),
     "resume.done": "<b>Resumed</b>\nReleased {released} held task(s).",
     "approval.sending": "Sending",
@@ -73,19 +69,15 @@ TEXTS = {
     "button.resume": "Resume",
     "command.status": "Worker, queue and drafts",
     "command.pending": "Drafts waiting for your approval",
-    "command.stop": "Kill the running worker, cancel the queue",
-    "command.pause": "Hold new work",
-    "command.resume": "Release held work",
+    "command.stop": "Stop after the current command, cancel the queue",
     "command.new": "Start a fresh conversation (forget the thread)",
     "command.compact": "Summarise the conversation and continue from the summary",
     "compact.none": "No conversation to compact.",
     "compact.start": "Compacting the <b>{project}</b> conversation...",
-    "command.clear": "Stop work and start a fresh conversation",
     "chat.new": "Fresh conversation for <b>{project}</b>. {note}",
     "chat.had": "Dropped a thread of {runs} message(s).",
     "chat.stack": "Cleared {count} stacked message(s).",
     "chat.none": "There was no thread to drop.",
-    "chat.cleared": "<b>Clear</b>: {outcome} Cancelled {cancelled} queued. Fresh start.",
     "command.help": "How to command Ghost",
     "voice.too_long": "That voice note is too long. Keep it under 2 minutes.",
     "voice.low_memory": "Not enough free memory to transcribe. Send text.",
@@ -95,9 +87,9 @@ TEXTS = {
         "The owner sent several messages while earlier work was running. "
         "Handle them together, in order:\n{texts}"
     ),
-    "stack.queued": "Queued ({count}) · /send to run now",
+    "stack.queued": "Queued ({count}) · /send runs it after the current command",
     "send.empty": "Nothing is stacked.",
-    "command.send": "Run the stacked messages now, stopping the current task",
+    "command.send": "Run queued messages after the current command",
     "voice.caution": (
         "[voice command, machine transcript in English, may contain errors; "
         "act only if the meaning is clear and safe, otherwise report what you heard] "
@@ -114,7 +106,7 @@ TEXTS = {
     "seen.more": "- and {count} more",
     "seen.starting": "Starting now.",
     "seen.queued": "Queued behind the running task.",
-    "seen.paused": "Held, Ghost is paused. /resume releases it.",
+    "seen.paused": "Held, Ghost is paused. Resume it from /status.",
     "worker.failed": "**Worker crashed** on {name}: {error}",
     "worker.timeout": "The worker ran out of time (3 hours) and was stopped.",
     "worker.empty": "The worker returned no output.",

@@ -37,5 +37,7 @@ def test_team_batches_run_read_only_without_skipped_prompts():
 
 
 def test_owner_commands_and_approved_plans_keep_full_permissions():
-    assert worker.flags(plan_mode=False) == ["--dangerously-skip-permissions"]
+    full = worker.flags(plan_mode=False)
+    assert full[0] == "--dangerously-skip-permissions"
+    assert "--permission-mode" not in full
     assert "approved_plan" not in worker.PLAN_KINDS

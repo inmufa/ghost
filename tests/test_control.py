@@ -1,7 +1,4 @@
 import json
-import subprocess
-import sys
-import time
 
 from ghost import control, models, outbox, runner
 from ghost.bot.formatting import to_html
@@ -17,20 +14,14 @@ def test_pause_flag_round_trip(paths, monkeypatch):
     assert control.is_paused(paths) is False
 
 
-def test_stop_cancels_queue_and_kills_the_active_worker(paths):
+def test_stop_cancels_queue_and_asks_the_worker_to_stop(paths, monkeypatch):
     (paths.runs / "1.json").write_text("{}")
-    sleeper = subprocess.Popen(
-        [sys.executable, "-c", "import time; time.sleep(60)"], start_new_session=True
-    )
-    paths.active_file.write_text(json.dumps({"pid": sleeper.pid, "project": "kigo"}))
+    paths.active_file.write_text(json.dumps({"pid": 1, "project": "kigo"}))
+    monkeypatch.setattr(control.runner, "is_busy", lambda _paths: True)
     result = control.stop(paths)
     assert result == control.StopResult(killed=True, cancelled=1)
-    deadline = time.time() + 5
-    while sleeper.poll() is None and time.time() < deadline:
-        time.sleep(0.05)
-    assert sleeper.poll() is not None
+    assert paths.interrupt_flag.exists()
     assert (paths.runs_cancelled / "1.json").exists()
-    assert not paths.active_file.exists()
 
 
 def test_stop_with_nothing_running_is_harmless(paths):
@@ -64,17 +55,14 @@ def test_owner_busy_sees_queued_and_active_owner_runs(paths):
     assert control.owner_busy(paths) is True
 
 
-def test_interrupt_active_kills_owner_run(paths):
-    (paths.runs_active / "1.json").write_text(json.dumps({"text": "first"}))
-    sleeper = subprocess.Popen(
-        [sys.executable, "-c", "import time; time.sleep(60)"], start_new_session=True
-    )
-    paths.active_file.write_text(
-        json.dumps({"pid": sleeper.pid, "project": "kigo", "key": "1"})
-    )
+def test_interrupt_waits_for_a_safe_point(paths, monkeypatch):
+    monkeypatch.setattr(control.runner, "is_busy", lambda _paths: True)
+    paths.active_file.write_text(json.dumps({"key": "1", "kind": "approved_plan"}))
+    assert control.interrupt_active(paths) is False
+    paths.active_file.write_text(json.dumps({"key": "1", "kind": "owner"}))
     assert control.interrupt_active(paths) is True
-    sleeper.wait(timeout=5)
-    assert (paths.runs_cancelled / "1.json").exists()
+    assert control.interrupt_active(paths) is True
+    assert paths.interrupt_flag.exists()
 
 
 def test_stop_clears_the_stack(paths):

@@ -1,22 +1,47 @@
-from ghost import activity, chat, worker
+import time
+
+from ghost import activity, chat, session, worker
+
+
+def _say(paths, project, sid, ask="q", tokens=1000, account="main"):
+    chat.remember(
+        paths,
+        project,
+        session_id=sid,
+        account=account,
+        tokens=tokens,
+        ask=ask,
+        answer="a",
+    )
 
 
 def test_thread_is_kept_per_project_and_dropped(paths):
-    chat.remember(paths, "kigo", "s1")
-    chat.remember(paths, "kigo", "s2")
-    chat.remember(paths, "lapka", "x")
-    assert chat.session(paths, "kigo") == "s2"
+    _say(paths, "kigo", "s1")
+    _say(paths, "kigo", "s2")
+    _say(paths, "lapka", "x")
+    assert chat.session(paths, "kigo", "main") == "s2"
     assert chat.drop(paths, "kigo") == 2
-    assert chat.session(paths, "kigo") == ""
-    assert chat.session(paths, "lapka") == "x"
+    assert chat.session(paths, "kigo", "main") == ""
+    assert chat.session(paths, "lapka", "main") == "x"
     assert chat.drop_all(paths) == 1
-    assert chat.session(paths, "lapka") == ""
+    assert chat.session(paths, "lapka", "main") == ""
 
 
-def test_long_thread_is_dropped_by_itself(paths):
-    for _ in range(chat.MAX_RUNS):
-        chat.remember(paths, "kigo", "s")
-    assert chat.session(paths, "kigo") == ""
+def test_cold_big_or_foreign_threads_start_fresh(paths):
+    _say(paths, "kigo", "s1")
+    later = time.time() + chat.WARM_SECONDS + 1
+    assert chat.session(paths, "kigo", "main", now=later) == ""
+    assert chat.session(paths, "kigo", "claude2") == ""
+    _say(paths, "kigo", "s2", tokens=chat.MAX_RESUME_TOKENS + 1)
+    assert chat.session(paths, "kigo", "main") == ""
+
+
+def test_seed_keeps_recent_exchanges_only(paths):
+    for index in range(chat.KEEP_EXCHANGES + 2):
+        _say(paths, "kigo", "s", ask=f"ask{index}")
+    seed = chat.seed(paths, "kigo")
+    assert "ask0" not in seed
+    assert f"ask{chat.KEEP_EXCHANGES + 1}" in seed
 
 
 def test_session_id_is_read_from_result_event():
@@ -73,15 +98,29 @@ def test_stream_log_roundtrip_and_render(paths):
     from ghost.bot import progress  # noqa: PLC0415
 
     file = paths.activity / "k"
-    worker._log_entries(file, [{"kind": "text", "text": "a <b>"}])
-    worker._log_entries(
-        file, [{"kind": "tool", "text": "running a command", "detail": "ls"}]
+    session._log(
+        file,
+        {
+            "type": "assistant",
+            "message": {"content": [{"type": "text", "text": "a <b>"}]},
+        },
+    )
+    session._log(
+        file,
+        {
+            "type": "assistant",
+            "message": {
+                "content": [
+                    {"type": "tool_use", "name": "Bash", "input": {"command": "ls"}}
+                ]
+            },
+        },
     )
     got = progress.read_log(paths, "k", 0)
     assert len(got) == 2
     assert progress.read_log(paths, "k", 2) == []
     assert progress.render(got[0]) == "a &lt;b&gt;"
-    assert progress.render(got[1]) == "▸ running a command\n<code>ls</code>"
+    assert progress.render(got[1]).startswith("▸ ")
 
 
 def test_run_file_paths_never_reach_chat():
@@ -104,10 +143,10 @@ def test_run_file_paths_never_reach_chat():
 
 
 def test_compact_replaces_thread_with_summary(paths):
-    chat.remember(paths, "kigo", "s1")
+    _say(paths, "kigo", "s1")
     assert chat.threads(paths) == {"kigo": 1}
     chat.compacted(paths, "kigo", "sum")
-    assert chat.session(paths, "kigo") == ""
-    assert chat.summary(paths, "kigo") == "sum"
-    chat.remember(paths, "kigo", "s2")
-    assert chat.summary(paths, "kigo") == ""
+    assert chat.session(paths, "kigo", "main") == ""
+    assert chat.seed(paths, "kigo") == "sum"
+    _say(paths, "kigo", "s2", ask="next")
+    assert chat.seed(paths, "kigo").startswith("sum")

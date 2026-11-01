@@ -12,7 +12,7 @@ USAGE_URL = "https://api.anthropic.com/api/oauth/usage"
 WINDOWS = ("five_hour", "seven_day")
 LIVE_TTL = 60
 LIVE_TIMEOUT = 8
-_cache: dict = {"at": 0.0, "value": {}}
+_cache: dict[str, tuple[float, dict]] = {}
 
 
 def live(credentials: Path = CREDENTIALS) -> dict:
@@ -45,12 +45,21 @@ def live(credentials: Path = CREDENTIALS) -> dict:
     return found
 
 
-def current() -> dict:
-    """Live account usage (cached for LIVE_TTL seconds) over the newest snapshots."""
+def cached(credentials: Path = CREDENTIALS) -> dict:
+    """Live usage of one account, cached for LIVE_TTL seconds per account."""
     now = time.time()
-    if now - _cache["at"] >= LIVE_TTL:
-        _cache.update(at=now, value=live())
-    return {**read(), **_cache["value"]}
+    at, value = _cache.get(str(credentials), (0.0, {}))
+    if now - at >= LIVE_TTL:
+        value = live(credentials)
+        _cache[str(credentials)] = (now, value)
+    return value
+
+
+def current(credentials: Path = CREDENTIALS) -> dict:
+    """Live account usage over the newest snapshots (snapshots are the main account's)."""
+    if credentials != CREDENTIALS:
+        return cached(credentials)
+    return {**read(), **cached(credentials)}
 
 
 def read(directory: Path = SNAPSHOTS, now: float | None = None) -> dict:

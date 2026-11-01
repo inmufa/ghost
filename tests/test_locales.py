@@ -34,7 +34,7 @@ def test_t_fills_placeholders():
 
 
 def test_dynamic_button_and_command_keys_exist():
-    for name in ("status", "pending", "stop", "pause", "resume", "help"):
+    for name in ("status", "pending", "stop", "queue", "account", "help"):
         assert f"command.{name}" in TEXTS
     for name in ("send", "cancel", "stop", "pause", "resume"):
         assert f"button.{name}" in TEXTS

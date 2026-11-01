@@ -22,3 +22,16 @@ class AskCb(CallbackData, prefix="ask"):
 
 class ModelCb(CallbackData, prefix="mdl"):
     name: str
+
+
+class EffortCb(CallbackData, prefix="eff"):
+    name: str
+
+
+class AccountCb(CallbackData, prefix="acct"):
+    name: str
+    key: str = ""
+
+
+class QueueCb(CallbackData, prefix="que"):
+    action: str

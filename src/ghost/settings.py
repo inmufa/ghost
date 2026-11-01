@@ -17,6 +17,10 @@ class Settings(BaseSettings):
     ASR_HOME: Path = Path.home() / ".local" / "share" / "ghost" / "asr"
     CLAUDE_BIN: str = "claude"
     WORKER_MODEL: str = ""
+    ACCOUNTS: dict[str, Path] = {
+        "main": Path.home() / ".claude",
+        "claude2": Path.home() / ".claude2",
+    }
     FFMPEG_BIN: str = "/mnt/hdd/tools/bin/ffmpeg"
     TOKENS_DIR: Path = CONFIG_DIR / "tokens"
     MIN_FREE_MB_FOR_ASR: int = 900

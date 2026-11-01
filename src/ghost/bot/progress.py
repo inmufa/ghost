@@ -18,7 +18,7 @@ DOT_CYCLE = 4
 MAX_TICKS = 3600
 MESSAGE_LIMIT = 3500
 THINKING = "thinking"
-FINAL = {"ok", "plan", "timeout", "empty", "crashed", "cancelled"}
+FINAL = {"ok", "plan", "timeout", "empty", "crashed", "cancelled", "limit", "failed"}
 _running: set[asyncio.Task] = set()
 
 

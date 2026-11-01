@@ -146,8 +146,42 @@ class StatePaths:
     def digest_state(self) -> Path:
         return self.root / "digest.json"
 
+    @property
+    def inbox(self) -> Path:
+        return self.root / "inbox"
+
+    @property
+    def live_file(self) -> Path:
+        return self.root / "live.json"
+
+    @property
+    def inbox_lock(self) -> Path:
+        return self.root / "inbox.lock"
+
+    @property
+    def interrupt_flag(self) -> Path:
+        return self.root / "interrupt"
+
+    @property
+    def account_file(self) -> Path:
+        return self.root / "account"
+
+    @property
+    def effort_file(self) -> Path:
+        return self.root / "effort"
+
+    @property
+    def limited(self) -> Path:
+        return self.root / "limited"
+
+    @property
+    def stack_notice(self) -> Path:
+        return self.root / "stack_notice.json"
+
     def ensure(self) -> None:
         for folder in (
+            self.inbox,
+            self.limited,
             self.outbox,
             self.pending,
             self.announced,

@@ -1,13 +1,19 @@
 import asyncio
+import json
 import logging
 
 from aiogram import Bot
 from aiogram.exceptions import TelegramAPIError, TelegramBadRequest
 from aiogram.types import ReplyParameters
 
-from ghost import digest, outbox, pending, plans, questions, reminders
+from ghost import accounts, digest, outbox, pending, plans, questions, reminders
 from ghost.bot.formatting import esc, to_html
-from ghost.bot.keyboards import approval_keyboard, plan_keyboard, question_keyboard
+from ghost.bot.keyboards import (
+    account_keyboard,
+    approval_keyboard,
+    plan_keyboard,
+    question_keyboard,
+)
 from ghost.bot.limitline import footer
 from ghost.bot.stack import flush_if_idle
 from ghost.locales import t
@@ -85,6 +91,21 @@ async def announce_questions(bot: Bot, settings: Settings, paths: StatePaths) ->
         questions.mark_announced(paths, question.key)
 
 
+async def announce_limits(bot: Bot, settings: Settings, paths: StatePaths) -> None:
+    current = accounts.active(paths, settings.ACCOUNTS)
+    others = [name for name in settings.ACCOUNTS if name != current]
+    for file in sorted(paths.limited.glob("*.json")):
+        hit = json.loads(file.read_text())
+        if hit.get("announced"):
+            continue
+        await bot.send_message(
+            settings.REPORT_CHAT_ID,
+            t("limit.hit", account=esc(current), text=esc(hit["text"][:500])),
+            reply_markup=account_keyboard(others, key=hit["key"]),
+        )
+        file.write_text(json.dumps({**hit, "announced": True}))
+
+
 def fire_timers(paths: StatePaths) -> None:
     for row in reminders.pop_due(paths):
         outbox.put(paths, t("reminder.fire", text=row["text"]))
@@ -101,6 +122,7 @@ async def delivery_loop(bot: Bot, settings: Settings, paths: StatePaths) -> None
             await announce_pending(bot, settings, paths)
             await announce_plans(bot, settings, paths)
             await announce_questions(bot, settings, paths)
+            await announce_limits(bot, settings, paths)
         except (TelegramAPIError, OSError) as error:
             log.warning("delivery failed, retrying: %s", error)
             delay = RETRY_SECONDS

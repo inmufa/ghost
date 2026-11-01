@@ -36,12 +36,22 @@ The list of projects is `config/projects.json`: repo, aliases, policy, mapped ch
 |---|---|
 | plain text | Runs a task. Start with `kigo`, `lapka`, `expert` or `veshalka` to pick a project |
 | voice note | Same, in English |
-| `/status` | Worker, queue, paused flag, drafts |
-| `/projects` | The configured projects, their aliases and chat counts |
+| `/status` | Worker, drafts, pause and resume buttons |
+| `/queue`, `/send` | Messages waiting to run; run them after the current command |
+| `/stop` | Stops after the current command and cancels the queue |
+| `/new`, `/compact` | Fresh conversation; shrink the current one to a summary |
+| `/model` | Model and effort for owner tasks |
+| `/account` | Claude accounts, their limits, switch between them |
+| `/usage` | Limits, token totals and the last runs |
+| `/tasks`, `/retry id` | Task ledger; run a task again |
 | `/chats name` | Finds chat IDs by name in your Telegram dialogs |
 | `/pending` | Drafts waiting for approval |
-| `/stop` | Kills the running worker and cancels the queue |
-| `/pause`, `/resume` | Hold new work, release it |
+| `/remind`, `/intent` | Reminders and keyword watches |
+| `/doctor` | Health check |
+
+A message sent while a task runs joins that task after its current command (the bot marks it with an eye). A message for another project, or one sent while a team plan runs, waits in the queue and runs right after.
+
+When an account hits its usage limit, the report comes with a button to continue on the other account (`~/.claude2`). The task starts there from a short digest of the conversation.
 
 ## Setup
 

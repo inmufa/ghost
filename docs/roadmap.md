@@ -12,7 +12,7 @@ Known limits: one worker runs at a time even with worktrees; auto replies are se
 | Plan-only step for team requests | OC prompt-injection | A team-triggered batch runs read-only with an allowlist of read commands, no skipped prompts. Its plan arrives in the bot with Run it / Skip. Only Run it starts the executing worker. Owner commands stay immediate. |
 | `/doctor` | OC security audit | One message lists pass or fail for allowlist, token and session file permissions, project file validity, alias clashes, binaries, services and the watcher heartbeat. |
 | Per-project tokens | G | `~/.config/ghost/tokens/<project>.env` (mode 600) is loaded into that project's worker only. Doctor checks the mode. |
-| Run log and daily cap | G | `/log` shows the last runs with duration and outcome. Team-triggered runs stop at a daily cap. |
+| Run log and daily cap | G | `/usage` shows the last runs with duration, tokens and outcome. Team-triggered runs stop at a daily cap. |
 
 ## Phase 2 - task context
 | Feature | Source | Done when |

@@ -40,22 +40,6 @@ async def status(
     )
 
 
-@router.message(Command("projects"))
-async def show_projects(message: Message, registry: ProjectRegistry) -> None:
-    projects = registry.get()
-    lines = [
-        t(
-            "projects.line",
-            name=esc(project.name),
-            aliases=esc(", ".join(sorted(project.aliases))),
-            chats=len(project.groups) + len(project.dms),
-            repo=esc(project.repo),
-        )
-        for project in projects.values()
-    ]
-    await message.answer(t("projects.list", lines="\n".join(lines)))
-
-
 @router.message(Command("chats"))
 async def find_chats(
     message: Message, command: CommandObject, paths: StatePaths

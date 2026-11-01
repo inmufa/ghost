@@ -1,7 +1,6 @@
 TEXTS = {
     "command.doctor": "Check Ghost's own health",
-    "command.log": "Last runs",
-    "command.usage": "Tokens and cost of Ghost runs",
+    "command.usage": "Limits, tokens and last runs",
     "usage.none": "No usage recorded yet.",
     "usage.head": "**Usage** (runs / tokens in / out / cached / cost)\n{lines}",
     "usage.line": "- {label}: {runs} / {tin} / {tout} / {cached} / ${cost}",
@@ -36,7 +35,7 @@ TEXTS = {
     "doctor.binary.git": "git binary",
     "log.none": "No runs recorded yet.",
     "log.head": "**Last runs**\n{lines}",
-    "log.line": "- {when} **{project}** {kind}, {seconds}s, {outcome}",
+    "log.line": "- {when} **{project}** {kind}, {seconds}s, {tokens} tokens, {outcome}",
     "cap.reached": (
         "**Daily cap reached** ({cap} team-triggered runs). "
         "Held {count} item(s) for **{project}**; your own commands still run."

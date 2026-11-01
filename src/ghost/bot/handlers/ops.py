@@ -5,7 +5,7 @@ from aiogram import Router
 from aiogram.filters import Command
 from aiogram.types import Message
 
-from ghost import doctor, limits, runlog
+from ghost import accounts, doctor, limits, runlog
 from ghost.bot.formatting import esc
 from ghost.locales import t
 from ghost.paths import StatePaths
@@ -32,12 +32,8 @@ async def run_doctor(message: Message, settings: Settings, paths: StatePaths) ->
     await message.answer(t("doctor.head", failed=failed, lines="\n".join(lines)))
 
 
-@router.message(Command("log"))
-async def show_log(message: Message, paths: StatePaths) -> None:
+def _runs_text(paths: StatePaths) -> str:
     rows = runlog.recent(paths, LOG_COUNT)
-    if not rows:
-        await message.answer(t("log.none"))
-        return
     lines = [
         t(
             "log.line",
@@ -46,14 +42,20 @@ async def show_log(message: Message, paths: StatePaths) -> None:
             kind=esc(row["kind"]),
             seconds=row["seconds"],
             outcome=t(f"outcome.{row['outcome']}"),
+            tokens=_k(_tokens(row.get("usage") or {})),
         )
         for row in reversed(rows)
     ]
-    await message.answer(t("log.head", lines="\n".join(lines)))
+    return t("log.head", lines="\n".join(lines)) if lines else t("log.none")
+
+
+def _tokens(usage: dict) -> int:
+    keys = ("input_tokens", "cache_read_input_tokens", "cache_creation_input_tokens")
+    return sum(int(usage.get(key) or 0) for key in keys)
 
 
 @router.message(Command("usage"))
-async def show_usage(message: Message, paths: StatePaths) -> None:
+async def show_usage(message: Message, settings: Settings, paths: StatePaths) -> None:
     lines = []
     for label, days in (("usage.today", 1), ("usage.week", 7)):
         total = runlog.usage_since(paths, days * runlog.DAY)
@@ -69,11 +71,13 @@ async def show_usage(message: Message, paths: StatePaths) -> None:
             )
         )
     text = t("usage.head", lines="\n".join(lines))
-    await message.answer(_limits_text() + "\n\n" + text)
+    await message.answer(
+        "\n\n".join((_limits_text(settings, paths), text, _runs_text(paths)))
+    )
 
 
-def _limits_text() -> str:
-    found = limits.current()
+def _limits_text(settings: Settings, paths: StatePaths) -> str:
+    found = accounts.active_usage(paths, settings.ACCOUNTS)
     rows = []
     for name in limits.WINDOWS:
         window = found.get(name)

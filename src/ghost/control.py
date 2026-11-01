@@ -1,13 +1,11 @@
 import json
-import os
 import shutil
-import signal
 import time
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 
-from ghost import ledger, runner
+from ghost import inbox, ledger, runner
 from ghost.locales import t
 from ghost.paths import StatePaths
 from ghost.reminders import TZ
@@ -41,17 +39,12 @@ def active_project(paths: StatePaths) -> str | None:
     return json.loads(paths.active_file.read_text()).get("project")
 
 
-def _kill_active(paths: StatePaths) -> bool:
-    if not paths.active_file.exists():
+def request_interrupt(paths: StatePaths) -> bool:
+    """Ask the running worker to stop once its current command has finished."""
+    if not runner.is_busy(paths) or not paths.active_file.exists():
         return False
-    active = json.loads(paths.active_file.read_text())
-    pid = active["pid"]
-    ledger.set_status(paths, active.get("key", ""), "cancelled")
-    paths.active_file.unlink(missing_ok=True)
-    try:
-        os.killpg(os.getpgid(pid), signal.SIGTERM)
-    except ProcessLookupError:
-        return False
+    if not paths.interrupt_flag.exists():
+        paths.interrupt_flag.touch()
     return True
 
 
@@ -60,11 +53,11 @@ def stop(paths: StatePaths) -> StopResult:
     for run_file in queued:
         shutil.move(run_file, paths.runs_cancelled / run_file.name)
         ledger.set_status(paths, run_file.stem, "cancelled")
-    dropped = clear_stack(paths)
-    return StopResult(killed=_kill_active(paths), cancelled=len(queued) + dropped)
+    dropped = clear_stack(paths) + len(inbox.take(paths))
+    return StopResult(killed=request_interrupt(paths), cancelled=len(queued) + dropped)
 
 
-INTERRUPTIBLE = {"owner"}
+INTERRUPTIBLE = {"owner", "question", "team_batch"}
 
 
 def _kind_of(run_file: Path) -> str:
@@ -82,17 +75,12 @@ def owner_busy(paths: StatePaths) -> bool:
 
 
 def interrupt_active(paths: StatePaths) -> bool:
-    """Kill the running owner command so the stacked messages can go now."""
-    if not paths.active_file.exists():
+    """Stop the running job at its next safe point so the stack can go next."""
+    try:
+        kind = json.loads(paths.active_file.read_text()).get("kind") or "owner"
+    except (OSError, ValueError):
         return False
-    key = json.loads(paths.active_file.read_text()).get("key", "")
-    run_file = paths.runs_active / f"{key}.json"
-    if _kind_of(run_file) not in INTERRUPTIBLE:
-        return False
-    killed = _kill_active(paths)
-    if run_file.exists():
-        shutil.move(run_file, paths.runs_cancelled / run_file.name)
-    return killed
+    return kind in INTERRUPTIBLE and request_interrupt(paths)
 
 
 def stacked(paths: StatePaths) -> list[Path]:
@@ -106,6 +94,10 @@ def stack(paths: StatePaths, entry: dict) -> int:
     staging.write_text(json.dumps(entry))
     staging.rename(target)
     return len(stacked(paths))
+
+
+def peek_stack(paths: StatePaths) -> list[dict]:
+    return [json.loads(file.read_text()) for file in stacked(paths)]
 
 
 def take_stack(paths: StatePaths) -> list[dict]:

@@ -10,7 +10,7 @@ def _window(pct):
 
 def _footer(monkeypatch, found):
     monkeypatch.setattr(limitline, "_context", lambda paths: "")
-    monkeypatch.setattr(limits, "current", lambda: found)
+    monkeypatch.setattr(limits, "current", lambda *_a: found)
     monkeypatch.setattr(models, "active", lambda paths, fallback="": "opus")
     return limitline.footer()
 
@@ -58,7 +58,7 @@ def test_context_percentage_from_ctx_file(tmp_path):
 
 
 def test_footer_lists_context_last(monkeypatch):
-    monkeypatch.setattr(limits, "current", lambda: {"seven_day": _window(43)})
+    monkeypatch.setattr(limits, "current", lambda *_a: {"seven_day": _window(43)})
     monkeypatch.setattr(models, "active", lambda paths, fallback="": "opus")
     monkeypatch.setattr(limitline, "_context", lambda paths: "ctx 25%")
     assert limitline.footer() == "\n\n<b>Opus 5.5 · 5h 0% · w 43% · ctx 25%</b>"

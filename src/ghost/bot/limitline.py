@@ -1,7 +1,7 @@
 import json
 from datetime import UTC, datetime
 
-from ghost import limits, models
+from ghost import accounts, models
 from ghost.locales import t
 from ghost.paths import StatePaths
 from ghost.settings import get_settings
@@ -40,17 +40,20 @@ def footer() -> str:
     The weekly percentage is always shown and a missing 5h window counts as 0%.
     Each window adds its reset time once it reaches its *_RESET_AT percentage.
     """
-    found = limits.current()
+    settings = get_settings()
+    paths = StatePaths(settings.STATE_DIR)
+    found = accounts.active_usage(paths, settings.ACCOUNTS)
     five = found.get("five_hour") or IDLE_FIVE
     parts = [_label("limits.five", five, FIVE_RESET_AT)]
     if week := found.get("seven_day"):
         parts.append(_label("limits.week", week, WEEK_RESET_AT))
-    settings = get_settings()
-    paths = StatePaths(settings.STATE_DIR)
     if ctx := _context(paths):
         parts.append(ctx)
     model = models.active(paths, settings.WORKER_MODEL)
     parts.insert(
         0, models.display(model or models.claude_default() or models.DEFAULT_LABEL)
     )
+    account = accounts.active(paths, settings.ACCOUNTS)
+    if account != next(iter(settings.ACCOUNTS)):
+        parts.insert(1, account)
     return "\n\n<b>" + " · ".join(parts) + "</b>"

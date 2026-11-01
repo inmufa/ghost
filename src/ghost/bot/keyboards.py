@@ -2,7 +2,16 @@ from aiogram.types import InlineKeyboardMarkup
 from aiogram.utils.keyboard import InlineKeyboardBuilder
 
 from ghost import models
-from ghost.bot.callbacks import ApprovalCb, AskCb, ControlCb, ModelCb, PlanCb
+from ghost.bot.callbacks import (
+    AccountCb,
+    ApprovalCb,
+    AskCb,
+    ControlCb,
+    EffortCb,
+    ModelCb,
+    PlanCb,
+    QueueCb,
+)
 from ghost.locales import t
 
 
@@ -47,5 +56,28 @@ def model_keyboard() -> InlineKeyboardMarkup:
     builder = InlineKeyboardBuilder()
     for name in models.CHOICES:
         builder.button(text=name, callback_data=ModelCb(name=name))
-    builder.adjust(len(models.CHOICES))
+    for name in models.EFFORTS:
+        builder.button(
+            text=t("effort.button", name=name), callback_data=EffortCb(name=name)
+        )
+    builder.adjust(len(models.CHOICES), len(models.EFFORTS))
+    return builder.as_markup()
+
+
+def account_keyboard(names: list[str], key: str = "") -> InlineKeyboardMarkup:
+    builder = InlineKeyboardBuilder()
+    label = "account.continue" if key else "account.switch"
+    for name in names:
+        builder.button(
+            text=t(label, name=name), callback_data=AccountCb(name=name, key=key)
+        )
+    builder.adjust(1)
+    return builder.as_markup()
+
+
+def queue_keyboard() -> InlineKeyboardMarkup:
+    builder = InlineKeyboardBuilder()
+    builder.button(text=t("button.queue_send"), callback_data=QueueCb(action="send"))
+    builder.button(text=t("button.queue_drop"), callback_data=QueueCb(action="drop"))
+    builder.adjust(2)
     return builder.as_markup()

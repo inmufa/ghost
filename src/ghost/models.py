@@ -44,3 +44,18 @@ def display(name: str) -> str:
     """Title-case name for a model alias or ID; unknown names pass through."""
     key = name.removesuffix("[1m]")
     return DISPLAY.get(key) or _IDS.get(key) or name
+
+
+EFFORTS = ("low", "medium", "high")
+PLAN_MODEL = "sonnet"
+
+
+def effort(paths: StatePaths) -> str:
+    if not paths.effort_file.exists():
+        return ""
+    name = paths.effort_file.read_text().strip()
+    return name if name in EFFORTS else ""
+
+
+def choose_effort(paths: StatePaths, name: str) -> None:
+    paths.effort_file.write_text(name)

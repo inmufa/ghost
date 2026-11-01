@@ -61,7 +61,6 @@ async def test_text_command_starts_a_worker_and_acknowledges(paths, monkeypatch)
         )
     }
     registry = SimpleNamespace(get=lambda: projects)
-    monkeypatch.setattr("ghost.bot.handlers.text.track", lambda *args: None)
     monkeypatch.setattr("ghost.bot.stack.track", lambda *args: None)
     bot = SimpleNamespace(send_message=AsyncMock(return_value=SimpleNamespace()))
     message = SimpleNamespace(

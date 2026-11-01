@@ -1,15 +1,17 @@
 import contextlib
+import json
 
 from aiogram import Bot
 from aiogram.exceptions import TelegramAPIError
-from aiogram.types import Message, ReplyParameters
+from aiogram.types import Message, ReactionTypeEmoji, ReplyParameters
 
-from ghost import control, runner
+from ghost import control, inbox, runner
 from ghost.bot.progress import tag, track
 from ghost.locales import t
 from ghost.paths import StatePaths
 
 QUOTE_LIMIT = 4000
+SEEN = "👀"
 
 
 def with_quote(message: Message, text: str) -> str:
@@ -30,26 +32,56 @@ def reply_to(message_id: int | None) -> ReplyParameters | None:
     return ReplyParameters(message_id=message_id, allow_sending_without_reply=True)
 
 
-async def _delete_notices(bot: Bot, notices: list[tuple[int, int]]) -> None:
-    """Remove the 'Queued' notices as soon as their messages start running."""
-    for chat_id, message_id in notices:
+def _notice(paths: StatePaths) -> dict:
+    try:
+        return json.loads(paths.stack_notice.read_text())
+    except (OSError, ValueError):
+        return {}
+
+
+async def drop_notice(bot: Bot, paths: StatePaths) -> None:
+    notice = _notice(paths)
+    paths.stack_notice.unlink(missing_ok=True)
+    if notice:
         with contextlib.suppress(TelegramAPIError):
-            await bot.delete_message(chat_id, message_id)
+            await bot.delete_message(notice["chat_id"], notice["message_id"])
+
+
+async def _show_queued(bot: Bot, message: Message, paths: StatePaths) -> None:
+    """One 'Queued (N)' notice for the whole stack, edited instead of repeated."""
+    text = t("stack.queued", count=len(control.stacked(paths)))
+    notice = _notice(paths)
+    if notice:
+        with contextlib.suppress(TelegramAPIError):
+            await bot.edit_message_text(
+                text, chat_id=notice["chat_id"], message_id=notice["message_id"]
+            )
+        return
+    sent = await message.reply(text)
+    body = {"chat_id": sent.chat.id, "message_id": sent.message_id}
+    paths.stack_notice.write_text(json.dumps(body))
+
+
+async def _cleanup(bot: Bot, entries: list[dict]) -> None:
+    for entry in entries:
+        for message_id in entry.get("cleanup", []):
+            with contextlib.suppress(TelegramAPIError):
+                await bot.delete_message(entry["chat_id"], message_id)
 
 
 async def flush(bot: Bot, paths: StatePaths) -> int:
-    """Run every stacked owner message as one combined command."""
+    """Run every stacked message as one combined command."""
     entries = control.take_stack(paths)
+    await drop_notice(bot, paths)
     if not entries:
         return 0
     last = entries[-1]
     project = next((e["project"] for e in reversed(entries) if e.get("project")), None)
+    alone = len(entries) == 1 and last.get("kind") == "question"
     payload = {
         "source": "bot",
-        "kind": "owner",
-        "text": control.combine(
-            [control.stamp(e["text"], e.get("sent_at")) for e in entries]
-        ),
+        "kind": "question" if alone else "owner",
+        "text": control.combine([e["text"] for e in entries]),
         "reply_to": last.get("reply_to"),
     }
     run_file = runner.launch(paths, payload, project)
@@ -58,37 +90,57 @@ async def flush(bot: Bot, paths: StatePaths) -> int:
         t("ack", tag=tag(project or "")),
         reply_parameters=reply_to(last.get("reply_to")),
     )
-    cleanup = [(e["chat_id"], mid) for e in entries for mid in e.get("cleanup", [])]
-    await _delete_notices(bot, cleanup)
+    await _cleanup(bot, entries)
     track(bot, sent, paths, run_file.stem)
     return len(entries)
 
 
+def busy(paths: StatePaths) -> bool:
+    queued = any(paths.runs.glob("*.json"))
+    return queued or control.owner_busy(paths) or runner.is_busy(paths)
+
+
 async def flush_if_idle(bot: Bot, paths: StatePaths) -> None:
-    if control.stacked(paths) and not control.owner_busy(paths):
+    if not control.stacked(paths):
+        if paths.stack_notice.exists():
+            await drop_notice(bot, paths)
+        return
+    if not busy(paths):
         await flush(bot, paths)
 
 
-async def submit(
+async def _seen(bot: Bot, message: Message) -> None:
+    with contextlib.suppress(TelegramAPIError):
+        await bot.set_message_reaction(
+            message.chat.id, message.message_id, [ReactionTypeEmoji(emoji=SEEN)]
+        )
+
+
+async def submit(  # noqa: PLR0913
     message: Message,
     bot: Bot,
     paths: StatePaths,
     project: str | None,
     text: str,
+    *,
     cleanup: list[int] | None = None,
+    kind: str = "owner",
 ) -> None:
-    """Queue an owner message; it runs now if idle, else after the current one."""
+    """Feed the live session, else queue; queued messages run together when idle."""
     entry = {
-        "text": with_quote(message, text),
+        "text": control.stamp(with_quote(message, text), message.date.timestamp()),
         "project": project,
+        "kind": kind,
         "chat_id": message.chat.id,
         "reply_to": message.message_id,
-        "sent_at": message.date.timestamp(),
         "cleanup": list(cleanup or []),
     }
-    if control.owner_busy(paths):
-        count = len(control.stacked(paths)) + 1
-        notice = await message.reply(t("stack.queued", count=count))
-        entry["cleanup"].append(notice.message_id)
+    if inbox.offer(paths, entry):
+        await _seen(bot, message)
+        await _cleanup(bot, [entry])
+        return
     control.stack(paths, entry)
-    await flush_if_idle(bot, paths)
+    if busy(paths):
+        await _show_queued(bot, message, paths)
+        return
+    await flush(bot, paths)

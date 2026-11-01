@@ -1,6 +1,7 @@
 from aiogram import Router
 
 from ghost.bot.handlers import (
+    accounts,
     approvals,
     commands,
     controls,
@@ -21,6 +22,7 @@ def build_router() -> Router:
     root.include_routers(
         commands.router,
         controls.router,
+        accounts.router,
         ops.router,
         approvals.router,
         plans.router,
