@@ -4,7 +4,7 @@ import json
 from collections.abc import Sequence
 
 from aiogram import Bot
-from aiogram.exceptions import TelegramAPIError, TelegramBadRequest
+from aiogram.exceptions import TelegramAPIError
 from aiogram.types import Message
 
 from ghost import ledger
@@ -71,24 +71,12 @@ def render(entry: dict) -> str:
     return f"▸ {esc(text)}{tail}"
 
 
-async def relay(
-    bot: Bot, sent: Message, entries: list[dict], *, closing: bool = False
-) -> None:
-    """Send stream entries as their own messages; the closing text is the report."""
+def latest(entries: list[dict], *, closing: bool = False) -> str:
+    """Body of the newest renderable stream entry; the closing text is the report."""
     if closing and entries and entries[-1].get("kind") == "text":
         entries = entries[:-1]
-    for entry in entries:
-        body = render(entry)
-        if not body:
-            continue
-        try:
-            await bot.send_message(sent.chat.id, body)
-        except TelegramBadRequest:
-            await bot.send_message(
-                sent.chat.id, str(entry.get("text", "")), parse_mode=None
-            )
-        except TelegramAPIError:
-            continue
+    bodies = [body for body in map(render, entries) if body]
+    return bodies[-1] if bodies else ""
 
 
 def orphaned(paths: StatePaths, key: str) -> bool:
@@ -106,13 +94,14 @@ async def animate(
 ) -> None:
     queued = t("progress.queued")
     seen = 0
+    shown = ""
     for tick in range(MAX_TICKS):
         task = ledger.get(paths, key)
         status = task.status if task else "ok"
         fresh = read_log(paths, key, seen)
         seen += len(fresh)
         done = status in FINAL or (status == "running" and orphaned(paths, key))
-        await relay(bot, sent, fresh, closing=done)
+        shown = latest(fresh, closing=done) or shown
         if done:
             (paths.activity / f"{key}.log").unlink(missing_ok=True)
             doomed = [(sent.chat.id, sent.message_id), *extra]
@@ -120,8 +109,11 @@ async def animate(
                 with contextlib.suppress(TelegramAPIError):
                     await bot.delete_message(chat_id, message_id)
             return
-        word = activity_of(paths, key) if status == "running" else queued
-        await _edit(bot, sent, frame(word, tick) + footer())
+        if shown and status == "running":
+            await _edit(bot, sent, shown + footer())
+        else:
+            word = activity_of(paths, key) if status == "running" else queued
+            await _edit(bot, sent, frame(word, tick) + footer())
         await asyncio.sleep(TICK_SECONDS)
 
 
