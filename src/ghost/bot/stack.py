@@ -23,7 +23,9 @@ async def flush(bot: Bot, paths: StatePaths) -> int:
     payload = {
         "source": "bot",
         "kind": "owner",
-        "text": control.combine([e["text"] for e in entries]),
+        "text": control.combine(
+            [control.stamp(e["text"], e.get("sent_at")) for e in entries]
+        ),
         "reply_to": last.get("reply_to"),
     }
     run_file = runner.launch(paths, payload, project)
@@ -56,6 +58,7 @@ async def submit(
         "project": project,
         "chat_id": message.chat.id,
         "reply_to": message.message_id,
+        "sent_at": message.date.timestamp(),
         "cleanup": list(cleanup or []),
     }
     if control.owner_busy(paths):

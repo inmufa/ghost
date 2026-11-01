@@ -7,6 +7,7 @@ import sys
 import tempfile
 import threading
 import time
+from datetime import datetime
 from pathlib import Path
 
 from ghost import (
@@ -25,6 +26,7 @@ from ghost import (
 from ghost.locales import t
 from ghost.paths import StatePaths
 from ghost.projects import load_projects
+from ghost.reminders import TZ
 from ghost.settings import ROOT, Settings
 
 WORKERS = ROOT / "workers"
@@ -132,6 +134,7 @@ def build_prompt(  # noqa: PLR0913
         pending_dir=paths.pending,
         projects_file=settings.projects_file,
         tg_cmd=TG_CMD,
+        now=datetime.now(TZ).strftime("%a %b %d %H:%M"),
     )
 
 

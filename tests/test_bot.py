@@ -1,3 +1,4 @@
+from datetime import UTC, datetime
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
@@ -65,12 +66,18 @@ async def test_text_command_starts_a_worker_and_acknowledges(paths, monkeypatch)
         text="kigo fix issue 3",
         chat=SimpleNamespace(id=5),
         message_id=9,
+        date=datetime.fromtimestamp(1_793_030_400, UTC),
         reply=AsyncMock(),
     )
     await command_text(message, bot, paths, registry)
     assert launched == [
         (
-            {"source": "bot", "kind": "owner", "text": "fix issue 3", "reply_to": 9},
+            {
+                "source": "bot",
+                "kind": "owner",
+                "text": "[Oct 26 21:00] fix issue 3",
+                "reply_to": 9,
+            },
             "kigo",
         )
     ]

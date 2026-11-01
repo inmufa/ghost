@@ -4,11 +4,13 @@ import shutil
 import signal
 import time
 from dataclasses import dataclass
+from datetime import datetime
 from pathlib import Path
 
 from ghost import ledger, runner
 from ghost.locales import t
 from ghost.paths import StatePaths
+from ghost.reminders import TZ
 
 
 @dataclass(frozen=True)
@@ -119,6 +121,14 @@ def clear_stack(paths: StatePaths) -> int:
     for file in files:
         file.unlink(missing_ok=True)
     return len(files)
+
+
+def stamp(text: str, sent_at: float | None) -> str:
+    """Prefix a message with its send time so the model knows when it was written."""
+    if not sent_at:
+        return text
+    moment = datetime.fromtimestamp(sent_at, TZ)
+    return f"[{moment:%b %d %H:%M}] {text}"
 
 
 def combine(texts: list[str]) -> str:

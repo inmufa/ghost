@@ -113,3 +113,8 @@ def test_model_display_name_is_title_case():
     assert models.display("sonnet") == "Sonnet 5.5"
     assert models.display("claude-opus-5-5") == "Opus 5.5"
     assert models.display("default") == "default"
+
+
+def test_stamp_prefixes_send_time():
+    assert control.stamp("hi", None) == "hi"
+    assert control.stamp("hi", 1_793_030_400).endswith("] hi")
