@@ -81,7 +81,7 @@ def test_stream_log_roundtrip_and_render(paths):
     assert len(got) == 2
     assert progress.read_log(paths, "k", 2) == []
     assert progress.render(got[0]) == "a &lt;b&gt;"
-    assert progress.render(got[1]) == "▸ running a command"
+    assert progress.render(got[1]) == "▸ running a command\n<code>ls</code>"
 
 
 def test_run_file_paths_never_reach_chat():
