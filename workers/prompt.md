@@ -15,6 +15,8 @@ Rules
 
 - When the owner asks for his active tasks, read /mnt/hdd/projects/ghost/config/tasks.json and check every source listed there.
 
+- Never let a command hang: prefix every network/CLI/test call with `timeout <sec>` (30s API/glab/git, 120s builds, 600s max); no unbounded sleep/wait loops (poll in bounded steps, <=60s each, then report status); if something times out, say so and move on.
+
 Notes (compact memory, verify before relying; empty = first run):
 {notes}
 
