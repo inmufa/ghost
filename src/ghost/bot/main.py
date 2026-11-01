@@ -9,6 +9,7 @@ from aiogram.types import BotCommand
 from ghost.bot.delivery import delivery_loop
 from ghost.bot.handlers import build_router
 from ghost.bot.middlewares.allowlist import AllowlistMiddleware
+from ghost.bot.middlewares.markdown import BoldMiddleware
 from ghost.locales import t
 from ghost.paths import StatePaths
 from ghost.projects import ProjectRegistry
@@ -48,6 +49,7 @@ async def run() -> None:
         settings.BOT_TOKEN.get_secret_value(),
         default=DefaultBotProperties(parse_mode=ParseMode.HTML),
     )
+    bot.session.middleware(BoldMiddleware())
     dispatcher = Dispatcher(settings=settings, paths=paths, registry=registry)
     dispatcher.update.outer_middleware(AllowlistMiddleware(settings.ALLOWED_IDS))
     dispatcher.include_router(build_router())

@@ -5,6 +5,7 @@ from unittest.mock import AsyncMock
 from ghost import runner
 from ghost.bot.handlers.text import command_text
 from ghost.bot.middlewares.allowlist import AllowlistMiddleware
+from ghost.bot.middlewares.markdown import BoldMiddleware
 from ghost.bot.progress import frame
 from ghost.projects import Project
 
@@ -69,3 +70,13 @@ async def test_text_command_starts_a_worker_and_acknowledges(paths, monkeypatch)
 def test_progress_frame_has_cycling_dots():
     assert frame("scan", 0) == "scan"
     assert frame("scan", 3) == "scan..."
+
+
+async def test_bold_middleware_converts_markdown():
+    method = SimpleNamespace(text="**Usage** <b>x</b>", caption=None)
+
+    async def make_request(bot, called):
+        return called
+
+    result = await BoldMiddleware()(make_request, None, method)
+    assert result.text == "<b>Usage</b> <b>x</b>"
