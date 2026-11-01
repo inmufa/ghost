@@ -69,7 +69,7 @@ async def show_usage(message: Message, paths: StatePaths) -> None:
             )
         )
     text = t("usage.head", lines="\n".join(lines))
-    await message.answer(text + "\n\n" + _limits_text())
+    await message.answer(_limits_text() + "\n\n" + text)
 
 
 def _limits_text() -> str:
