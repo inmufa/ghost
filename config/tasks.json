@@ -1,9 +1,28 @@
 {
-  "trigger": "owner asks for his active/current tasks (my tasks, active tasks, what's on my plate)",
-  "do": "Check every source below, list open items assigned to or mentioning the owner (inmufa / Inoyatullo), group by source, one line each with link, then ask which to start. Read-only until told.",
-  "sources": [
-    {"type": "gitlab", "what": "issues assigned to inmufa, open", "projects": ["kigo-family/kigo-api (glab)", "unicon-dev/e-expert (glab, host git.unicon.uz)"]},
-    {"type": "telegram", "what": "recent messages asking or mentioning the owner in project groups and team DMs (see groups/dms in projects.json)", "how": "ghost.tg history <chat id> -n 40"},
-    {"type": "artifact", "what": "Umar's task artifact UBeZ5EJQee5mRU2v96zxX1 (claude.ai, behind Cloudflare; needs pasted text/export, do not bypass)"}
-  ]
+ "trigger": "owner asks for his active/current tasks (my tasks, active tasks, what's on my plate)",
+ "do": "Check every source below, list open items assigned to or mentioning the owner (inmufa / Inoyatullo), group by source, one line each with link, then ask which to start. Read-only until told.",
+ "sources": [
+  {
+   "type": "gitlab",
+   "what": "issues assigned to inmufa, open",
+   "projects": [
+    "kigo-family/kigo-api (glab)",
+    "unicon-dev/e-expert (glab, host git.unicon.uz)"
+   ]
+  },
+  {
+   "type": "telegram",
+   "what": "recent messages asking or mentioning the owner in project groups and team DMs (see groups/dms in projects.json)",
+   "how": "ghost.tg history <chat id> -n 40"
+  },
+  {
+   "type": "artifact",
+   "what": "Umar's task artifact UBeZ5EJQee5mRU2v96zxX1 (claude.ai, behind Cloudflare; needs pasted text/export, do not bypass)"
+  },
+  {
+   "type": "telegram",
+   "what": "Eslatma reminder bot DM (chat id 8495849276, 'Vazifalar - Kigo' list): owner's tasks there",
+   "how": "ghost.tg history 8495849276 -n 40 (read-only; cannot press buttons)"
+  }
+ ]
 }
