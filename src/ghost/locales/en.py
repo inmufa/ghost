@@ -11,6 +11,7 @@ TEXTS = {
         "/tasks - task ledger, /retry id - run one again\n"
         "/log - last runs, /doctor - health check\n"
         "/remind in 30m text - reminder, /intent - keyword watches\n"
+        "/new - start a fresh conversation, /clear - stop and start fresh\n"
         "/stop - kill the running worker and cancel the queue\n"
         "/pause - hold new work, /resume - release it"
     ),
@@ -70,6 +71,12 @@ TEXTS = {
     "command.stop": "Kill the running worker, cancel the queue",
     "command.pause": "Hold new work",
     "command.resume": "Release held work",
+    "command.new": "Start a fresh conversation (forget the thread)",
+    "command.clear": "Stop work and start a fresh conversation",
+    "chat.new": "Fresh conversation for <b>{project}</b>. {note}",
+    "chat.had": "Dropped a thread of {runs} message(s).",
+    "chat.none": "There was no thread to drop.",
+    "chat.cleared": "<b>Clear</b>: {outcome} Cancelled {cancelled} queued. Fresh start.",
     "command.help": "How to command Ghost",
     "voice.too_long": "That voice note is too long. Keep it under 2 minutes.",
     "voice.low_memory": "Not enough free memory to transcribe. Send text.",

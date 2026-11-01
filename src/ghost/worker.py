@@ -11,6 +11,7 @@ from pathlib import Path
 
 from ghost import (
     activity,
+    chat,
     control,
     ledger,
     notes,
@@ -27,10 +28,11 @@ from ghost.settings import ROOT, Settings
 
 WORKERS = ROOT / "workers"
 TIMEOUT_SECONDS = 3 * 60 * 60
-NOTES_LIMIT = 6000
+NOTES_LIMIT = 3000
 PLAN_KINDS = frozenset({"team_batch"})
 QUESTION_KINDS = frozenset({"question"})
 QUESTION_MODEL = "haiku"
+TG_CMD = f"{ROOT.parent.parent}/.local/share/ghost/venv/bin/python -m ghost.tg"
 READ_ONLY_TOOLS = (
     "Read Grep Glob Bash(git log:*) Bash(git diff:*) Bash(git status:*) "
     "Bash(git show:*) Bash(glab issue view:*) Bash(glab mr view:*) "
@@ -52,7 +54,9 @@ def flags(*, plan_mode: bool, model: str = "") -> list[str]:
     return ["--dangerously-skip-permissions", *extra]
 
 
-def template_for(kind: str) -> str:
+def template_for(kind: str, *, resume: bool = False) -> str:
+    if resume:
+        return "resume.md"
     if kind in PLAN_KINDS:
         return "plan.md"
     return "question.md" if kind in QUESTION_KINDS else "prompt.md"
@@ -70,7 +74,7 @@ def orders_text(orders: tuple[dict, ...]) -> str:
     )
 
 
-def build_prompt(
+def build_prompt(  # noqa: PLR0913
     settings: Settings,
     paths: StatePaths,
     run_file: Path,
@@ -78,11 +82,12 @@ def build_prompt(
     *,
     kind: str,
     repo: str,
+    resume: bool = False,
 ) -> str:
     project = load_projects(settings.projects_file).get(name)
     notes_file = paths.notes / f"{name}.md"
     text = notes_file.read_text() if notes_file.exists() else ""
-    template = WORKERS / template_for(kind)
+    template = WORKERS / template_for(kind, resume=resume)
     general = (WORKERS / "general_policy.md").read_text().strip()
     return template.read_text().format(
         project=name,
@@ -98,10 +103,11 @@ def build_prompt(
         notes_file=notes_file,
         pending_dir=paths.pending,
         projects_file=settings.projects_file,
+        tg_cmd=TG_CMD,
     )
 
 
-def execute(
+def execute(  # noqa: PLR0913
     settings: Settings,
     prompt: str,
     repo: str,
@@ -109,9 +115,12 @@ def execute(
     kind: str,
     project: str = "",
     activity_file: Path | None = None,
+    usage_file: Path | None = None,
+    session_file: Path | None = None,
+    resume: str = "",
 ) -> tuple[str, str]:
     read_only = kind in PLAN_KINDS | QUESTION_KINDS
-    model = QUESTION_MODEL if kind in QUESTION_KINDS else ""
+    model = QUESTION_MODEL if kind in QUESTION_KINDS else settings.WORKER_MODEL
     command = [
         settings.CLAUDE_BIN,
         "-p",
@@ -119,20 +128,25 @@ def execute(
         "--autocompact",
         "100000",
         *flags(plan_mode=read_only, model=model),
+        *(["--resume", resume] if resume else []),
     ]
     try:
-        text = stream(command, repo, settings, project, activity_file)
+        text = stream(
+            command, repo, settings, project, activity_file, usage_file, session_file
+        )
     except subprocess.TimeoutExpired:
         return t("worker.timeout"), "timeout"
     return (text, "ok") if text else (t("worker.empty"), "empty")
 
 
-def stream(
+def stream(  # noqa: PLR0913, PLR0917
     command: list[str],
     repo: str,
     settings: Settings,
     project: str,
     activity_file: Path | None,
+    usage_file: Path | None = None,
+    session_file: Path | None = None,
 ) -> str:
     """Run claude with stream-json, publish what it is doing, return its result."""
     errors = tempfile.TemporaryFile(mode="w+")  # noqa: SIM115 - closed in finally
@@ -153,6 +167,11 @@ def stream(
             done = activity.result_of(line)
             if done is not None:
                 result = done
+                spent = activity.usage_of(line)
+                if spent and usage_file:
+                    usage_file.write_text(json.dumps(spent))
+                if session_file:
+                    session_file.write_text(activity.session_of(line))
                 continue
             label = activity.of_event(_event(line))
             if label and activity_file:
@@ -178,6 +197,16 @@ def _event(line: str) -> dict:
     return event if isinstance(event, dict) else {}
 
 
+def _take_usage(paths: StatePaths, key: str) -> dict | None:
+    file = paths.usage / f"{key}.json"
+    try:
+        usage = json.loads(file.read_text())
+    except (OSError, ValueError):
+        return None
+    file.unlink(missing_ok=True)
+    return usage
+
+
 def claim(paths: StatePaths, run_file: Path) -> Path | None:
     if control.is_paused(paths):
         return None
@@ -198,15 +227,40 @@ def work(
     with worktree.checkout(
         base, paths.worktrees / claimed.stem, enabled=isolated
     ) as repo:
+        threaded = kind == "owner"
+        sid = chat.session(paths, name) if threaded else ""
+        session_file = paths.usage / f"{claimed.stem}.session"
+        common = {
+            "kind": kind,
+            "project": name,
+            "activity_file": paths.activity / claimed.stem,
+            "usage_file": paths.usage / f"{claimed.stem}.json",
+            "session_file": session_file,
+        }
+        if sid:
+            prompt = build_prompt(
+                settings, paths, claimed, name, kind=kind, repo=repo, resume=True
+            )
+            report, outcome = execute(settings, prompt, repo, resume=sid, **common)
+            if outcome == "ok":
+                _keep(paths, name, session_file)
+                return report, outcome
+            chat.drop(paths, name)  # stale thread: start fresh below
         prompt = build_prompt(settings, paths, claimed, name, kind=kind, repo=repo)
-        return execute(
-            settings,
-            prompt,
-            repo,
-            kind=kind,
-            project=name,
-            activity_file=paths.activity / claimed.stem,
-        )
+        report, outcome = execute(settings, prompt, repo, **common)
+        if threaded and outcome == "ok":
+            _keep(paths, name, session_file)
+        session_file.unlink(missing_ok=True)
+        return report, outcome
+
+
+def _keep(paths: StatePaths, name: str, session_file: Path) -> None:
+    try:
+        chat.remember(paths, name, session_file.read_text().strip())
+    except OSError:
+        return
+    finally:
+        session_file.unlink(missing_ok=True)
 
 
 def finish(
@@ -261,6 +315,7 @@ def run(run_file: Path) -> None:
             kind=kind,
             seconds=time.time() - started,
             outcome=outcome,
+            usage=_take_usage(paths, claimed.stem),
         )
 
 

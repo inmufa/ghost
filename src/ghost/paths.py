@@ -59,6 +59,14 @@ class StatePaths:
         return self.root / "requests"
 
     @property
+    def tg_requests(self) -> Path:
+        return self.root / "tg" / "requests"
+
+    @property
+    def tg_replies(self) -> Path:
+        return self.root / "tg" / "replies"
+
+    @property
     def notes(self) -> Path:
         return self.root / "notes"
 
@@ -85,6 +93,14 @@ class StatePaths:
     @property
     def activity(self) -> Path:
         return self.root / "activity"
+
+    @property
+    def usage(self) -> Path:
+        return self.root / "usage"
+
+    @property
+    def chat_file(self) -> Path:
+        return self.root / "chats.json"
 
     @property
     def auto(self) -> Path:
@@ -129,9 +145,12 @@ class StatePaths:
             self.runs_active,
             self.runs_done,
             self.runs_cancelled,
+            self.usage,
             self.plans,
             self.plans_used,
             self.requests,
+            self.tg_requests,
+            self.tg_replies,
             self.notes,
             self.auto,
             self.activity,

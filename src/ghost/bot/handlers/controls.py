@@ -2,7 +2,7 @@ from aiogram import F, Router
 from aiogram.filters import Command
 from aiogram.types import CallbackQuery, Message
 
-from ghost import control
+from ghost import chat, control
 from ghost.bot.callbacks import ControlCb
 from ghost.bot.keyboards import control_keyboard
 from ghost.locales import t
@@ -53,3 +53,24 @@ async def press(
     if isinstance(query.message, Message):
         keyboard = control_keyboard(paused=control.is_paused(paths))
         await query.message.answer(text, reply_markup=keyboard)
+
+
+def _scope(message: Message) -> str:
+    parts = (message.text or "").split(maxsplit=1)
+    return parts[1].strip().lower() if len(parts) > 1 else ""
+
+
+@router.message(Command("new"))
+async def new_chat(message: Message, paths: StatePaths) -> None:
+    project = _scope(message)
+    runs = chat.drop(paths, project) if project else chat.drop_all(paths)
+    note = t("chat.had", runs=runs) if runs else t("chat.none")
+    await message.answer(t("chat.new", project=project or "all", note=note))
+
+
+@router.message(Command("clear"))
+async def clear_chat(message: Message, paths: StatePaths) -> None:
+    result = control.stop(paths)
+    chat.drop_all(paths)
+    outcome = t("stop.killed" if result.killed else "stop.idle")
+    await message.answer(t("chat.cleared", outcome=outcome, cancelled=result.cancelled))

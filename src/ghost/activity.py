@@ -107,3 +107,14 @@ def usage_of(line: str) -> dict | None:
     usage["cost"] = float(event.get("total_cost_usd") or 0)
     usage["turns"] = int(event.get("num_turns") or 0)
     return usage
+
+
+def session_of(line: str) -> str:
+    """Session id from a stream-json result event, or empty."""
+    try:
+        event = json.loads(line)
+    except ValueError:
+        return ""
+    if not isinstance(event, dict) or event.get("type") != "result":
+        return ""
+    return str(event.get("session_id") or "")
