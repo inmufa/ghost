@@ -1,4 +1,7 @@
 TEXTS = {
+    "quote.line": '[in reply to this earlier message: "{quoted}"]',
+    "file.attached": "[attached file {name}, saved at {path}; read it]",
+    "file.too_big": "That file is too large for Telegram bots (20 MB limit).",
     "progress.queued": "waiting in line",
     "tasks.none": "No tasks yet.",
     "tasks.head": "**Tasks**\n{lines}",

@@ -6,6 +6,20 @@ from ghost.bot.progress import tag, track
 from ghost.locales import t
 from ghost.paths import StatePaths
 
+QUOTE_LIMIT = 600
+
+
+def with_quote(message: Message, text: str) -> str:
+    """Put the message being replied to in front of the owner's text."""
+    quote = getattr(message, "quote", None)
+    original = getattr(message, "reply_to_message", None)
+    quoted = (quote.text if quote else "") or (
+        (original.text or original.caption or "") if original else ""
+    )
+    if not quoted:
+        return text
+    return f"{t('quote.line', quoted=quoted[:QUOTE_LIMIT])}\n{text}"
+
 
 def reply_to(message_id: int | None) -> ReplyParameters | None:
     if not message_id:
@@ -54,7 +68,7 @@ async def submit(
 ) -> None:
     """Queue an owner message; it runs now if idle, else after the current one."""
     entry = {
-        "text": text,
+        "text": with_quote(message, text),
         "project": project,
         "chat_id": message.chat.id,
         "reply_to": message.message_id,

@@ -4,10 +4,12 @@ from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
 from ghost import runner
+from ghost.bot.handlers.files import receive_file
 from ghost.bot.handlers.text import command_text
 from ghost.bot.middlewares.allowlist import AllowlistMiddleware
 from ghost.bot.middlewares.markdown import BoldMiddleware
 from ghost.bot.progress import frame
+from ghost.bot.stack import with_quote
 from ghost.projects import Project
 
 
@@ -98,3 +100,35 @@ async def test_bold_middleware_converts_markdown():
 
     result = await BoldMiddleware()(make_request, None, method)
     assert result.text == "<b>Usage</b> <b>x</b>"
+
+
+async def test_a_file_with_a_caption_is_saved_and_queued(paths, monkeypatch):
+    seen = []
+
+    async def fake_submit(message, bot, paths_, project, text):
+        seen.append((project, text))
+
+    monkeypatch.setattr("ghost.bot.handlers.files.submit", fake_submit)
+    bot = AsyncMock()
+    document = SimpleNamespace(file_name="Kigo holati.pdf")
+    message = SimpleNamespace(
+        document=document,
+        photo=None,
+        caption="kigo check my tasks",
+        message_id=5,
+        chat=SimpleNamespace(id=1),
+        answer=AsyncMock(),
+    )
+    registry = SimpleNamespace(get=dict)
+    await receive_file(message, bot, paths, registry)
+    _, text = seen[0]
+    assert text.startswith("kigo check my tasks\n[attached file Kigo holati.pdf")
+    assert "1-5-Kigo_holati.pdf" in text
+    bot.download.assert_awaited_once()
+
+
+def test_a_reply_carries_the_quoted_message():
+    original = SimpleNamespace(text="deploy failed on api", caption=None)
+    reply = SimpleNamespace(quote=None, reply_to_message=original)
+    assert "deploy failed on api" in with_quote(reply, "fix it")
+    assert with_quote(SimpleNamespace(quote=None, reply_to_message=None), "x") == "x"

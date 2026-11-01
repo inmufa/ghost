@@ -3,7 +3,7 @@ from aiogram.types import Message
 
 from ghost import control, intent, runner
 from ghost.bot.progress import tag, track
-from ghost.bot.stack import submit
+from ghost.bot.stack import submit, with_quote
 from ghost.locales import t
 from ghost.paths import StatePaths
 from ghost.projects import ProjectRegistry, route
@@ -23,7 +23,7 @@ async def command_text(
     payload = {
         "source": "bot",
         "kind": kind,
-        "text": control.stamp(body, message.date.timestamp()),
+        "text": control.stamp(with_quote(message, body), message.date.timestamp()),
         "reply_to": message.message_id,
     }
     run_file = runner.launch(paths, payload, project)
