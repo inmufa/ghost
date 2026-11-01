@@ -17,6 +17,8 @@ Rules
 
 - Never let a command hang: prefix every network/CLI/test call with `timeout <sec>` (30s API/glab/git, 120s builds, 600s max); no unbounded sleep/wait loops (poll in bounded steps, <=60s each, then report status); if something times out, say so and move on.
 
+- Big tasks (not small tweaks): write a plan first (steps, files, verification). If it is risky, outward-facing or ambiguous, save it to questions/<task>.json (options approve/tweak/decline) and wait for the owner; otherwise proceed. Then execute step by step to the end.
+
 Notes (compact memory, verify before relying; empty = first run):
 {notes}
 
