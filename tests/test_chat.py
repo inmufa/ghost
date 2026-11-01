@@ -82,3 +82,22 @@ def test_stream_log_roundtrip_and_render(paths):
     assert progress.read_log(paths, "k", 2) == []
     assert progress.render(got[0]) == "a &lt;b&gt;"
     assert progress.render(got[1]) == "▸ running a command\n<code>ls</code>"
+
+
+def test_run_file_paths_never_reach_chat():
+    event = {
+        "type": "assistant",
+        "message": {
+            "content": [
+                {"type": "text", "text": "see /a/runs/active/123.json now"},
+                {
+                    "type": "tool_use",
+                    "name": "Bash",
+                    "input": {"command": "cat /a/runs/active/123.json"},
+                },
+            ]
+        },
+    }
+    found = activity.entries_of(event)
+    assert found[0]["text"] == "see the task now"
+    assert found[1]["detail"] == "cat the task"

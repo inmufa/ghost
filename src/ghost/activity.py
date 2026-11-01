@@ -6,6 +6,7 @@ from urllib.parse import urlparse
 THINKING = "thinking"
 SHORT = 40
 DETAIL = 200
+_RUN_FILE = re.compile(r"\S*/runs/\w+/\d+\.json")
 
 _BASH_RULES = (
     (r"git (pull|fetch|clone)", "pulling the repo"),
@@ -17,6 +18,11 @@ _BASH_RULES = (
     (r"curl|wget", "calling a URL"),
     (r"gh |glab ", "talking to the git host"),
 )
+
+
+def scrub(text: str) -> str:
+    """Hide internal run-file paths from anything shown in chat."""
+    return _RUN_FILE.sub("the task", text)
 
 
 def _short(text: str) -> str:
@@ -93,7 +99,7 @@ def entries_of(event: dict) -> list[dict]:
     for block in event.get("message", {}).get("content", []):
         kind = block.get("type")
         if kind == "text" and str(block.get("text", "")).strip():
-            found.append({"kind": "text", "text": str(block["text"]).strip()})
+            found.append({"kind": "text", "text": scrub(str(block["text"]).strip())})
         elif kind == "tool_use":
             args = block.get("input") or {}
             name = block.get("name", "")
@@ -102,7 +108,7 @@ def entries_of(event: dict) -> list[dict]:
                 {
                     "kind": "tool",
                     "text": label_for(name, args),
-                    "detail": detail.strip()[:DETAIL],
+                    "detail": scrub(detail.strip())[:DETAIL],
                 }
             )
     return found
