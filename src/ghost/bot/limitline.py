@@ -1,39 +1,31 @@
-import time
 from datetime import UTC, datetime
 
 from ghost import limits
 from ghost.locales import t
 
-DAY = 86400
-WEEK_SHOWN_AT = 95
+FIVE_RESET_AT = 70
+WEEK_RESET_AT = 95
+IDLE_FIVE = {"pct": 0.0, "resets_at": 0}
 
 
-def _span(seconds: int) -> str:
-    if seconds < DAY:
-        return f"{seconds // 3600}h{seconds % 3600 // 60:02d}m"
-    return f"{seconds // DAY}d{seconds % DAY // 3600}h"
-
-
-def _when(window: dict) -> dict:
-    left = max(int(window["resets_at"] - time.time()), 0)
-    at = datetime.fromtimestamp(window["resets_at"], tz=UTC).astimezone()
-    return {
-        "pct": f"{window['pct']:.0f}",
-        "at": at.strftime("%H:%M"),
-        "left": _span(left),
-    }
+def _label(key: str, window: dict, reset_at: int) -> str:
+    pct = window["pct"]
+    text = t(key, pct=f"{pct:.0f}")
+    if pct >= reset_at and window["resets_at"]:
+        at = datetime.fromtimestamp(window["resets_at"], tz=UTC).astimezone()
+        text += " · " + t("limits.resets", at=at.strftime("%H:%M"))
+    return text
 
 
 def footer() -> str:
     """Bold one-line limit status on its own line.
 
-    Shows the 5h window; the weekly one joins it once it reaches WEEK_SHOWN_AT.
+    The weekly percentage is always shown and a missing 5h window counts as 0%.
+    Each window adds its reset time once it reaches its *_RESET_AT percentage.
     """
     found = limits.read()
-    five, week = found.get("five_hour"), found.get("seven_day")
-    line = t("limits.footer", **_when(five)) if five else t("limits.footer_idle")
-    if week and week["pct"] >= WEEK_SHOWN_AT:
-        line = (line + " · " + t("limits.footer_week", **_when(week))).replace(
-            "</b> · <b>", " · "
-        )
-    return "\n" + line
+    five = found.get("five_hour") or IDLE_FIVE
+    parts = [_label("limits.five", five, FIVE_RESET_AT)]
+    if week := found.get("seven_day"):
+        parts.append(_label("limits.week", week, WEEK_RESET_AT))
+    return "\n<b>" + " · ".join(parts) + "</b>"
