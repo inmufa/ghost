@@ -79,6 +79,7 @@ TEXTS = {
     "command.clear": "Stop work and start a fresh conversation",
     "chat.new": "Fresh conversation for <b>{project}</b>. {note}",
     "chat.had": "Dropped a thread of {runs} message(s).",
+    "chat.stack": "Cleared {count} stacked message(s).",
     "chat.none": "There was no thread to drop.",
     "chat.cleared": "<b>Clear</b>: {outcome} Cancelled {cancelled} queued. Fresh start.",
     "command.help": "How to command Ghost",

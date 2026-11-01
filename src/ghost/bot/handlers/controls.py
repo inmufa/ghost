@@ -74,7 +74,10 @@ def _scope(message: Message) -> str:
 async def new_chat(message: Message, paths: StatePaths) -> None:
     project = _scope(message)
     runs = chat.drop(paths, project) if project else chat.drop_all(paths)
+    dropped = control.clear_stack(paths)
     note = t("chat.had", runs=runs) if runs else t("chat.none")
+    if dropped:
+        note += " " + t("chat.stack", count=dropped)
     await message.answer(t("chat.new", project=project or "all", note=note))
 
 
