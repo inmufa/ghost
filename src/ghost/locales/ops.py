@@ -8,7 +8,7 @@ TEXTS = {
     "limits.head": "**Claude limits**\n{lines}",
     "limits.line": "- {label}: {pct}% used, resets {at} (in {left})",
     "limits.five": "5h {pct}%",
-    "limits.week": "week {pct}%",
+    "limits.week": "w {pct}%",
     "limits.resets": "resets {at}",
     "limits.five_hour": "5h session",
     "limits.seven_day": "weekly",
