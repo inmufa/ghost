@@ -4,7 +4,9 @@ import json
 
 from ghost.paths import StatePaths
 
-MAX_RUNS = 20  # a thread this long is dropped so context never snowballs
+MAX_RUNS = (
+    6  # a thread this long is dropped: every resumed turn re-reads the whole thread
+)
 
 
 def _load(paths: StatePaths) -> dict:

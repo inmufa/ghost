@@ -42,6 +42,32 @@ READ_ONLY_TOOLS = (
 )
 
 
+MCP_KEEP = ("synapsse",)
+CLAUDE_JSON = Path.home() / ".claude.json"
+
+
+def lean_flags(state_dir: Path, source: Path = CLAUDE_JSON) -> list[str]:
+    """Cut the per-turn baseline: no claude.ai connectors, no skill listing.
+
+    Only MCP servers named in MCP_KEEP are loaded (written to a private file so no
+    credentials are copied into the repo). Every turn re-reads this baseline.
+    """
+    try:
+        servers = json.loads(source.read_text()).get("mcpServers") or {}
+    except (OSError, ValueError, AttributeError):
+        servers = {}
+    kept = {name: servers[name] for name in MCP_KEEP if name in servers}
+    target = state_dir / "worker-mcp.json"
+    target.write_text(json.dumps({"mcpServers": kept}))
+    target.chmod(0o600)
+    return [
+        "--strict-mcp-config",
+        "--mcp-config",
+        str(target),
+        "--disable-slash-commands",
+    ]
+
+
 def flags(*, plan_mode: bool, model: str = "") -> list[str]:
     extra = ["--model", model] if model else []
     if plan_mode:
@@ -131,8 +157,9 @@ def execute(  # noqa: PLR0913
         "-p",
         prompt,
         "--autocompact",
-        "100000",
+        "60000",
         *flags(plan_mode=read_only, model=model),
+        *lean_flags(settings.STATE_DIR),
         *(["--resume", resume] if resume else []),
     ]
     try:
