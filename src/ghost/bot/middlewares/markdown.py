@@ -6,7 +6,7 @@ from aiogram.client.session.middlewares.base import (
 from aiogram.methods import TelegramMethod
 from aiogram.methods.base import TelegramType
 
-from ghost.bot.formatting import BOLD
+from ghost.bot.formatting import BOLD, bold
 
 FIELDS = ("text", "caption")
 
@@ -23,5 +23,5 @@ class BoldMiddleware(BaseRequestMiddleware):
         for field in FIELDS:
             value = getattr(method, field, None)
             if isinstance(value, str) and "**" in value:
-                setattr(method, field, BOLD.sub(r"<b>\1</b>", value))
+                setattr(method, field, BOLD.sub(bold, value))
         return await make_request(bot, method)

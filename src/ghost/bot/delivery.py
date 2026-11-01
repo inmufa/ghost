@@ -8,6 +8,7 @@ from aiogram.types import ReplyParameters
 from ghost import digest, outbox, pending, plans, questions, reminders
 from ghost.bot.formatting import esc, to_html
 from ghost.bot.keyboards import approval_keyboard, plan_keyboard, question_keyboard
+from ghost.bot.limitline import footer
 from ghost.bot.stack import flush_if_idle
 from ghost.locales import t
 from ghost.paths import StatePaths
@@ -20,15 +21,20 @@ PLAN_LIMIT = 3500
 
 
 async def send_report(
-    bot: Bot, chat_id: int, part: str, reply_to: int | None = None
+    bot: Bot,
+    chat_id: int,
+    part: str,
+    reply_to: int | None = None,
+    closing: bool = False,
 ) -> None:
     anchor = (
         ReplyParameters(message_id=reply_to, allow_sending_without_reply=True)
         if reply_to
         else None
     )
+    tail = footer() if closing else ""
     try:
-        await bot.send_message(chat_id, to_html(part), reply_parameters=anchor)
+        await bot.send_message(chat_id, to_html(part) + tail, reply_parameters=anchor)
     except TelegramBadRequest:
         await bot.send_message(chat_id, part, parse_mode=None, reply_parameters=anchor)
 
@@ -37,9 +43,11 @@ async def deliver_outbox(bot: Bot, settings: Settings, paths: StatePaths) -> Non
     for file in outbox.waiting(paths):
         text = file.read_text().strip()
         reply_to = outbox.reply_of(file)
-        for index, part in enumerate(outbox.chunks(text) if text else []):
+        parts = outbox.chunks(text) if text else []
+        for index, part in enumerate(parts):
             anchor = reply_to if index == 0 else None
-            await send_report(bot, settings.REPORT_CHAT_ID, part, anchor)
+            last = index == len(parts) - 1
+            await send_report(bot, settings.REPORT_CHAT_ID, part, anchor, last)
         file.unlink()
         file.with_suffix(".reply").unlink(missing_ok=True)
 

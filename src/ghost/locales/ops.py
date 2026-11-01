@@ -7,6 +7,7 @@ TEXTS = {
     "usage.line": "- {label}: {runs} / {tin} / {tout} / {cached} / ${cost}",
     "limits.head": "**Claude limits**\n{lines}",
     "limits.line": "- {label}: {pct}% used, resets {at} (in {left})",
+    "limits.footer": "<b>5h limit: {pct}% used, resets {at} (in {left})</b>",
     "limits.five_hour": "5h session",
     "limits.seven_day": "weekly",
     "limits.idle": "- {label}: no active window / no data",

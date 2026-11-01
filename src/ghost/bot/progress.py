@@ -8,6 +8,7 @@ from aiogram.exceptions import TelegramAPIError
 from aiogram.types import Message
 
 from ghost import ledger
+from ghost.bot.limitline import footer
 from ghost.locales import t
 from ghost.paths import StatePaths
 
@@ -64,7 +65,7 @@ async def animate(
                     await bot.delete_message(chat_id, message_id)
             return
         word = activity_of(paths, key) if status == "running" else queued
-        await _edit(bot, sent, frame(word, tick))
+        await _edit(bot, sent, frame(word, tick) + footer())
         await asyncio.sleep(TICK_SECONDS)
 
 
