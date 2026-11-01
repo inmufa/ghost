@@ -72,8 +72,10 @@ def _kind_of(run_file: Path) -> str:
 
 
 def owner_busy(paths: StatePaths) -> bool:
-    """True while an owner command is queued or running."""
-    files = [*paths.runs.glob("*.json"), *paths.runs_active.glob("*.json")]
+    """True while an owner command is queued or running on a live worker."""
+    files = list(paths.runs.glob("*.json"))
+    if runner.is_busy(paths):
+        files += paths.runs_active.glob("*.json")
     return any(_kind_of(file) in INTERRUPTIBLE for file in files)
 
 

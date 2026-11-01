@@ -89,3 +89,8 @@ def test_outbox_reply_sidecar(paths):
     outbox.put(paths, "plain")
     files = sorted(paths.outbox.glob("*.txt"))
     assert [outbox.reply_of(f) for f in files] == [42, None]
+
+
+def test_owner_busy_ignores_active_run_without_live_worker(paths):
+    (paths.runs_active / "1.json").write_text(json.dumps({"kind": "owner"}))
+    assert control.owner_busy(paths) is False

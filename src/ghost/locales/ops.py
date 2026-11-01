@@ -8,6 +8,8 @@ TEXTS = {
     "limits.head": "**Claude limits**\n{lines}",
     "limits.line": "- {label}: {pct}% used, resets {at} (in {left})",
     "limits.footer": "<b>5h limit: {pct}% used, resets {at} (in {left})</b>",
+    "limits.footer_idle": "<b>5h limit: no active window, weekly {pct}% used, resets {at} (in {left})</b>",
+    "limits.footer_none": "<b>5h limit: no active window</b>",
     "limits.five_hour": "5h session",
     "limits.seven_day": "weekly",
     "limits.idle": "- {label}: no active window / no data",
