@@ -2,9 +2,10 @@ from aiogram import Bot, F, Router
 from aiogram.filters import Command
 from aiogram.types import CallbackQuery, Message
 
-from ghost import chat, control, models
+from ghost import chat, control, models, runner
 from ghost.bot.callbacks import ControlCb, ModelCb
 from ghost.bot.keyboards import control_keyboard, model_keyboard
+from ghost.bot.progress import track
 from ghost.bot.stack import flush
 from ghost.locales import t
 from ghost.paths import StatePaths
@@ -79,6 +80,25 @@ async def new_chat(message: Message, paths: StatePaths) -> None:
     if dropped:
         note += " " + t("chat.stack", count=dropped)
     await message.answer(t("chat.new", project=project or "all", note=note))
+
+
+@router.message(Command("compact"))
+async def compact_chat(message: Message, bot: Bot, paths: StatePaths) -> None:
+    live = chat.threads(paths)
+    if not live:
+        await message.answer(t("compact.none"))
+        return
+    arg = _scope(message)
+    first, _, rest = arg.partition(" ")
+    project = first if first in live else max(live, key=live.__getitem__)
+    focus = rest.strip() if first in live else arg
+    run_file = runner.launch(
+        paths,
+        {"source": "bot", "kind": "owner", "text": focus, "compact": True},
+        project,
+    )
+    sent = await message.answer(t("compact.start", project=project))
+    track(bot, sent, paths, run_file.stem)
 
 
 @router.message(Command("clear"))

@@ -49,3 +49,23 @@ def drop_all(paths: StatePaths) -> int:
     data = _load(paths)
     _save(paths, {})
     return sum(int(e.get("runs", 0)) for e in data.values() if isinstance(e, dict))
+
+
+def threads(paths: StatePaths) -> dict[str, int]:
+    """Projects with a live thread and how many runs each has."""
+    return {
+        name: int(e.get("runs", 0))
+        for name, e in _load(paths).items()
+        if isinstance(e, dict) and e.get("session")
+    }
+
+
+def summary(paths: StatePaths, project: str) -> str:
+    return str((_load(paths).get(project) or {}).get("summary", ""))
+
+
+def compacted(paths: StatePaths, project: str, text: str) -> None:
+    """Replace the thread by a summary that seeds the next fresh session."""
+    data = _load(paths)
+    data[project] = {"session": "", "runs": 0, "summary": text}
+    _save(paths, data)

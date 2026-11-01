@@ -9,6 +9,7 @@ TEXTS = {
         "/chats name - find chat IDs by name\n"
         "/pending - drafts waiting for your approval\n"
         "/tasks - task ledger, /retry id - run one again\n"
+        "/compact [project] [focus] - shrink the conversation to a summary\n"
         "/log - last runs, /doctor - health check\n"
         "/remind in 30m text - reminder, /intent - keyword watches\n"
         "/new - start a fresh conversation, /clear - stop and start fresh\n"
@@ -76,6 +77,9 @@ TEXTS = {
     "command.pause": "Hold new work",
     "command.resume": "Release held work",
     "command.new": "Start a fresh conversation (forget the thread)",
+    "command.compact": "Summarise the conversation and continue from the summary",
+    "compact.none": "No conversation to compact.",
+    "compact.start": "Compacting the <b>{project}</b> conversation...",
     "command.clear": "Stop work and start a fresh conversation",
     "chat.new": "Fresh conversation for <b>{project}</b>. {note}",
     "chat.had": "Dropped a thread of {runs} message(s).",

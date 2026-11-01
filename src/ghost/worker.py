@@ -298,6 +298,8 @@ def work(
             "usage_file": paths.usage / f"{claimed.stem}.json",
             "session_file": session_file,
         }
+        if compact_of(claimed) and sid:
+            return compact(settings, paths, claimed, name, sid, repo, common)
         if sid:
             prompt = build_prompt(
                 settings, paths, claimed, name, kind=kind, repo=repo, resume=True
@@ -308,11 +310,45 @@ def work(
                 return report, outcome
             chat.drop(paths, name)  # stale thread: start fresh below
         prompt = build_prompt(settings, paths, claimed, name, kind=kind, repo=repo)
+        seed = chat.summary(paths, name) if threaded else ""
+        if seed:
+            prompt = f"Summary of the earlier conversation:\n{seed}\n\n{prompt}"
         report, outcome = execute(settings, prompt, repo, **common)
         if threaded and outcome == "ok":
             _keep(paths, name, session_file)
         session_file.unlink(missing_ok=True)
         return report, outcome
+
+
+def compact_of(claimed: Path) -> bool:
+    try:
+        return bool(json.loads(claimed.read_text()).get("compact"))
+    except (OSError, ValueError, AttributeError):
+        return False
+
+
+def compact(  # noqa: PLR0913, PLR0917
+    settings: Settings,
+    paths: StatePaths,
+    claimed: Path,
+    name: str,
+    sid: str,
+    repo: str,
+    common: dict,
+) -> tuple[str, str]:
+    """Summarise the resumed thread, then restart it from that summary only."""
+    focus = json.loads(claimed.read_text()).get("text", "")
+    prompt = (
+        "Compact this conversation. Write a dense summary that a fresh session can "
+        "continue from: owner decisions and standing orders, open tasks with state "
+        "and links, branches/MRs, pending questions, key facts. No pleasantries. "
+        f"Do not run tools or change anything. Owner note: {focus}"
+    )
+    report, outcome = execute(settings, prompt, repo, resume=sid, **common)
+    if outcome == "ok" and report.strip():
+        chat.compacted(paths, name, report.strip())
+    common["session_file"].unlink(missing_ok=True)
+    return report, outcome
 
 
 def _keep(paths: StatePaths, name: str, session_file: Path) -> None:

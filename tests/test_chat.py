@@ -101,3 +101,13 @@ def test_run_file_paths_never_reach_chat():
     found = activity.entries_of(event)
     assert found[0]["text"] == "see the task now"
     assert found[1]["detail"] == "cat the task"
+
+
+def test_compact_replaces_thread_with_summary(paths):
+    chat.remember(paths, "kigo", "s1")
+    assert chat.threads(paths) == {"kigo": 1}
+    chat.compacted(paths, "kigo", "sum")
+    assert chat.session(paths, "kigo") == ""
+    assert chat.summary(paths, "kigo") == "sum"
+    chat.remember(paths, "kigo", "s2")
+    assert chat.summary(paths, "kigo") == ""

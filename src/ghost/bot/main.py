@@ -28,6 +28,7 @@ COMMAND_NAMES = (
     "log",
     "usage",
     "new",
+    "compact",
     "clear",
     "stop",
     "send",
