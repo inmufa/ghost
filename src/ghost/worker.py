@@ -29,6 +29,7 @@ from ghost.settings import ROOT, Settings
 
 WORKERS = ROOT / "workers"
 TIMEOUT_SECONDS = 3 * 60 * 60
+AUTOCOMPACT_TOKENS = "100000"
 NOTES_LIMIT = 3000
 PLAN_KINDS = frozenset({"team_batch"})
 QUESTION_KINDS = frozenset({"question"})
@@ -157,7 +158,7 @@ def execute(  # noqa: PLR0913
         "-p",
         prompt,
         "--autocompact",
-        "60000",
+        AUTOCOMPACT_TOKENS,
         *flags(plan_mode=read_only, model=model),
         *lean_flags(settings.STATE_DIR),
         *(["--resume", resume] if resume else []),
