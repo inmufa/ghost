@@ -73,7 +73,7 @@ async def show_usage(message: Message, paths: StatePaths) -> None:
 
 
 def _limits_text() -> str:
-    found = limits.read()
+    found = limits.current()
     rows = []
     for name in limits.WINDOWS:
         window = found.get(name)

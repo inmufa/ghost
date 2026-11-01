@@ -25,7 +25,7 @@ def footer() -> str:
     The weekly percentage is always shown and a missing 5h window counts as 0%.
     Each window adds its reset time once it reaches its *_RESET_AT percentage.
     """
-    found = limits.read()
+    found = limits.current()
     five = found.get("five_hour") or IDLE_FIVE
     parts = [_label("limits.five", five, FIVE_RESET_AT)]
     if week := found.get("seven_day"):

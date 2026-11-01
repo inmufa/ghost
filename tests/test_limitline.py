@@ -9,7 +9,7 @@ def _window(pct):
 
 
 def _footer(monkeypatch, found):
-    monkeypatch.setattr(limits, "read", lambda: found)
+    monkeypatch.setattr(limits, "current", lambda: found)
     monkeypatch.setattr(models, "active", lambda paths, fallback="": "opus")
     return limitline.footer()
 

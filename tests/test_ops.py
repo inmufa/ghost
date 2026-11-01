@@ -1,3 +1,4 @@
+import io
 import json
 
 from ghost import activity, doctor, limits, runlog, tokens
@@ -77,3 +78,25 @@ def test_limits_read_newest_live_window(tmp_path):
     assert found["five_hour"] == {"pct": 30.0, "resets_at": 900}
     assert found["seven_day"]["pct"] == 43.0
     assert limits.read(tmp_path, now=10_000) == {}
+
+
+def test_live_usage_parsed(tmp_path, monkeypatch):
+    creds = tmp_path / "c.json"
+    creds.write_text('{"claudeAiOauth": {"accessToken": "x"}}')
+    body = (
+        b'{"five_hour": {"utilization": 40.0, "resets_at": "2026-11-01T12:59:59+00:00"},'
+        b' "seven_day": null}'
+    )
+
+    class Reply(io.BytesIO):
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc):
+            return False
+
+    monkeypatch.setattr(limits.urllib.request, "urlopen", lambda *a, **k: Reply(body))
+    found = limits.live(creds)
+    assert found["five_hour"]["pct"] == 40.0
+    assert "seven_day" not in found
+    assert limits.live(tmp_path / "missing.json") == {}
