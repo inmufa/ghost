@@ -1,8 +1,9 @@
 from aiogram import Bot, F, Router
 from aiogram.types import Message
 
-from ghost import control, intent, runner
+from ghost import intent, runner
 from ghost.bot.progress import tag, track
+from ghost.bot.stack import submit
 from ghost.locales import t
 from ghost.paths import StatePaths
 from ghost.projects import ProjectRegistry, route
@@ -17,10 +18,14 @@ async def command_text(
     project, body = route(message.text or "", registry.get())
     kind = "question" if intent.is_question(body) else "owner"
     if kind == "owner":
-        body = control.combine(control.interrupt(paths), body)
-    run_file = runner.launch(
-        paths, {"source": "bot", "kind": kind, "text": body}, project
-    )
-    label = project or ""
-    sent = await message.answer(t("ack", tag=tag(label)))
+        await submit(message, bot, paths, project, body)
+        return
+    payload = {
+        "source": "bot",
+        "kind": kind,
+        "text": body,
+        "reply_to": message.message_id,
+    }
+    run_file = runner.launch(paths, payload, project)
+    sent = await message.reply(t("ack", tag=tag(project or "")))
     track(bot, sent, paths, run_file.stem)

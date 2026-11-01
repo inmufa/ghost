@@ -2,7 +2,9 @@ import json
 import os
 import shutil
 import signal
+import time
 from dataclasses import dataclass
+from pathlib import Path
 
 from ghost import ledger, runner
 from ghost.locales import t
@@ -56,40 +58,69 @@ def stop(paths: StatePaths) -> StopResult:
     for run_file in queued:
         shutil.move(run_file, paths.runs_cancelled / run_file.name)
         ledger.set_status(paths, run_file.stem, "cancelled")
-    return StopResult(killed=_kill_active(paths), cancelled=len(queued))
+    dropped = clear_stack(paths)
+    return StopResult(killed=_kill_active(paths), cancelled=len(queued) + dropped)
 
 
 INTERRUPTIBLE = {"owner"}
 
 
-def interrupt(paths: StatePaths) -> list[str]:
-    """Cancel unfinished owner commands and return their texts, oldest first."""
-    files = sorted(paths.runs.glob("*.json")) + sorted(paths.runs_active.glob("*.json"))
-    texts: list[str] = []
-    for run_file in sorted(files, key=lambda file: file.stem):
-        payload = json.loads(run_file.read_text())
-        if (payload.get("kind") or "owner") not in INTERRUPTIBLE:
-            continue
-        if run_file.parent == paths.runs_active:
-            if not _kill_if_active(paths, run_file.stem):
-                continue
-        else:
-            ledger.set_status(paths, run_file.stem, "cancelled")
-        shutil.move(run_file, paths.runs_cancelled / run_file.name)
-        texts.append(payload.get("text", ""))
-    return texts
+def _kind_of(run_file: Path) -> str:
+    if not run_file.exists():
+        return "owner"
+    return json.loads(run_file.read_text()).get("kind") or "owner"
 
 
-def _kill_if_active(paths: StatePaths, key: str) -> bool:
+def owner_busy(paths: StatePaths) -> bool:
+    """True while an owner command is queued or running."""
+    files = [*paths.runs.glob("*.json"), *paths.runs_active.glob("*.json")]
+    return any(_kind_of(file) in INTERRUPTIBLE for file in files)
+
+
+def interrupt_active(paths: StatePaths) -> bool:
+    """Kill the running owner command so the stacked messages can go now."""
     if not paths.active_file.exists():
         return False
-    if json.loads(paths.active_file.read_text()).get("key") != key:
+    key = json.loads(paths.active_file.read_text()).get("key", "")
+    run_file = paths.runs_active / f"{key}.json"
+    if _kind_of(run_file) not in INTERRUPTIBLE:
         return False
-    _kill_active(paths)
-    return True
+    killed = _kill_active(paths)
+    if run_file.exists():
+        shutil.move(run_file, paths.runs_cancelled / run_file.name)
+    return killed
 
 
-def combine(earlier: list[str], text: str) -> str:
-    if not earlier:
-        return text
-    return t("interrupt.combined", earlier="\n---\n".join(earlier), text=text)
+def stacked(paths: StatePaths) -> list[Path]:
+    return sorted(paths.stacked.glob("*.json"))
+
+
+def stack(paths: StatePaths, entry: dict) -> int:
+    """Park an owner message behind the running one; returns the stack size."""
+    target = paths.stacked / f"{time.time_ns()}.json"
+    staging = target.with_suffix(".tmp")
+    staging.write_text(json.dumps(entry))
+    staging.rename(target)
+    return len(stacked(paths))
+
+
+def take_stack(paths: StatePaths) -> list[dict]:
+    entries = []
+    for file in stacked(paths):
+        entries.append(json.loads(file.read_text()))
+        file.unlink()
+    return entries
+
+
+def clear_stack(paths: StatePaths) -> int:
+    files = stacked(paths)
+    for file in files:
+        file.unlink(missing_ok=True)
+    return len(files)
+
+
+def combine(texts: list[str]) -> str:
+    if len(texts) == 1:
+        return texts[0]
+    numbered = "\n---\n".join(texts)
+    return t("stack.combined", texts=numbered)

@@ -273,12 +273,14 @@ def finish(
     head: str = "",
 ) -> None:
     paths.active_file.unlink(missing_ok=True)
-    items = json.loads(claimed.read_text()).get("items", [])
+    payload = json.loads(claimed.read_text())
+    items = payload.get("items", [])
     shutil.move(claimed, paths.runs_done / claimed.name)
     if as_plan:
         plans.save(paths, claimed.stem, name, report, items, head)
     else:
-        outbox.put(paths, t("report.line", name=name, report=report))
+        line = t("report.line", name=name, report=report)
+        outbox.put(paths, line, reply_to=payload.get("reply_to"))
 
 
 def run(run_file: Path) -> None:
@@ -307,7 +309,14 @@ def run(run_file: Path) -> None:
                 False,
             )
         head = worktree.head(repo_of(settings, name))
-        finish(paths, claimed, name, report, as_plan=as_plan, head=head)
+        finish(
+            paths,
+            claimed,
+            name,
+            report,
+            as_plan=as_plan,
+            head=head,
+        )
         ledger.set_status(paths, claimed.stem, "plan" if as_plan else outcome)
         runlog.record(
             paths,

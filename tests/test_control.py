@@ -3,7 +3,7 @@ import subprocess
 import sys
 import time
 
-from ghost import control, runner
+from ghost import control, outbox, runner
 from ghost.bot.formatting import to_html
 
 
@@ -44,8 +44,27 @@ def test_report_formatting_escapes_html_and_keeps_light_markup():
     )
 
 
-def test_interrupt_cancels_unfinished_and_combines_texts(paths):
-    (paths.runs / "2.json").write_text(json.dumps({"text": "second"}))
+def test_stack_take_and_combine(paths):
+    assert control.stack(paths, {"text": "a"}) == 1
+    assert control.stack(paths, {"text": "b"}) == 2
+    taken = control.take_stack(paths)
+    assert [e["text"] for e in taken] == ["a", "b"]
+    assert control.stacked(paths) == []
+    combined = control.combine(["a", "b"])
+    assert "a" in combined
+    assert "b" in combined
+    assert control.combine(["only"]) == "only"
+
+
+def test_owner_busy_sees_queued_and_active_owner_runs(paths):
+    assert control.owner_busy(paths) is False
+    (paths.runs_active / "1.json").write_text(json.dumps({"kind": "question"}))
+    assert control.owner_busy(paths) is False
+    (paths.runs / "2.json").write_text(json.dumps({"text": "x"}))
+    assert control.owner_busy(paths) is True
+
+
+def test_interrupt_active_kills_owner_run(paths):
     (paths.runs_active / "1.json").write_text(json.dumps({"text": "first"}))
     sleeper = subprocess.Popen(
         [sys.executable, "-c", "import time; time.sleep(60)"], start_new_session=True
@@ -53,17 +72,20 @@ def test_interrupt_cancels_unfinished_and_combines_texts(paths):
     paths.active_file.write_text(
         json.dumps({"pid": sleeper.pid, "project": "kigo", "key": "1"})
     )
-    earlier = control.interrupt(paths)
-    assert earlier == ["first", "second"]
+    assert control.interrupt_active(paths) is True
     sleeper.wait(timeout=5)
     assert (paths.runs_cancelled / "1.json").exists()
-    assert (paths.runs_cancelled / "2.json").exists()
-    assert not paths.active_file.exists()
-    combined = control.combine(earlier, "third")
-    for word in ("first", "second", "third"):
-        assert word in combined
 
 
-def test_interrupt_with_nothing_running_keeps_text(paths):
-    assert control.interrupt(paths) == []
-    assert control.combine([], "hello") == "hello"
+def test_stop_clears_the_stack(paths):
+    control.stack(paths, {"text": "a"})
+    result = control.stop(paths)
+    assert result.cancelled == 1
+    assert control.stacked(paths) == []
+
+
+def test_outbox_reply_sidecar(paths):
+    outbox.put(paths, "report", reply_to=42)
+    outbox.put(paths, "plain")
+    files = sorted(paths.outbox.glob("*.txt"))
+    assert [outbox.reply_of(f) for f in files] == [42, None]

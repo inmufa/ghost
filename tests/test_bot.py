@@ -59,12 +59,23 @@ async def test_text_command_starts_a_worker_and_acknowledges(paths, monkeypatch)
     }
     registry = SimpleNamespace(get=lambda: projects)
     monkeypatch.setattr("ghost.bot.handlers.text.track", lambda *args: None)
-    message = SimpleNamespace(text="kigo fix issue 3", answer=AsyncMock())
-    await command_text(message, AsyncMock(), paths, registry)
+    monkeypatch.setattr("ghost.bot.stack.track", lambda *args: None)
+    bot = SimpleNamespace(send_message=AsyncMock(return_value=SimpleNamespace()))
+    message = SimpleNamespace(
+        text="kigo fix issue 3",
+        chat=SimpleNamespace(id=5),
+        message_id=9,
+        reply=AsyncMock(),
+    )
+    await command_text(message, bot, paths, registry)
     assert launched == [
-        ({"source": "bot", "kind": "owner", "text": "fix issue 3"}, "kigo")
+        (
+            {"source": "bot", "kind": "owner", "text": "fix issue 3", "reply_to": 9},
+            "kigo",
+        )
     ]
-    message.answer.assert_awaited_once_with("Got it (<b>kigo</b>).")
+    sent = bot.send_message.await_args
+    assert sent.args == (5, "Got it (<b>kigo</b>).")
 
 
 def test_progress_frame_has_cycling_dots():

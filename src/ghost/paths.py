@@ -27,6 +27,10 @@ class StatePaths:
         return self.root / "sent"
 
     @property
+    def stacked(self) -> Path:
+        return self.root / "stacked"
+
+    @property
     def runs(self) -> Path:
         return self.root / "runs"
 
@@ -142,6 +146,7 @@ class StatePaths:
             self.approved,
             self.sent,
             self.runs,
+            self.stacked,
             self.runs_active,
             self.runs_done,
             self.runs_cancelled,

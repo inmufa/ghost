@@ -1,10 +1,11 @@
-from aiogram import F, Router
+from aiogram import Bot, F, Router
 from aiogram.filters import Command
 from aiogram.types import CallbackQuery, Message
 
 from ghost import chat, control
 from ghost.bot.callbacks import ControlCb
 from ghost.bot.keyboards import control_keyboard
+from ghost.bot.stack import flush
 from ghost.locales import t
 from ghost.paths import StatePaths
 
@@ -32,6 +33,16 @@ ACTIONS = {"stop": stop_text, "pause": pause_text, "resume": resume_text}
 @router.message(Command("stop"))
 async def stop(message: Message, paths: StatePaths) -> None:
     await message.answer(stop_text(paths))
+
+
+@router.message(Command("send"))
+async def send_stacked(message: Message, bot: Bot, paths: StatePaths) -> None:
+    if not control.stacked(paths):
+        await message.answer(t("send.empty"))
+        return
+    control.interrupt_active(paths)
+    count = await flush(bot, paths)
+    await message.answer(t("send.done", count=count))
 
 
 @router.message(Command("pause"))

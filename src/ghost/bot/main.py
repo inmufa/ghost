@@ -30,6 +30,7 @@ COMMAND_NAMES = (
     "new",
     "clear",
     "stop",
+    "send",
     "pause",
     "resume",
     "help",

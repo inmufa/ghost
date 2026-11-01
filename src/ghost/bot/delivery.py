@@ -3,10 +3,12 @@ import logging
 
 from aiogram import Bot
 from aiogram.exceptions import TelegramAPIError, TelegramBadRequest
+from aiogram.types import ReplyParameters
 
 from ghost import digest, outbox, pending, plans, questions, reminders
 from ghost.bot.formatting import esc, to_html
 from ghost.bot.keyboards import approval_keyboard, plan_keyboard, question_keyboard
+from ghost.bot.stack import flush_if_idle
 from ghost.locales import t
 from ghost.paths import StatePaths
 from ghost.settings import Settings
@@ -17,19 +19,29 @@ RETRY_SECONDS = 15
 PLAN_LIMIT = 3500
 
 
-async def send_report(bot: Bot, chat_id: int, part: str) -> None:
+async def send_report(
+    bot: Bot, chat_id: int, part: str, reply_to: int | None = None
+) -> None:
+    anchor = (
+        ReplyParameters(message_id=reply_to, allow_sending_without_reply=True)
+        if reply_to
+        else None
+    )
     try:
-        await bot.send_message(chat_id, to_html(part))
+        await bot.send_message(chat_id, to_html(part), reply_parameters=anchor)
     except TelegramBadRequest:
-        await bot.send_message(chat_id, part, parse_mode=None)
+        await bot.send_message(chat_id, part, parse_mode=None, reply_parameters=anchor)
 
 
 async def deliver_outbox(bot: Bot, settings: Settings, paths: StatePaths) -> None:
     for file in outbox.waiting(paths):
         text = file.read_text().strip()
-        for part in outbox.chunks(text) if text else []:
-            await send_report(bot, settings.REPORT_CHAT_ID, part)
+        reply_to = outbox.reply_of(file)
+        for index, part in enumerate(outbox.chunks(text) if text else []):
+            anchor = reply_to if index == 0 else None
+            await send_report(bot, settings.REPORT_CHAT_ID, part, anchor)
         file.unlink()
+        file.with_suffix(".reply").unlink(missing_ok=True)
 
 
 async def announce_pending(bot: Bot, settings: Settings, paths: StatePaths) -> None:
@@ -77,6 +89,7 @@ async def delivery_loop(bot: Bot, settings: Settings, paths: StatePaths) -> None
         try:
             fire_timers(paths)
             await deliver_outbox(bot, settings, paths)
+            await flush_if_idle(bot, paths)
             await announce_pending(bot, settings, paths)
             await announce_plans(bot, settings, paths)
             await announce_questions(bot, settings, paths)

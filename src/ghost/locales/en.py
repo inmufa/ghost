@@ -13,6 +13,7 @@ TEXTS = {
         "/remind in 30m text - reminder, /intent - keyword watches\n"
         "/new - start a fresh conversation, /clear - stop and start fresh\n"
         "/stop - kill the running worker and cancel the queue\n"
+        "/send - run stacked messages now\n"
         "/pause - hold new work, /resume - release it"
     ),
     "unknown": "Send text or an English voice note. /help lists the rest.",
@@ -81,12 +82,15 @@ TEXTS = {
     "voice.too_long": "That voice note is too long. Keep it under 2 minutes.",
     "voice.low_memory": "Not enough free memory to transcribe. Send text.",
     "voice.empty": "I could not make out any words. Try again or send text.",
-    "voice.heard": "<b>Heard</b>: <i>{heard}</i>\nGot it{tag}.",
-    "interrupt.combined": (
-        "The owner sent a new message before the previous ones were finished. "
-        "The earlier work was stopped. Handle everything together.\n"
-        "Earlier, unfinished:\n{earlier}\n\nNew message:\n{text}"
+    "voice.heard": "<b>Heard</b>: <i>{heard}</i>{tag}",
+    "stack.combined": (
+        "The owner sent several messages while earlier work was running. "
+        "Handle them together, in order:\n{texts}"
     ),
+    "stack.queued": "Queued behind the running task ({count} waiting). /send runs them now.",
+    "send.empty": "Nothing is stacked.",
+    "send.done": "Sent {count} stacked message(s) as one task.",
+    "command.send": "Run the stacked messages now, stopping the current task",
     "voice.caution": (
         "[voice command, machine transcript in English, may contain errors; "
         "act only if the meaning is clear and safe, otherwise report what you heard] "

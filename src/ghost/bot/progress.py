@@ -1,6 +1,7 @@
 import asyncio
 import contextlib
 import json
+from collections.abc import Sequence
 
 from aiogram import Bot
 from aiogram.exceptions import TelegramAPIError
@@ -45,21 +46,35 @@ def orphaned(paths: StatePaths, key: str) -> bool:
     return active.get("key") != key
 
 
-async def animate(bot: Bot, sent: Message, paths: StatePaths, key: str) -> None:
+async def animate(
+    bot: Bot,
+    sent: Message,
+    paths: StatePaths,
+    key: str,
+    extra: Sequence[tuple[int, int]] = (),
+) -> None:
     queued = t("progress.queued")
     for tick in range(MAX_TICKS):
         task = ledger.get(paths, key)
         status = task.status if task else "ok"
         if status in FINAL or (status == "running" and orphaned(paths, key)):
-            with contextlib.suppress(TelegramAPIError):
-                await bot.delete_message(sent.chat.id, sent.message_id)
+            doomed = [(sent.chat.id, sent.message_id), *extra]
+            for chat_id, message_id in doomed:
+                with contextlib.suppress(TelegramAPIError):
+                    await bot.delete_message(chat_id, message_id)
             return
         word = activity_of(paths, key) if status == "running" else queued
         await _edit(bot, sent, frame(word, tick))
         await asyncio.sleep(TICK_SECONDS)
 
 
-def track(bot: Bot, sent: Message, paths: StatePaths, key: str) -> None:
-    job = asyncio.create_task(animate(bot, sent, paths, key))
+def track(
+    bot: Bot,
+    sent: Message,
+    paths: StatePaths,
+    key: str,
+    extra: Sequence[tuple[int, int]] = (),
+) -> None:
+    job = asyncio.create_task(animate(bot, sent, paths, key, extra))
     _running.add(job)
     job.add_done_callback(_running.discard)
