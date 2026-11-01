@@ -1,5 +1,6 @@
 """One claude process: streaming input, live messages and safe interrupts."""
 
+import contextlib
 import json
 import os
 import signal
@@ -16,6 +17,8 @@ from ghost.paths import StatePaths
 TIMEOUT_SECONDS = 3 * 60 * 60
 POLL_SECONDS = 1.0
 INTERRUPT_GRACE = 60
+TOOL_LIMIT = 15 * 60
+TOOL_SHELL = "shell-snapshots"
 USAGE_FIELDS = (
     "input_tokens",
     "output_tokens",
@@ -43,7 +46,7 @@ class _Live:
     key: str
     project: str
     live: bool
-    tools: set = field(default_factory=set)
+    tools: dict = field(default_factory=dict)
     lock: threading.Lock = field(default_factory=threading.Lock)
     closed: bool = False
     interrupted: bool = False
@@ -80,6 +83,34 @@ def _interrupt_due(live: _Live) -> bool:
     return not live.tools or waited > INTERRUPT_GRACE
 
 
+def _children(pid: int) -> list[int]:
+    found = []
+    for stat in Path("/proc").glob("[0-9]*/stat"):
+        try:
+            fields = stat.read_text().rsplit(")", 1)[1].split()
+        except (OSError, IndexError):
+            continue
+        if int(fields[1]) == pid:
+            found.append(int(stat.parent.name))
+    return found
+
+
+def _cut_stuck_tool(live: _Live) -> None:
+    """End a shell command that ran past TOOL_LIMIT; the session itself goes on."""
+    started = min(live.tools.values(), default=time.time())
+    if time.time() - started < TOOL_LIMIT:
+        return
+    for child in _children(live.proc.pid):
+        try:
+            cmdline = Path(f"/proc/{child}/cmdline").read_bytes()
+        except OSError:
+            continue
+        if TOOL_SHELL.encode() in cmdline:
+            with contextlib.suppress(ProcessLookupError):
+                os.kill(child, signal.SIGTERM)
+    live.tools.clear()
+
+
 def _feed(live: _Live) -> None:
     """Feed inbox messages and honour interrupts, at tool boundaries only."""
     while live.proc.poll() is None:
@@ -88,6 +119,7 @@ def _feed(live: _Live) -> None:
             live.paths.interrupt_flag.unlink(missing_ok=True)
             os.kill(live.proc.pid, signal.SIGTERM)
             return
+        _cut_stuck_tool(live)
         if live.live and not live.closed:
             for entry in inbox.take(live.paths):
                 live.send(entry["text"])
@@ -102,9 +134,9 @@ def _track_tools(live: _Live, event: dict) -> None:
         if not isinstance(block, dict):
             continue
         if block.get("type") == "tool_use":
-            live.tools.add(block.get("id"))
+            live.tools[block.get("id")] = time.time()
         elif block.get("type") == "tool_result":
-            live.tools.discard(block.get("tool_use_id"))
+            live.tools.pop(block.get("tool_use_id"), None)
 
 
 def _on_result(live: _Live, event: dict, out: Outcome) -> None:

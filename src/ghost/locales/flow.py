@@ -12,6 +12,10 @@ TEXTS = {
     "send.after_step": "Runs as soon as the current command finishes.",
     "send.behind": "Runs right after the current task.",
     "send.started": "Started.",
+    "send.cut_in": (
+        "Your message is waiting for a long command. Stopping the task at the next "
+        "step (at most a minute), then your message runs."
+    ),
     "worker.stopped": "Stopped after the current command finished.",
     "compact.cold": (
         "The thread is already cold, so the next message starts fresh from a short "

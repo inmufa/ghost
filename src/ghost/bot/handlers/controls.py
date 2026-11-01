@@ -41,6 +41,8 @@ async def stop(message: Message, paths: StatePaths) -> None:
 async def send_now(bot: Bot, paths: StatePaths) -> str:
     """Run the stack: now if idle, else right after the current command ends."""
     if not control.stacked(paths):
+        if inbox.waiting(paths) and control.interrupt_active(paths):
+            return t("send.cut_in")
         return t("send.empty")
     if not busy(paths):
         await flush(bot, paths)

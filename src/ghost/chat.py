@@ -15,6 +15,7 @@ MAX_RESUME_TOKENS = 90_000
 KEEP_EXCHANGES = 6
 ASK_CHARS = 700
 ANSWER_CHARS = 1500
+RECENT = "_recent"
 
 
 def _load(paths: StatePaths) -> dict:
@@ -60,6 +61,8 @@ def remember(  # noqa: PLR0913
     history = [*entry.get("history", []), {"ask": ask[:ASK_CHARS], "answer": answer}]
     for item in history:
         item["answer"] = item["answer"][:ANSWER_CHARS]
+    recent = data.get(RECENT) if isinstance(data.get(RECENT), list) else []
+    data[RECENT] = [*recent, {"project": project, **history[-1]}][-KEEP_EXCHANGES:]
     data[project] = {
         **entry,
         "session": session_id,
@@ -73,11 +76,19 @@ def remember(  # noqa: PLR0913
 
 def seed(paths: StatePaths, project: str) -> str:
     """Summary plus the last exchanges, for a fresh session that continues the thread."""
+    data = _load(paths)
     entry = _entry(paths, project)
+    own = entry.get("history", [])
+    others = [
+        item
+        for item in data.get(RECENT, [])
+        if isinstance(item, dict) and item.get("project") != project
+    ]
     parts = [str(entry.get("summary") or "")]
     parts.extend(
-        f"Owner: {item.get('ask', '')}\nGhost: {item.get('answer', '')}"
-        for item in entry.get("history", [])
+        f"[{item.get('project', project)}] Owner: {item.get('ask', '')}\n"
+        f"Ghost: {item.get('answer', '')}"
+        for item in [*others, *own]
     )
     return "\n\n".join(part for part in parts if part)
 
@@ -93,6 +104,7 @@ def drop(paths: StatePaths, project: str) -> int:
 def drop_all(paths: StatePaths) -> int:
     data = _load(paths)
     _save(paths, {})
+    data.pop(RECENT, None)
     return sum(len(e.get("history", [])) for e in data.values() if isinstance(e, dict))
 
 

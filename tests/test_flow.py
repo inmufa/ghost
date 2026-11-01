@@ -4,7 +4,17 @@ import textwrap
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
-from ghost import accounts, control, followups, inbox, session, waitctl, waits, worker
+from ghost import (
+    accounts,
+    chat,
+    control,
+    followups,
+    inbox,
+    session,
+    waitctl,
+    waits,
+    worker,
+)
 from ghost.bot import waitloop
 from ghost.bot.handlers.controls import show_queue
 
@@ -195,3 +205,20 @@ def test_team_runs_cannot_register_waits(paths, monkeypatch, settings_for):
     monkeypatch.setattr(waitctl, "Settings", lambda: settings_for(paths))
     assert waitctl.main(["add", "--project", "k", "--check", "true", "--say", "x"]) == 1
     assert waits.active(paths) == []
+
+
+def test_seed_carries_other_projects_recent_work(paths):
+    chat.remember(
+        paths,
+        "general",
+        session_id="g",
+        account="main",
+        tokens=1,
+        ask="fix MR !87",
+        answer="opened !91",
+    )
+    seed = chat.seed(paths, "kigo")
+    assert "[general]" in seed
+    assert "opened !91" in seed
+    assert "general" in chat.threads(paths)
+    assert "_recent" not in chat.threads(paths)

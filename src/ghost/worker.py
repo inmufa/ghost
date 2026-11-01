@@ -96,6 +96,7 @@ def execute(  # noqa: PLR0913
     env = {
         **tokens.worker_env(settings.TOKENS_DIR, project),
         **accounts.env(settings.ACCOUNTS[account]),
+        "CLAUDE_CODE_DISABLE_BACKGROUND_TASKS": "1",
     }
     out = session.run(
         command,
