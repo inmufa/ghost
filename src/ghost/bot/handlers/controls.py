@@ -2,9 +2,9 @@ from aiogram import Bot, F, Router
 from aiogram.filters import Command
 from aiogram.types import CallbackQuery, Message
 
-from ghost import chat, control
-from ghost.bot.callbacks import ControlCb
-from ghost.bot.keyboards import control_keyboard
+from ghost import chat, control, models
+from ghost.bot.callbacks import ControlCb, ModelCb
+from ghost.bot.keyboards import control_keyboard, model_keyboard
 from ghost.bot.stack import flush
 from ghost.locales import t
 from ghost.paths import StatePaths
@@ -84,3 +84,18 @@ async def clear_chat(message: Message, paths: StatePaths) -> None:
     chat.drop_all(paths)
     outcome = t("stop.killed" if result.killed else "stop.idle")
     await message.answer(t("chat.cleared", outcome=outcome, cancelled=result.cancelled))
+
+
+@router.message(Command("model"))
+async def pick_model(message: Message) -> None:
+    await message.answer(t("model.pick"), reply_markup=model_keyboard())
+
+
+@router.callback_query(ModelCb.filter(F.name.in_(models.CHOICES)))
+async def chose_model(
+    query: CallbackQuery, callback_data: ModelCb, paths: StatePaths
+) -> None:
+    models.choose(paths, callback_data.name)
+    await query.answer()
+    if isinstance(query.message, Message):
+        await query.message.edit_text(t("model.chosen", name=callback_data.name))

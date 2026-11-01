@@ -14,6 +14,7 @@ from ghost import (
     chat,
     control,
     ledger,
+    models,
     notes,
     outbox,
     plans,
@@ -107,6 +108,10 @@ def build_prompt(  # noqa: PLR0913
     )
 
 
+def worker_model(settings: Settings) -> str:
+    return models.active(StatePaths(settings.STATE_DIR), settings.WORKER_MODEL)
+
+
 def execute(  # noqa: PLR0913
     settings: Settings,
     prompt: str,
@@ -120,7 +125,7 @@ def execute(  # noqa: PLR0913
     resume: str = "",
 ) -> tuple[str, str]:
     read_only = kind in PLAN_KINDS | QUESTION_KINDS
-    model = QUESTION_MODEL if kind in QUESTION_KINDS else settings.WORKER_MODEL
+    model = QUESTION_MODEL if kind in QUESTION_KINDS else worker_model(settings)
     command = [
         settings.CLAUDE_BIN,
         "-p",

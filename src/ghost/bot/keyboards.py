@@ -1,7 +1,8 @@
 from aiogram.types import InlineKeyboardMarkup
 from aiogram.utils.keyboard import InlineKeyboardBuilder
 
-from ghost.bot.callbacks import ApprovalCb, AskCb, ControlCb, PlanCb
+from ghost import models
+from ghost.bot.callbacks import ApprovalCb, AskCb, ControlCb, ModelCb, PlanCb
 from ghost.locales import t
 
 
@@ -39,4 +40,12 @@ def question_keyboard(key: str, options: list[str]) -> InlineKeyboardMarkup:
     for index, option in enumerate(options):
         builder.button(text=option[:40], callback_data=AskCb(key=key, index=index))
     builder.adjust(2)
+    return builder.as_markup()
+
+
+def model_keyboard() -> InlineKeyboardMarkup:
+    builder = InlineKeyboardBuilder()
+    for name in models.CHOICES:
+        builder.button(text=name, callback_data=ModelCb(name=name))
+    builder.adjust(len(models.CHOICES))
     return builder.as_markup()

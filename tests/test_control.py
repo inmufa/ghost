@@ -3,7 +3,7 @@ import subprocess
 import sys
 import time
 
-from ghost import control, outbox, runner
+from ghost import control, models, outbox, runner
 from ghost.bot.formatting import to_html
 
 
@@ -94,3 +94,9 @@ def test_outbox_reply_sidecar(paths):
 def test_owner_busy_ignores_active_run_without_live_worker(paths):
     (paths.runs_active / "1.json").write_text(json.dumps({"kind": "owner"}))
     assert control.owner_busy(paths) is False
+
+
+def test_model_choice_is_stored(paths):
+    assert models.active(paths, "x") == "x"
+    models.choose(paths, "opus")
+    assert models.active(paths, "x") == "opus"

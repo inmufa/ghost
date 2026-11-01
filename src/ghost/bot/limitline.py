@@ -1,7 +1,9 @@
 from datetime import UTC, datetime
 
-from ghost import limits
+from ghost import limits, models
 from ghost.locales import t
+from ghost.paths import StatePaths
+from ghost.settings import get_settings
 
 FIVE_RESET_AT = 70
 WEEK_RESET_AT = 95
@@ -28,4 +30,7 @@ def footer() -> str:
     parts = [_label("limits.five", five, FIVE_RESET_AT)]
     if week := found.get("seven_day"):
         parts.append(_label("limits.week", week, WEEK_RESET_AT))
-    return "\n<b>" + " · ".join(parts) + "</b>"
+    settings = get_settings()
+    model = models.active(StatePaths(settings.STATE_DIR), settings.WORKER_MODEL)
+    parts.insert(0, model or models.DEFAULT_LABEL)
+    return "\n\n<b>" + " · ".join(parts) + "</b>"

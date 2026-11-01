@@ -31,6 +31,7 @@ COMMAND_NAMES = (
     "clear",
     "stop",
     "send",
+    "model",
     "pause",
     "resume",
     "help",

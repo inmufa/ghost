@@ -18,3 +18,7 @@ class ControlCb(CallbackData, prefix="ctl"):
 class AskCb(CallbackData, prefix="ask"):
     key: str
     index: int
+
+
+class ModelCb(CallbackData, prefix="mdl"):
+    name: str

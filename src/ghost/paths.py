@@ -55,6 +55,10 @@ class StatePaths:
         return self.plans / "used"
 
     @property
+    def model_file(self) -> Path:
+        return self.root / "model"
+
+    @property
     def heartbeat(self) -> Path:
         return self.root / "watcher.heartbeat"
 
