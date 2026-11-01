@@ -89,7 +89,6 @@ TEXTS = {
     ),
     "stack.queued": "Queued behind the running task ({count} waiting). /send runs them now.",
     "send.empty": "Nothing is stacked.",
-    "send.done": "Sent {count} stacked message(s) as one task.",
     "command.send": "Run the stacked messages now, stopping the current task",
     "voice.caution": (
         "[voice command, machine transcript in English, may contain errors; "

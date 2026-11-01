@@ -41,8 +41,7 @@ async def send_stacked(message: Message, bot: Bot, paths: StatePaths) -> None:
         await message.answer(t("send.empty"))
         return
     control.interrupt_active(paths)
-    count = await flush(bot, paths)
-    await message.answer(t("send.done", count=count))
+    await flush(bot, paths)
 
 
 @router.message(Command("pause"))

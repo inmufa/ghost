@@ -5,6 +5,7 @@ from ghost import limits
 from ghost.locales import t
 
 DAY = 86400
+WEEK_SHOWN_AT = 95
 
 
 def _span(seconds: int) -> str:
@@ -24,23 +25,15 @@ def _when(window: dict) -> dict:
 
 
 def footer() -> str:
-    """Bold one-line limit status, preceded by an empty line.
+    """Bold one-line limit status on its own line.
 
-    Shows the 5h window and the weekly one; a missing 5h window reads as idle.
+    Shows the 5h window; the weekly one joins it once it reaches WEEK_SHOWN_AT.
     """
     found = limits.read()
     five, week = found.get("five_hour"), found.get("seven_day")
-    if five and week:
-        line = (
-            t("limits.footer", **_when(five))
-            + " · "
-            + t("limits.footer_week", **_when(week))
+    line = t("limits.footer", **_when(five)) if five else t("limits.footer_idle")
+    if week and week["pct"] >= WEEK_SHOWN_AT:
+        line = (line + " · " + t("limits.footer_week", **_when(week))).replace(
+            "</b> · <b>", " · "
         )
-        line = line.replace("</b> · <b>", " · ")
-    elif five:
-        line = t("limits.footer", **_when(five))
-    elif week:
-        line = t("limits.footer_idle", **_when(week))
-    else:
-        line = t("limits.footer_none")
-    return "\n\n" + line
+    return "\n" + line
