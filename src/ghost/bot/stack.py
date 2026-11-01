@@ -9,7 +9,7 @@ from ghost.bot.progress import tag, track
 from ghost.locales import t
 from ghost.paths import StatePaths
 
-QUOTE_LIMIT = 600
+QUOTE_LIMIT = 4000
 
 
 def with_quote(message: Message, text: str) -> str:
