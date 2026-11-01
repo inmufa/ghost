@@ -12,6 +12,7 @@ from ghost.watcher.credentials import read_credentials
 from ghost.watcher.issues import WatchConfig
 from ghost.watcher.lookup import lookup_loop
 from ghost.watcher.poll import poll_loop
+from ghost.watcher.tgserve import serve_loop
 
 
 async def run() -> None:
@@ -31,5 +32,6 @@ async def run() -> None:
         poll_loop(client, settings, paths, registry, watch),
         approval_loop(client, paths, registry),
         lookup_loop(client, paths),
+        serve_loop(client, paths),
         client.run_until_disconnected(),
     )
