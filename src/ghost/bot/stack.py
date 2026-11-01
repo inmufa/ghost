@@ -1,4 +1,7 @@
+import contextlib
+
 from aiogram import Bot
+from aiogram.exceptions import TelegramAPIError
 from aiogram.types import Message, ReplyParameters
 
 from ghost import control, runner
@@ -27,6 +30,13 @@ def reply_to(message_id: int | None) -> ReplyParameters | None:
     return ReplyParameters(message_id=message_id, allow_sending_without_reply=True)
 
 
+async def _delete_notices(bot: Bot, notices: list[tuple[int, int]]) -> None:
+    """Remove the 'Queued' notices as soon as their messages start running."""
+    for chat_id, message_id in notices:
+        with contextlib.suppress(TelegramAPIError):
+            await bot.delete_message(chat_id, message_id)
+
+
 async def flush(bot: Bot, paths: StatePaths) -> int:
     """Run every stacked owner message as one combined command."""
     entries = control.take_stack(paths)
@@ -49,7 +59,8 @@ async def flush(bot: Bot, paths: StatePaths) -> int:
         reply_parameters=reply_to(last.get("reply_to")),
     )
     cleanup = [(e["chat_id"], mid) for e in entries for mid in e.get("cleanup", [])]
-    track(bot, sent, paths, run_file.stem, cleanup)
+    await _delete_notices(bot, cleanup)
+    track(bot, sent, paths, run_file.stem)
     return len(entries)
 
 
