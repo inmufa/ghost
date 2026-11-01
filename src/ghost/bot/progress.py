@@ -66,9 +66,7 @@ def render(entry: dict) -> str:
         return to_html(text[:MESSAGE_LIMIT])
     if entry.get("kind") != "tool":
         return ""
-    detail = str(entry.get("detail", ""))
-    tail = f"\n<code>{esc(detail)}</code>" if detail else ""
-    return f"▸ {esc(text)}{tail}"
+    return f"▸ {esc(text)}"
 
 
 def split_messages(entries: list[dict], *, closing: bool) -> tuple[list[str], str]:
