@@ -11,6 +11,7 @@ from ghost import (
     chat,
     claude_cmd,
     control,
+    followups,
     inbox,
     ledger,
     models,
@@ -45,6 +46,7 @@ __all__ = [
 ]
 
 QUESTION_MODEL = "haiku"
+TRACKED_KINDS = frozenset({"owner", "approved_plan"})
 SEED_HEAD = "Earlier in this conversation (digest):"
 CONTINUE_NOTE = (
     "The previous Claude account hit its usage limit during this task. Check what "
@@ -229,6 +231,9 @@ def finish(  # noqa: PLR0913
     else:
         line = t("report.line", name=name, report=report)
         outbox.put(paths, line, reply_to=payload.get("reply_to"))
+    if outcome == "ok" and payload.get("kind", "owner") in TRACKED_KINDS:
+        ask = str(payload.get("text") or payload.get("plan") or "")
+        followups.track(paths, claimed.stem, name, ask, report)
 
 
 def hand_back(paths: StatePaths) -> None:

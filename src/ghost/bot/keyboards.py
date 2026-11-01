@@ -8,6 +8,7 @@ from ghost.bot.callbacks import (
     AskCb,
     ControlCb,
     EffortCb,
+    FollowCb,
     ModelCb,
     PlanCb,
     QueueCb,
@@ -79,5 +80,16 @@ def queue_keyboard() -> InlineKeyboardMarkup:
     builder = InlineKeyboardBuilder()
     builder.button(text=t("button.queue_send"), callback_data=QueueCb(action="send"))
     builder.button(text=t("button.queue_drop"), callback_data=QueueCb(action="drop"))
+    builder.adjust(2)
+    return builder.as_markup()
+
+
+def followup_keyboard(name: str) -> InlineKeyboardMarkup:
+    builder = InlineKeyboardBuilder()
+    for action in ("continue", "ignore"):
+        builder.button(
+            text=t(f"followup.{action}"),
+            callback_data=FollowCb(action=action, name=name),
+        )
     builder.adjust(2)
     return builder.as_markup()

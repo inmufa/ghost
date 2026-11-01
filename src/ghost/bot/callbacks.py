@@ -35,3 +35,8 @@ class AccountCb(CallbackData, prefix="acct"):
 
 class QueueCb(CallbackData, prefix="que"):
     action: str
+
+
+class FollowCb(CallbackData, prefix="fup"):
+    action: str
+    name: str

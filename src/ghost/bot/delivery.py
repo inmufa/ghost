@@ -6,11 +6,21 @@ from aiogram import Bot
 from aiogram.exceptions import TelegramAPIError, TelegramBadRequest
 from aiogram.types import ReplyParameters
 
-from ghost import accounts, digest, outbox, pending, plans, questions, reminders
+from ghost import (
+    accounts,
+    digest,
+    followups,
+    outbox,
+    pending,
+    plans,
+    questions,
+    reminders,
+)
 from ghost.bot.formatting import esc, to_html
 from ghost.bot.keyboards import (
     account_keyboard,
     approval_keyboard,
+    followup_keyboard,
     plan_keyboard,
     question_keyboard,
 )
@@ -106,6 +116,20 @@ async def announce_limits(bot: Bot, settings: Settings, paths: StatePaths) -> No
         file.write_text(json.dumps({**hit, "announced": True}))
 
 
+async def announce_followups(bot: Bot, settings: Settings, paths: StatePaths) -> None:
+    for name, data in followups.unannounced(paths):
+        lines = "\n".join(
+            t("followup.line", sender=esc(i.get("from", "")), text=esc(i["text"][:300]))
+            for i in data["items"]
+        )
+        await bot.send_message(
+            settings.REPORT_CHAT_ID,
+            t("followup.head", ask=esc(data["ask"][:120]), lines=lines),
+            reply_markup=followup_keyboard(name),
+        )
+        followups.mark_announced(paths, name)
+
+
 def fire_timers(paths: StatePaths) -> None:
     for row in reminders.pop_due(paths):
         outbox.put(paths, t("reminder.fire", text=row["text"]))
@@ -123,6 +147,7 @@ async def delivery_loop(bot: Bot, settings: Settings, paths: StatePaths) -> None
             await announce_plans(bot, settings, paths)
             await announce_questions(bot, settings, paths)
             await announce_limits(bot, settings, paths)
+            await announce_followups(bot, settings, paths)
         except (TelegramAPIError, OSError) as error:
             log.warning("delivery failed, retrying: %s", error)
             delay = RETRY_SECONDS

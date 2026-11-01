@@ -5,7 +5,7 @@ from telethon import TelegramClient
 from telethon.errors import RPCError
 from telethon.tl.custom import Message
 
-from ghost import intents, ledger, outbox, runlog, runner
+from ghost import followups, intents, ledger, outbox, runlog, runner
 from ghost.locales import t
 from ghost.paths import StatePaths
 from ghost.projects import Project, ProjectRegistry, chat_projects
@@ -51,6 +51,7 @@ async def _item(
     message: Message,
     is_dm: bool,
     watch: WatchConfig,
+    refs: set[str],
 ) -> dict | None:
     if message.out:
         return None
@@ -61,7 +62,10 @@ async def _item(
     if not text or getattr(sender, "bot", False):
         return None
     mentioned = bool(message.mentioned)
-    if not is_relevant(text, mentioned=mentioned, is_dm=is_dm, triggers=watch.triggers):
+    relevant = is_relevant(
+        text, mentioned=mentioned, is_dm=is_dm, triggers=watch.triggers
+    )
+    if not relevant and not followups.refs_of(text) & refs:
         return None
     item = {
         "src": "dm" if is_dm else "group",
@@ -84,9 +88,10 @@ async def collect(
 ) -> dict[str, list[dict]]:
     batches: dict[str, list[dict]] = {}
     dm_chats = {chat for project in projects.values() for chat in project.dms}
+    refs = followups.watched_refs(StatePaths(settings.STATE_DIR))
     for chat, project in chat_projects(projects).items():
         for message in await _fresh(client, chat, state):
-            item = await _item(client, settings, message, chat in dm_chats, watch)
+            item = await _item(client, settings, message, chat in dm_chats, watch, refs)
             if item:
                 batches.setdefault(project, []).append(item)
     return batches
@@ -141,7 +146,10 @@ async def poll_loop(
             paths.heartbeat.touch()
             for items in batches.values():
                 fire_intents(paths, items)
-            for project, items in batches.items():
+            for project, found in batches.items():
+                items = followups.split(paths, found)
+                if not items:
+                    continue
                 spotted(paths, project, items)
                 launch_batch(paths, watch, project, items)
         except (RPCError, OSError) as error:

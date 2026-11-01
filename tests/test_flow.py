@@ -1,8 +1,11 @@
 import json
 import sys
 import textwrap
+from types import SimpleNamespace
+from unittest.mock import AsyncMock
 
-from ghost import accounts, control, inbox, session, worker
+from ghost import accounts, control, followups, inbox, session, worker
+from ghost.bot.handlers.controls import show_queue
 
 FAKE_CLAUDE = textwrap.dedent(
     """
@@ -124,3 +127,32 @@ def test_plain_owner_input_is_inlined_as_text(paths):
     assert worker._input_of(run_file) == "hi {x}"
     run_file.write_text(json.dumps({"kind": "team_batch", "items": [{"text": "a"}]}))
     assert '"items"' in worker._input_of(run_file)
+
+
+def test_refs_cover_mrs_issues_tickets_and_links():
+    text = "see !90 and #3, EXPERT-240, https://gitlab.com/x/-/merge_requests/91"
+    assert followups.refs_of(text) == {"!90", "#3", "EXPERT-240", "!91", "#91"}
+    assert followups.refs_of("price is 100# not a ref") == set()
+
+
+def test_follow_ups_go_to_the_task_not_to_a_plan(paths):
+    claimed = paths.runs_active / "8.json"
+    claimed.write_text(json.dumps({"kind": "owner", "text": "finish #3"}))
+    worker.finish(paths, claimed, "kigo", "Merged !90.", outcome="ok", as_plan=False)
+    assert followups.watched_refs(paths) == {"#3", "!90"}
+    items = [
+        {"from": "Umar", "text": "!90 breaks login"},
+        {"from": "Ali", "text": "hi"},
+    ]
+    assert followups.split(paths, items) == [items[1]]
+    [(name, data)] = followups.unannounced(paths)
+    assert data["key"] == "8"
+    assert data["items"] == [items[0]]
+    assert "!90 breaks login" in followups.continue_text(followups.take(paths, name))
+
+
+async def test_queue_lists_stacked_messages(paths):
+    control.stack(paths, {"text": "so you finished all the tasks?"})
+    message = SimpleNamespace(answer=AsyncMock())
+    await show_queue(message, paths)
+    assert "finished all the tasks" in message.answer.call_args.args[0]

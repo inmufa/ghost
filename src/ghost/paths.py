@@ -178,9 +178,18 @@ class StatePaths:
     def stack_notice(self) -> Path:
         return self.root / "stack_notice.json"
 
+    @property
+    def watches(self) -> Path:
+        return self.root / "watches.json"
+
+    @property
+    def followups(self) -> Path:
+        return self.root / "followups"
+
     def ensure(self) -> None:
         for folder in (
             self.inbox,
+            self.followups,
             self.limited,
             self.outbox,
             self.pending,
