@@ -5,6 +5,7 @@ from urllib.parse import urlparse
 
 THINKING = "thinking"
 SHORT = 40
+DETAIL = 200
 
 _BASH_RULES = (
     (r"git (pull|fetch|clone)", "pulling the repo"),
@@ -82,6 +83,29 @@ def of_event(event: dict) -> str | None:
         elif block.get("type") in {"thinking", "text"} and label is None:
             label = THINKING
     return label
+
+
+def entries_of(event: dict) -> list[dict]:
+    """Ordered chat entries of an assistant event: its text and its tool calls."""
+    if event.get("type") != "assistant":
+        return []
+    found = []
+    for block in event.get("message", {}).get("content", []):
+        kind = block.get("type")
+        if kind == "text" and str(block.get("text", "")).strip():
+            found.append({"kind": "text", "text": str(block["text"]).strip()})
+        elif kind == "tool_use":
+            args = block.get("input") or {}
+            name = block.get("name", "")
+            detail = str(args.get("command", "")) if name == "Bash" else ""
+            found.append(
+                {
+                    "kind": "tool",
+                    "text": label_for(name, args),
+                    "detail": detail.strip()[:DETAIL],
+                }
+            )
+    return found
 
 
 def result_of(line: str) -> str | None:

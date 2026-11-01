@@ -178,7 +178,10 @@ def stream(  # noqa: PLR0913, PLR0917
                 if session_file:
                     session_file.write_text(activity.session_of(line))
                 continue
-            label = activity.of_event(_event(line))
+            event = _event(line)
+            if activity_file:
+                _log_entries(activity_file, activity.entries_of(event))
+            label = activity.of_event(event)
             if label and activity_file:
                 activity_file.write_text(label)
         proc.wait()
@@ -192,6 +195,14 @@ def stream(  # noqa: PLR0913, PLR0917
     if fired and result is None:
         raise subprocess.TimeoutExpired(command, TIMEOUT_SECONDS)
     return result if result is not None else failure
+
+
+def _log_entries(activity_file: Path, entries: list[dict]) -> None:
+    """Append chat entries to the run's stream log, one JSON object per line."""
+    if not entries:
+        return
+    with activity_file.with_name(activity_file.name + ".log").open("a") as log:
+        log.writelines(json.dumps(entry) + "\n" for entry in entries)
 
 
 def _event(line: str) -> dict:

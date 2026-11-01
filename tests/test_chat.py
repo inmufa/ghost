@@ -36,3 +36,49 @@ def test_run_file_is_shown_as_the_task():
     other = {"name": "Read", "input": {"file_path": "/x/app.py"}}
     assert activity.label_for(event["name"], event["input"]) == "reading task"
     assert activity.label_for(other["name"], other["input"]) == "reading app.py"
+
+
+def test_entries_keep_text_and_commands_in_order():
+    event = {
+        "type": "assistant",
+        "message": {
+            "content": [
+                {"type": "text", "text": " Checking git. "},
+                {
+                    "type": "tool_use",
+                    "name": "Bash",
+                    "input": {"command": "git status"},
+                },
+                {
+                    "type": "tool_use",
+                    "name": "Read",
+                    "input": {"file_path": "/x/app.py"},
+                },
+            ]
+        },
+    }
+    got = activity.entries_of(event)
+    assert [e["kind"] for e in got] == ["text", "tool", "tool"]
+    assert got[0]["text"] == "Checking git."
+    assert got[1] == {
+        "kind": "tool",
+        "text": "checking git history",
+        "detail": "git status",
+    }
+    assert got[2]["text"] == "reading app.py"
+    assert activity.entries_of({"type": "user"}) == []
+
+
+def test_stream_log_roundtrip_and_render(paths):
+    from ghost.bot import progress  # noqa: PLC0415
+
+    file = paths.activity / "k"
+    worker._log_entries(file, [{"kind": "text", "text": "a <b>"}])
+    worker._log_entries(
+        file, [{"kind": "tool", "text": "running a command", "detail": "ls"}]
+    )
+    got = progress.read_log(paths, "k", 0)
+    assert len(got) == 2
+    assert progress.read_log(paths, "k", 2) == []
+    assert progress.render(got[0]) == "a &lt;b&gt;"
+    assert progress.render(got[1]) == "▸ running a command\n<code>ls</code>"

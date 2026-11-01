@@ -4,10 +4,11 @@ import json
 from collections.abc import Sequence
 
 from aiogram import Bot
-from aiogram.exceptions import TelegramAPIError
+from aiogram.exceptions import TelegramAPIError, TelegramBadRequest
 from aiogram.types import Message
 
 from ghost import ledger
+from ghost.bot.formatting import esc, to_html
 from ghost.bot.limitline import footer
 from ghost.locales import t
 from ghost.paths import StatePaths
@@ -15,6 +16,7 @@ from ghost.paths import StatePaths
 TICK_SECONDS = 1
 DOT_CYCLE = 4
 MAX_TICKS = 3600
+MESSAGE_LIMIT = 3500
 THINKING = "thinking"
 FINAL = {"ok", "plan", "timeout", "empty", "crashed", "cancelled"}
 _running: set[asyncio.Task] = set()
@@ -41,6 +43,54 @@ def activity_of(paths: StatePaths, key: str) -> str:
     return text or THINKING
 
 
+def read_log(paths: StatePaths, key: str, seen: int) -> list[dict]:
+    """Stream-log entries of a run past the first `seen`."""
+    file = paths.activity / f"{key}.log"
+    try:
+        lines = file.read_text().splitlines()
+    except OSError:
+        return []
+    entries = []
+    for line in lines[seen:]:
+        try:
+            entries.append(json.loads(line))
+        except ValueError:
+            entries.append({})
+    return entries
+
+
+def render(entry: dict) -> str:
+    """Telegram HTML for a stream entry; empty when there is nothing to show."""
+    text = str(entry.get("text", ""))
+    if entry.get("kind") == "text":
+        return to_html(text[:MESSAGE_LIMIT])
+    if entry.get("kind") != "tool":
+        return ""
+    detail = str(entry.get("detail", ""))
+    tail = f"\n<code>{esc(detail)}</code>" if detail else ""
+    return f"▸ {esc(text)}{tail}"
+
+
+async def relay(
+    bot: Bot, sent: Message, entries: list[dict], *, closing: bool = False
+) -> None:
+    """Send stream entries as their own messages; the closing text is the report."""
+    if closing and entries and entries[-1].get("kind") == "text":
+        entries = entries[:-1]
+    for entry in entries:
+        body = render(entry)
+        if not body:
+            continue
+        try:
+            await bot.send_message(sent.chat.id, body)
+        except TelegramBadRequest:
+            await bot.send_message(
+                sent.chat.id, str(entry.get("text", "")), parse_mode=None
+            )
+        except TelegramAPIError:
+            continue
+
+
 def orphaned(paths: StatePaths, key: str) -> bool:
     file = paths.active_file
     active = json.loads(file.read_text()) if file.exists() else {}
@@ -55,10 +105,16 @@ async def animate(
     extra: Sequence[tuple[int, int]] = (),
 ) -> None:
     queued = t("progress.queued")
+    seen = 0
     for tick in range(MAX_TICKS):
         task = ledger.get(paths, key)
         status = task.status if task else "ok"
-        if status in FINAL or (status == "running" and orphaned(paths, key)):
+        fresh = read_log(paths, key, seen)
+        seen += len(fresh)
+        done = status in FINAL or (status == "running" and orphaned(paths, key))
+        await relay(bot, sent, fresh, closing=done)
+        if done:
+            (paths.activity / f"{key}.log").unlink(missing_ok=True)
             doomed = [(sent.chat.id, sent.message_id), *extra]
             for chat_id, message_id in doomed:
                 with contextlib.suppress(TelegramAPIError):
