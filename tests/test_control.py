@@ -100,3 +100,10 @@ def test_model_choice_is_stored(paths):
     assert models.active(paths, "x") == "x"
     models.choose(paths, "opus")
     assert models.active(paths, "x") == "opus"
+
+
+def test_claude_default_model_read_from_settings(tmp_path):
+    file = tmp_path / "settings.json"
+    file.write_text('{"model": "sonnet"}')
+    assert models.claude_default(file) == "sonnet"
+    assert models.claude_default(tmp_path / "none.json") == ""
