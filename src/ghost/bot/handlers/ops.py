@@ -1,8 +1,11 @@
+import time
+from datetime import UTC, datetime
+
 from aiogram import Router
 from aiogram.filters import Command
 from aiogram.types import Message
 
-from ghost import doctor, runlog
+from ghost import doctor, limits, runlog
 from ghost.bot.formatting import esc
 from ghost.locales import t
 from ghost.paths import StatePaths
@@ -65,7 +68,33 @@ async def show_usage(message: Message, paths: StatePaths) -> None:
                 cost=f"{total['cost']:.2f}",
             )
         )
-    await message.answer(t("usage.head", lines="\n".join(lines)))
+    text = t("usage.head", lines="\n".join(lines))
+    await message.answer(text + "\n\n" + _limits_text())
+
+
+def _limits_text() -> str:
+    found = limits.read()
+    rows = []
+    for name in limits.WINDOWS:
+        window = found.get(name)
+        if not window:
+            rows.append(t("limits.idle", label=t(f"limits.{name}")))
+            continue
+        left = int(window["resets_at"] - time.time())
+        rows.append(
+            t(
+                "limits.line",
+                label=t(f"limits.{name}"),
+                pct=f"{window['pct']:.0f}",
+                at=datetime.fromtimestamp(window["resets_at"], tz=UTC)
+                .astimezone()
+                .strftime("%a %H:%M"),
+                left=f"{left // 3600}h{left % 3600 // 60:02d}m",
+            )
+        )
+    if not rows:
+        return t("limits.none")
+    return t("limits.head", lines="\n".join(rows))
 
 
 def _k(count: int) -> str:

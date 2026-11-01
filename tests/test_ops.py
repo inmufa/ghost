@@ -1,6 +1,6 @@
 import json
 
-from ghost import activity, doctor, runlog, tokens
+from ghost import activity, doctor, limits, runlog, tokens
 from ghost.settings import Settings
 
 
@@ -55,3 +55,25 @@ def test_usage_of_reads_result_event():
     assert usage["input_tokens"] == 10
     assert usage["cost"] == 0.5
     assert activity.usage_of('{"type": "assistant"}') is None
+
+
+def test_limits_read_newest_live_window(tmp_path):
+    def snap(name, taken, five, week):
+        (tmp_path / name).write_text(
+            json.dumps(
+                {
+                    "_snapshot_at": taken,
+                    "rate_limits": {
+                        "five_hour": {"used_percentage": five[0], "resets_at": five[1]},
+                        "seven_day": {"used_percentage": week[0], "resets_at": week[1]},
+                    },
+                }
+            )
+        )
+
+    snap("old.json", 100, (10, 50), (40, 5000))
+    snap("new.json", 200, (30, 900), (43, 6000))
+    found = limits.read(tmp_path, now=300)
+    assert found["five_hour"] == {"pct": 30.0, "resets_at": 900}
+    assert found["seven_day"]["pct"] == 43.0
+    assert limits.read(tmp_path, now=10_000) == {}
