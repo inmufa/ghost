@@ -18,8 +18,13 @@ def _who(message) -> str:
     return " ".join(part for part in parts if part) or "?"
 
 
+def _buttons(message) -> list[list[str]]:
+    """Inline and reply-keyboard buttons as rows of labels."""
+    return [[button.text for button in row] for row in message.buttons or []]
+
+
 def _row(message) -> dict:
-    return {
+    row = {
         "id": message.id,
         "date": message.date.isoformat() if message.date else "",
         "from": _who(message),
@@ -27,6 +32,9 @@ def _row(message) -> dict:
         "text": (message.message or "")[:SNIPPET],
         "media": message.file.mime_type if message.file else "",
     }
+    if buttons := _buttons(message):
+        row["buttons"] = buttons
+    return row
 
 
 async def _chats(client: TelegramClient, query: str) -> dict:
