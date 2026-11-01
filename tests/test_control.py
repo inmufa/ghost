@@ -107,3 +107,9 @@ def test_claude_default_model_read_from_settings(tmp_path):
     file.write_text('{"model": "sonnet"}')
     assert models.claude_default(file) == "sonnet"
     assert models.claude_default(tmp_path / "none.json") == ""
+
+
+def test_model_display_name_is_title_case():
+    assert models.display("sonnet") == "Sonnet 5.5"
+    assert models.display("claude-opus-5-5") == "Opus 5.5"
+    assert models.display("default") == "default"

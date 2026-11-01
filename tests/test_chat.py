@@ -29,3 +29,10 @@ def test_session_id_is_read_from_result_event():
 def test_resume_uses_the_short_template():
     assert worker.template_for("owner", resume=True) == "resume.md"
     assert worker.template_for("owner") == "prompt.md"
+
+
+def test_run_file_is_shown_as_the_task():
+    event = {"name": "Read", "input": {"file_path": "/x/runs/1793524227016751942.json"}}
+    other = {"name": "Read", "input": {"file_path": "/x/app.py"}}
+    assert activity.label_for(event["name"], event["input"]) == "reading task"
+    assert activity.label_for(other["name"], other["input"]) == "reading app.py"

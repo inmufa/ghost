@@ -32,5 +32,7 @@ def footer() -> str:
         parts.append(_label("limits.week", week, WEEK_RESET_AT))
     settings = get_settings()
     model = models.active(StatePaths(settings.STATE_DIR), settings.WORKER_MODEL)
-    parts.insert(0, model or models.claude_default() or models.DEFAULT_LABEL)
+    parts.insert(
+        0, models.display(model or models.claude_default() or models.DEFAULT_LABEL)
+    )
     return "\n\n<b>" + " · ".join(parts) + "</b>"

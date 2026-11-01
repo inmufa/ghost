@@ -39,6 +39,12 @@ def _fetch(args: dict) -> str:
     return f"reading {host}" if host else "reading a web page"
 
 
+def _shown(args: dict) -> str:
+    """File name for the status line; run files are shown as the task."""
+    name = _name(args)
+    return "task" if Path(name).stem.isdigit() else name
+
+
 def _name(args: dict) -> str:
     return Path(str(args.get("file_path", "a file"))).name
 
@@ -47,7 +53,7 @@ _LABELS = {
     "WebSearch": _search,
     "WebFetch": _fetch,
     "Bash": lambda args: _bash(str(args.get("command", ""))),
-    "Read": lambda args: f"reading {_name(args)}",
+    "Read": lambda args: f"reading {_shown(args)}",
     "Edit": lambda args: f"editing {_name(args)}",
     "Write": lambda args: f"editing {_name(args)}",
     "Grep": lambda _: "searching the code",

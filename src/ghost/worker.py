@@ -232,7 +232,7 @@ def work(
     with worktree.checkout(
         base, paths.worktrees / claimed.stem, enabled=isolated
     ) as repo:
-        threaded = kind == "owner"
+        threaded = kind == "owner" or kind in QUESTION_KINDS
         sid = chat.session(paths, name) if threaded else ""
         session_file = paths.usage / f"{claimed.stem}.session"
         common = {

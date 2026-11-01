@@ -29,3 +29,18 @@ def claude_default(settings_file: Path = CLAUDE_SETTINGS) -> str:
         return str(json.loads(settings_file.read_text()).get("model") or "")
     except (OSError, ValueError, AttributeError):
         return ""
+
+
+DISPLAY = {"opus": "Opus 5.5", "sonnet": "Sonnet 5.5", "haiku": "Haiku 5.5"}
+_IDS = {
+    "claude-opus-5-5": "Opus 5.5",
+    "claude-sonnet-5-5": "Sonnet 5.5",
+    "claude-haiku-5-5": "Haiku 5.5",
+    "claude-fable-5-1": "Fable 5.1",
+}
+
+
+def display(name: str) -> str:
+    """Title-case name for a model alias or ID; unknown names pass through."""
+    key = name.removesuffix("[1m]")
+    return DISPLAY.get(key) or _IDS.get(key) or name

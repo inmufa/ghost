@@ -90,7 +90,7 @@ TEXTS = {
         "The owner sent several messages while earlier work was running. "
         "Handle them together, in order:\n{texts}"
     ),
-    "stack.queued": "Queued behind the running task ({count} waiting). /send runs them now.",
+    "stack.queued": "Queued ({count}) · /send to run now",
     "send.empty": "Nothing is stacked.",
     "command.send": "Run the stacked messages now, stopping the current task",
     "voice.caution": (
