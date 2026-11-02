@@ -62,7 +62,11 @@ COMPACT_PROMPT = (
 
 def repo_of(settings: Settings, name: str) -> str:
     project = load_projects(settings.projects_file).get(name)
-    return project.repo if project else str(Path.home())
+    if project:
+        return project.repo
+    home = settings.STATE_DIR / "general"
+    home.mkdir(parents=True, exist_ok=True)
+    return str(home)
 
 
 def model_for(settings: Settings, paths: StatePaths, kind: str) -> str:
@@ -149,7 +153,7 @@ def work(
     settings: Settings, paths: StatePaths, claimed: Path, name: str, *, kind: str
 ) -> tuple[str, str, dict]:
     project = load_projects(settings.projects_file).get(name)
-    base = project.repo if project else str(Path.home())
+    base = repo_of(settings, name)
     isolated = bool(project and project.worktree and kind not in QUESTION_KINDS)
     payload = json.loads(claimed.read_text())
     with worktree.checkout(

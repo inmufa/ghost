@@ -50,6 +50,11 @@ class _Live:
     lock: threading.Lock = field(default_factory=threading.Lock)
     closed: bool = False
     interrupted: bool = False
+    unacked: list = field(default_factory=list)
+
+    def feed(self, entry: dict) -> None:
+        self.unacked.append(entry)
+        self.send(entry["text"])
 
     def send(self, text: str) -> None:
         line = {"type": "user", "message": {"role": "user", "content": text}}
@@ -122,7 +127,7 @@ def _feed(live: _Live) -> None:
         _cut_stuck_tool(live)
         if live.live and not live.closed and not live.tools:
             for entry in inbox.take(live.paths):
-                live.send(entry["text"])
+                live.feed(entry)
         time.sleep(POLL_SECONDS)
 
 
@@ -139,8 +144,19 @@ def _track_tools(live: _Live, event: dict) -> None:
             live.tools.pop(block.get("tool_use_id"), None)
 
 
+def _ack(live: _Live, event: dict) -> None:
+    content = (event.get("message") or {}).get("content")
+    if isinstance(content, list):
+        content = "".join(b.get("text", "") for b in content if isinstance(b, dict))
+    for entry in live.unacked:
+        if entry["text"] == content:
+            live.unacked.remove(entry)
+            return
+
+
 def _on_result(live: _Live, event: dict, out: Outcome) -> None:
-    out.text = str(event.get("result") or "")
+    text = str(event.get("result") or "").strip()
+    out.text = "\n\n".join(part for part in (out.text, text) if part)
     out.error = bool(event.get("is_error"))
     out.session = str(event.get("session_id") or out.session)
     raw = event.get("usage") or {}
@@ -154,13 +170,15 @@ def _on_result(live: _Live, event: dict, out: Outcome) -> None:
     if not live.live:
         live.close()
         return
+    if live.unacked:
+        return
     late = inbox.close_live(live.paths)
     if not late:
         live.close()
         return
     inbox.open_live(live.paths, live.key, live.project)
     for entry in late:
-        live.send(entry["text"])
+        live.feed(entry)
 
 
 def _log(activity_file: Path | None, event: dict) -> None:
@@ -203,6 +221,7 @@ def run(  # noqa: PLR0913
             "--output-format",
             "stream-json",
             "--verbose",
+            "--replay-user-messages",
         ],
         cwd=cwd,
         stdin=subprocess.PIPE,
@@ -232,6 +251,7 @@ def run(  # noqa: PLR0913
         failure = errors.read()
         errors.close()
     out.interrupted = state.interrupted
+    inbox.put_back(paths, state.unacked)
     if not out.text and not out.session:
         out.text, out.error = failure, True
     return out
@@ -242,6 +262,9 @@ def _read(state: _Live, out: Outcome, activity_file: Path | None) -> None:
         event = _event(line)
         if event.get("type") == "result":
             _on_result(state, event, out)
+            continue
+        if event.get("isReplay"):
+            _ack(state, event)
             continue
         _track_tools(state, event)
         if tokens := activity.context_of(event):

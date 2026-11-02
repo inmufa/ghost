@@ -1,6 +1,8 @@
 import json
 import sys
 import textwrap
+import threading
+import time
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
@@ -23,6 +25,8 @@ FAKE_CLAUDE = textwrap.dedent(
     import json, sys, time
     for line in sys.stdin:
         text = json.loads(line)["message"]["content"]
+        replay = {"type": "user", "isReplay": True, "message": {"content": text}}
+        print(json.dumps(replay), flush=True)
         if text == "slow":
             tool = {"type": "tool_use", "id": "t1", "name": "Bash", "input": {"command": "sleep"}}
             print(json.dumps({"type": "assistant", "message": {"content": [tool]}}), flush=True)
@@ -68,6 +72,26 @@ def test_live_session_closes_and_hands_back_late_messages(paths, tmp_path):
     assert out.text == "echo hello"
     assert inbox.offer(paths, {"text": "late", "project": "kigo"}) == ""
     assert not paths.live_file.exists()
+
+
+def test_message_fed_at_the_end_of_a_turn_gets_its_own_answer(paths, tmp_path):
+    def offer_later():
+        time.sleep(2.5)
+        inbox.offer(paths, {"text": "more", "project": "kigo"})
+
+    threading.Thread(target=offer_later).start()
+    out = session.run(
+        _fake(tmp_path),
+        prompt="slow",
+        cwd=str(paths.root),
+        env={},
+        paths=paths,
+        key="k1",
+        project="kigo",
+        live=True,
+    )
+    assert out.text == "echo slow\n\necho more"
+    assert not inbox.waiting(paths)
 
 
 def test_offer_only_reaches_the_same_project(paths):

@@ -20,6 +20,9 @@ READ_ONLY_TOOLS = (
 )
 
 
+NO_HOOKS = json.dumps({"disableAllHooks": True})
+
+
 def lean_flags(state_dir: Path, source: Path = CLAUDE_JSON) -> list[str]:
     try:
         servers = json.loads(source.read_text()).get("mcpServers") or {}
@@ -36,6 +39,8 @@ def lean_flags(state_dir: Path, source: Path = CLAUDE_JSON) -> list[str]:
         "--disable-slash-commands",
         "--setting-sources",
         "project,local",
+        "--settings",
+        NO_HOOKS,
     ]
 
 

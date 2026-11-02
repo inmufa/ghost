@@ -53,6 +53,14 @@ def offer(paths: StatePaths, entry: dict) -> str:
         return key
 
 
+def put_back(paths: StatePaths, entries: list[dict]) -> None:
+    """Messages fed to a session that ended before reading them."""
+    with _locked(paths):
+        for entry in entries:
+            target = paths.inbox / f"{time.time_ns()}.json"
+            target.write_text(json.dumps(entry, ensure_ascii=False))
+
+
 def take(paths: StatePaths) -> list[dict]:
     with _locked(paths):
         return _drain(paths)
