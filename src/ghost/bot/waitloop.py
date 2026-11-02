@@ -5,7 +5,7 @@ import time
 
 from aiogram import Bot
 
-from ghost import control, inbox, outbox, tokens, waits
+from ghost import control, inbox, outbox, slots, tokens, waits
 from ghost.bot.supervise import alert
 from ghost.locales import t
 from ghost.paths import StatePaths
@@ -56,8 +56,9 @@ def settle(
             "reply_to": None,
             "cleanup": [],
         }
-        if not inbox.offer(paths, entry):
-            control.stack(paths, entry)
+        sp = slots.scoped(paths, slots.name_of(wait.project))
+        if not inbox.offer(sp, entry):
+            control.stack(sp, entry)
 
 
 async def tick(settings: Settings, paths: StatePaths) -> None:

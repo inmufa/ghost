@@ -7,7 +7,7 @@ from aiogram import Bot
 from aiogram.exceptions import TelegramAPIError
 from aiogram.types import Message
 
-from ghost import ledger
+from ghost import ledger, slots
 from ghost.bot.formatting import esc, to_html
 from ghost.bot.limitline import footer
 from ghost.locales import t
@@ -93,9 +93,7 @@ def split_messages(entries: list[dict], *, closing: bool) -> tuple[list[str], st
 
 
 def orphaned(paths: StatePaths, key: str) -> bool:
-    file = paths.active_file
-    active = json.loads(file.read_text()) if file.exists() else {}
-    return active.get("key") != key
+    return all(run.get("key") != key for run in slots.running(paths).values())
 
 
 async def animate(
@@ -129,10 +127,10 @@ async def animate(
                     await bot.delete_message(chat_id, message_id)
             return
         if shown and status == "running":
-            await _edit(bot, sent, shown + footer())
+            await _edit(bot, sent, shown + footer(paths.slot))
         else:
             word = activity_of(paths, key) if status == "running" else queued
-            await _edit(bot, sent, frame(word, tick) + footer())
+            await _edit(bot, sent, frame(word, tick) + footer(paths.slot))
         await asyncio.sleep(TICK_SECONDS)
 
 

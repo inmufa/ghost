@@ -6,6 +6,25 @@ TEXTS = {
         "<b>Queue</b>: {count} stacked, {live} waiting for the running task\n{lines}"
     ),
     "queue.line": "- {text}",
+    "queue.slot": "{slot}: {count} stacked, {live} waiting for its running task",
+    "queue.all": "<b>Queue</b>\n{lines}",
+    "session.line": "<b>{slot}</b>: {text}",
+    "command.sessions": "Sessions: see them all and switch",
+    "sessions.head": (
+        "<b>Sessions</b> run side by side; switching never stops one.\n"
+        "Plain messages go to the current session. Reply to any Ghost message to "
+        "continue its session, or start a message with a project name."
+    ),
+    "session.button": "{slot} · {state}{mark}",
+    "session.current": " · current",
+    "session.running": "running",
+    "session.queued": "queued",
+    "session.warm": "has a thread",
+    "session.idle": "idle",
+    "session.stop": "Stop",
+    "session.chosen": "Now talking to {slot}. Other sessions keep running.",
+    "session.stopping": "{slot} stops after its current command.",
+    "status.sessions": "<b>Running</b>: {running}",
     "queue.dropped": "Dropped {count} stacked message(s).",
     "button.queue_send": "Run now",
     "button.queue_drop": "Drop all",

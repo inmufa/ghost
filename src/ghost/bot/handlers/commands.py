@@ -2,7 +2,7 @@ from aiogram import Router
 from aiogram.filters import Command, CommandObject, CommandStart
 from aiogram.types import Message
 
-from ghost import chat_lookup, control, outbox, pending
+from ghost import chat_lookup, control, outbox, pending, slots
 from ghost.bot.formatting import esc
 from ghost.bot.keyboards import approval_keyboard, control_keyboard
 from ghost.locales import t
@@ -24,8 +24,8 @@ async def status(
     message: Message, paths: StatePaths, registry: ProjectRegistry
 ) -> None:
     paused = control.is_paused(paths)
-    active = control.active_project(paths)
-    worker = t("status.running", project=esc(active)) if active else t("status.idle")
+    running = ", ".join(sorted(slots.running(paths)))
+    worker = t("status.sessions", running=esc(running)) if running else t("status.idle")
     await message.answer(
         t(
             "status",

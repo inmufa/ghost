@@ -34,14 +34,14 @@ def _context(paths: StatePaths) -> str:
     )
 
 
-def footer() -> str:
+def footer(slot: str = "") -> str:
     """Bold one-line limit status on its own line.
 
     The weekly percentage is always shown and a missing 5h window counts as 0%.
     Each window adds its reset time once it reaches its *_RESET_AT percentage.
     """
     settings = get_settings()
-    paths = StatePaths(settings.STATE_DIR)
+    paths = StatePaths(settings.STATE_DIR).at(slot)
     found = accounts.active_usage(paths, settings.ACCOUNTS)
     five = found.get("five_hour") or IDLE_FIVE
     parts = [_label("limits.five", five, FIVE_RESET_AT)]
@@ -56,4 +56,6 @@ def footer() -> str:
     account = accounts.active(paths, settings.ACCOUNTS)
     if account != next(iter(settings.ACCOUNTS)):
         parts.insert(1, account)
+    if slot:
+        parts.insert(0, slot)
     return "\n\n<b>" + " · ".join(parts) + "</b>"

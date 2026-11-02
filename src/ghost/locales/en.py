@@ -7,8 +7,9 @@ TEXTS = {
         "While a task runs, new messages join it after the current command "
         "(marked with an eye); messages for another project queue up.\n\n"
         "/status - worker, drafts, pause\n"
-        "/queue - waiting messages, /send - run them now\n"
-        "/stop - stop after the current command, cancel the queue\n"
+        "/sessions - every project session; switch or stop one, the rest keep running\n"
+        "/queue - waiting messages, /send [project] - run them now\n"
+        "/stop [project] - stop one session (or all) after its current command\n"
         "/new [project] - fresh conversation, /compact - shrink it\n"
         "/model - model and effort, /account - switch Claude account\n"
         "/usage - limits, tokens and last runs\n"
@@ -22,7 +23,7 @@ TEXTS = {
     "ack": "Got it{tag}.",
     "project.tag": " (<b>{project}</b>)",
     "status": (
-        "<b>Worker</b>: {worker}\n"
+        "<b>Sessions</b>: {worker}\n"
         "<b>Paused</b>: {paused}\n"
         "<b>Queued tasks</b>: {queued}\n"
         "<b>Reports waiting</b>: {reports}\n"

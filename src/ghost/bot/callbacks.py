@@ -44,3 +44,8 @@ class FollowCb(CallbackData, prefix="fup"):
 
 class WaitCb(CallbackData, prefix="wait"):
     id: str
+
+
+class SessionCb(CallbackData, prefix="ses"):
+    action: str
+    slot: str

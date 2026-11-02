@@ -11,6 +11,7 @@ from ghost.bot.handlers import (
     plans,
     questions,
     schedule,
+    sessions,
     tasks,
     text,
     unknown,
@@ -24,6 +25,7 @@ def build_router() -> Router:
     root.include_routers(
         commands.router,
         controls.router,
+        sessions.router,
         accounts.router,
         ops.router,
         approvals.router,

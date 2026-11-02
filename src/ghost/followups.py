@@ -10,6 +10,7 @@ import re
 import time
 from pathlib import Path
 
+from ghost import filelock
 from ghost.paths import StatePaths
 
 WATCH_SECONDS = 72 * 3600
@@ -60,8 +61,9 @@ def track(paths: StatePaths, key: str, project: str, ask: str, report: str) -> N
         "refs": sorted(refs),
         "until": time.time() + WATCH_SECONDS,
     }
-    kept = [w for w in active(paths) if w["key"] != key]
-    paths.watches.write_text(json.dumps([*kept, watch][-KEEP_WATCHES:]))
+    with filelock.held(paths.watches):
+        kept = [w for w in active(paths) if w["key"] != key]
+        paths.watches.write_text(json.dumps([*kept, watch][-KEEP_WATCHES:]))
 
 
 def watched_refs(paths: StatePaths) -> set[str]:

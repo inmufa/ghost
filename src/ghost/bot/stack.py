@@ -6,7 +6,7 @@ from aiogram import Bot
 from aiogram.exceptions import TelegramAPIError
 from aiogram.types import Message, ReactionTypeEmoji, ReplyParameters
 
-from ghost import control, inbox, runner
+from ghost import control, inbox, runner, slots
 from ghost.bot.progress import tag, track
 from ghost.locales import t
 from ghost.paths import StatePaths
@@ -92,23 +92,35 @@ async def flush(bot: Bot, paths: StatePaths) -> int:
         t("ack", tag=tag(project or "")),
         reply_parameters=reply_to(last.get("reply_to")),
     )
+    slots.link(paths, sent.message_id, paths.slot)
     await _cleanup(bot, entries)
     track(bot, sent, paths, run_file.stem)
     return len(entries)
 
 
 def busy(paths: StatePaths) -> bool:
-    queued = any(paths.runs.glob("*.json"))
+    queued = bool(control.queued_runs(paths))
     return queued or control.owner_busy(paths) or runner.is_busy(paths)
 
 
 async def flush_if_idle(bot: Bot, paths: StatePaths) -> None:
-    if not control.stacked(paths):
-        if paths.stack_notice.exists():
-            await drop_notice(bot, paths)
-        return
-    if not busy(paths):
-        await flush(bot, paths)
+    for slot in slots.names(paths):
+        sp = paths.at(slot)
+        if not control.stacked(sp):
+            if sp.stack_notice.exists():
+                await drop_notice(bot, sp)
+            continue
+        if not busy(sp):
+            await flush(bot, sp)
+
+
+def resolve(paths: StatePaths, message: Message, project: str | None) -> str:
+    """Named project, else the session replied to, else the current session."""
+    if project:
+        return slots.name_of(project)
+    original = getattr(message, "reply_to_message", None)
+    replied = slots.of_message(paths, original.message_id) if original else ""
+    return replied or slots.current(paths) or slots.GENERAL
 
 
 async def _seen(bot: Bot, message: Message) -> None:
@@ -131,6 +143,10 @@ async def submit(  # noqa: PLR0913
     kind: str = "owner",
 ) -> None:
     """Feed the live session, else queue; queued messages run together when idle."""
+    slot = resolve(paths, message, project)
+    project = slots.project_of(slot)
+    paths = slots.scoped(paths, slot)
+    slots.link(paths, message.message_id, slot)
     entry = {
         "text": control.stamp(with_quote(message, text), message.date.timestamp()),
         "project": project,

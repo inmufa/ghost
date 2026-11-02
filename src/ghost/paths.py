@@ -1,10 +1,23 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 
 @dataclass(frozen=True)
 class StatePaths:
     root: Path
+    slot: str = ""
+
+    def at(self, slot: str) -> "StatePaths":
+        """The same state, with per-session files scoped to one session."""
+        return replace(self, slot=slot)
+
+    @property
+    def slots(self) -> Path:
+        return self.root / "slots"
+
+    @property
+    def _scoped(self) -> Path:
+        return self.slots / self.slot if self.slot else self.root
 
     @property
     def outbox(self) -> Path:
@@ -28,7 +41,7 @@ class StatePaths:
 
     @property
     def stacked(self) -> Path:
-        return self.root / "stacked"
+        return self._scoped / "stacked"
 
     @property
     def runs(self) -> Path:
@@ -56,7 +69,7 @@ class StatePaths:
 
     @property
     def ctx_file(self) -> Path:
-        return self.root / "ctx.json"
+        return self._scoped / "ctx.json"
 
     @property
     def model_file(self) -> Path:
@@ -84,7 +97,7 @@ class StatePaths:
 
     @property
     def worker_lock(self) -> Path:
-        return self.root / "worker.lock"
+        return self._scoped / "worker.lock"
 
     @property
     def paused_flag(self) -> Path:
@@ -92,7 +105,7 @@ class StatePaths:
 
     @property
     def active_file(self) -> Path:
-        return self.root / "active.json"
+        return self._scoped / "active.json"
 
     @property
     def watcher_state(self) -> Path:
@@ -148,19 +161,19 @@ class StatePaths:
 
     @property
     def inbox(self) -> Path:
-        return self.root / "inbox"
+        return self._scoped / "inbox"
 
     @property
     def live_file(self) -> Path:
-        return self.root / "live.json"
+        return self._scoped / "live.json"
 
     @property
     def inbox_lock(self) -> Path:
-        return self.root / "inbox.lock"
+        return self._scoped / "inbox.lock"
 
     @property
     def interrupt_flag(self) -> Path:
-        return self.root / "interrupt"
+        return self._scoped / "interrupt"
 
     @property
     def account_file(self) -> Path:
@@ -176,7 +189,7 @@ class StatePaths:
 
     @property
     def stack_notice(self) -> Path:
-        return self.root / "stack_notice.json"
+        return self._scoped / "stack_notice.json"
 
     @property
     def watches(self) -> Path:
@@ -196,6 +209,7 @@ class StatePaths:
 
     def ensure(self) -> None:
         for folder in (
+            self.slots,
             self.waits,
             self.inbox,
             self.followups,

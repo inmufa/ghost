@@ -15,6 +15,7 @@ from ghost import (
     plans,
     questions,
     reminders,
+    slots,
 )
 from ghost.bot.formatting import esc, to_html
 from ghost.bot.keyboards import (
@@ -44,30 +45,42 @@ async def send_report(
     part: str,
     reply_to: int | None = None,
     closing: bool = False,
-) -> None:
+    slot: str = "",
+) -> int:
     anchor = (
         ReplyParameters(message_id=reply_to, allow_sending_without_reply=True)
         if reply_to
         else None
     )
-    tail = footer() if closing else ""
+    tail = footer(slot) if closing else ""
     try:
-        await bot.send_message(chat_id, to_html(part) + tail, reply_parameters=anchor)
+        sent = await bot.send_message(
+            chat_id, to_html(part) + tail, reply_parameters=anchor
+        )
     except TelegramBadRequest:
-        await bot.send_message(chat_id, part, parse_mode=None, reply_parameters=anchor)
+        sent = await bot.send_message(
+            chat_id, part, parse_mode=None, reply_parameters=anchor
+        )
+    return sent.message_id
 
 
 async def deliver_outbox(bot: Bot, settings: Settings, paths: StatePaths) -> None:
     for file in outbox.waiting(paths):
         text = file.read_text().strip()
         reply_to = outbox.reply_of(file)
+        slot = outbox.slot_of(file)
         parts = outbox.chunks(text) if text else []
         for index, part in enumerate(parts):
             anchor = reply_to if index == 0 else None
             last = index == len(parts) - 1
-            await send_report(bot, settings.REPORT_CHAT_ID, part, anchor, last)
+            sent = await send_report(
+                bot, settings.REPORT_CHAT_ID, part, anchor, last, slot
+            )
+            if slot:
+                slots.link(paths, sent, slot)
         file.unlink()
-        file.with_suffix(".reply").unlink(missing_ok=True)
+        for side in (".reply", ".slot"):
+            file.with_suffix(side).unlink(missing_ok=True)
 
 
 async def announce_pending(bot: Bot, settings: Settings, paths: StatePaths) -> None:
@@ -85,11 +98,12 @@ async def announce_plans(bot: Bot, settings: Settings, paths: StatePaths) -> Non
         spotted = esc(notice.lines(plan.items))
         head = t("plan.head", project=esc(plan.project), lines=spotted)
         body = to_html(plan.text[:PLAN_LIMIT])
-        await bot.send_message(
+        sent = await bot.send_message(
             settings.REPORT_CHAT_ID,
             f"{head}\n\n{body}",
             reply_markup=plan_keyboard(plan.key),
         )
+        slots.link(paths, sent.message_id, slots.name_of(plan.project))
         plans.mark_announced(paths, plan.key)
 
 

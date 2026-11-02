@@ -1,7 +1,6 @@
 import fcntl
 import json
 import os
-import shutil
 import sys
 import time
 from pathlib import Path
@@ -11,19 +10,17 @@ from ghost import (
     chat,
     claude_cmd,
     control,
-    followups,
-    inbox,
     ledger,
     models,
-    outbox,
-    plans,
     runlog,
     session,
+    slots,
     tg_bridge,
     tokens,
     worktree,
 )
 from ghost.claude_cmd import flags
+from ghost.finishing import finish, hand_back
 from ghost.locales import t
 from ghost.paths import StatePaths
 from ghost.projects import load_projects
@@ -41,12 +38,13 @@ __all__ = [
     "QUESTION_KINDS",
     "_input_of",
     "build_prompt",
+    "finish",
     "flags",
+    "hand_back",
     "template_for",
 ]
 
 QUESTION_MODEL = "haiku"
-TRACKED_KINDS = frozenset({"owner", "approved_plan"})
 NOT_WORK = "NOT_WORK"
 CHARS_PER_TOKEN = 4
 SEED_HEAD = "Earlier in this conversation (digest):"
@@ -220,42 +218,11 @@ def compact(  # noqa: PLR0913, PLR0917
     return done, outcome, out.usage
 
 
-def finish(  # noqa: PLR0913
-    paths: StatePaths,
-    claimed: Path,
-    name: str,
-    report: str,
-    *,
-    outcome: str,
-    as_plan: bool,
-    head: str = "",
-) -> None:
-    paths.active_file.unlink(missing_ok=True)
-    payload = json.loads(claimed.read_text())
-    shutil.move(claimed, paths.runs_done / claimed.name)
-    if as_plan:
-        plans.save(paths, claimed.stem, name, report, payload.get("items", []), head)
-    elif outcome == "limit":
-        hit = {"key": claimed.stem, "project": name, "text": report}
-        (paths.limited / f"{claimed.stem}.json").write_text(json.dumps(hit))
-    elif outcome != "skipped":
-        line = t("report.line", name=name, report=report)
-        outbox.put(paths, line, reply_to=payload.get("reply_to"))
-    if outcome == "ok" and payload.get("kind", "owner") in TRACKED_KINDS:
-        ask = str(payload.get("text") or payload.get("plan") or "")
-        followups.track(paths, claimed.stem, name, ask, report)
-
-
-def hand_back(paths: StatePaths) -> None:
-    """Messages that reached the inbox after the session closed go back on the stack."""
-    for entry in inbox.close_live(paths):
-        control.stack(paths, entry)
-
-
 def run(run_file: Path) -> None:
     settings = Settings()
-    paths = StatePaths(settings.STATE_DIR)
-    paths.ensure()
+    base = StatePaths(settings.STATE_DIR)
+    base.ensure()
+    paths = slots.scoped(base, slots.of_run(run_file))
     with paths.worker_lock.open("w") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
         claimed = claim(paths, run_file)

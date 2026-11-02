@@ -2,12 +2,13 @@ from aiogram import Bot, F, Router
 from aiogram.filters import Command
 from aiogram.types import CallbackQuery, Message
 
-from ghost import chat, control, inbox, models, runner
+from ghost import chat, control, models, runner
+from ghost.bot import sessions
 from ghost.bot.callbacks import ControlCb, EffortCb, ModelCb, QueueCb
 from ghost.bot.formatting import esc
 from ghost.bot.keyboards import control_keyboard, model_keyboard, queue_keyboard
 from ghost.bot.progress import track
-from ghost.bot.stack import busy, drop_notice, flush
+from ghost.bot.stack import drop_notice
 from ghost.locales import t
 from ghost.paths import StatePaths
 
@@ -15,8 +16,8 @@ router = Router(name="controls")
 PREVIEW = 120
 
 
-def stop_text(paths: StatePaths) -> str:
-    result = control.stop(paths)
+def stop_text(paths: StatePaths, project: str = "") -> str:
+    result = sessions.stop(paths, project)
     outcome = t("stop.killed" if result.killed else "stop.idle")
     return t("stop.done", outcome=outcome, cancelled=result.cancelled)
 
@@ -35,42 +36,22 @@ ACTIONS = {"stop": stop_text, "pause": pause_text, "resume": resume_text}
 
 @router.message(Command("stop"))
 async def stop(message: Message, paths: StatePaths) -> None:
-    await message.answer(stop_text(paths))
-
-
-async def send_now(bot: Bot, paths: StatePaths) -> str:
-    """Run the stack: now if idle, else right after the current command ends."""
-    if not control.stacked(paths):
-        if inbox.waiting(paths) and control.interrupt_active(paths):
-            return t("send.cut_in")
-        return t("send.empty")
-    if not busy(paths):
-        await flush(bot, paths)
-        return ""
-    if control.interrupt_active(paths):
-        return t("send.after_step")
-    return t("send.behind")
+    await message.answer(stop_text(paths, _scope(message)))
 
 
 @router.message(Command("send"))
 async def send_stacked(message: Message, bot: Bot, paths: StatePaths) -> None:
-    if text := await send_now(bot, paths):
-        await message.answer(text)
+    await message.answer(await sessions.send(bot, paths, _scope(message)))
 
 
 @router.message(Command("queue"))
 async def show_queue(message: Message, paths: StatePaths) -> None:
-    entries = control.peek_stack(paths)
-    live = inbox.waiting(paths)
-    if not entries and not live:
+    lines = sessions.queue_lines(paths, PREVIEW)
+    if not lines:
         await message.answer(t("queue.empty"))
         return
-    lines = [
-        t("queue.line", text=esc(e["text"].replace("\n", " ")[:PREVIEW]))
-        for e in entries
-    ]
-    body = t("queue.head", count=len(entries), live=live, lines="\n".join(lines))
-    await message.answer(body, reply_markup=queue_keyboard() if entries else None)
+    body = t("queue.all", lines=esc("\n".join(lines)))
+    await message.answer(body, reply_markup=queue_keyboard())
 
 
 @router.callback_query(QueueCb.filter())
@@ -78,10 +59,11 @@ async def queue_action(
     query: CallbackQuery, callback_data: QueueCb, bot: Bot, paths: StatePaths
 ) -> None:
     if callback_data.action == "drop":
-        text = t("queue.dropped", count=control.clear_stack(paths))
-        await drop_notice(bot, paths)
+        text = t("queue.dropped", count=sessions.clear(paths))
+        for sp in sessions.targets(paths, ""):
+            await drop_notice(bot, sp)
     else:
-        text = await send_now(bot, paths) or t("send.started")
+        text = await sessions.send(bot, paths)
     await query.answer()
     if isinstance(query.message, Message):
         await query.message.edit_text(text)
@@ -107,7 +89,7 @@ def _scope(message: Message) -> str:
 async def new_chat(message: Message, paths: StatePaths) -> None:
     project = _scope(message)
     runs = chat.drop(paths, project) if project else chat.drop_all(paths)
-    dropped = control.clear_stack(paths)
+    dropped = sessions.clear(paths, project)
     note = t("chat.had", runs=runs) if runs else t("chat.none")
     if dropped:
         note += " " + t("chat.stack", count=dropped)

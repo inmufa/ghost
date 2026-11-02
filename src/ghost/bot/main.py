@@ -19,6 +19,7 @@ from ghost.settings import BotSettings
 
 COMMAND_NAMES = (
     "status",
+    "sessions",
     "queue",
     "send",
     "stop",

@@ -11,6 +11,7 @@ from ghost import (
     questions,
     reminders,
     runner,
+    slots,
     worker,
 )
 from ghost.activity import of_event, result_of
@@ -144,11 +145,13 @@ def test_activity_labels_from_stream_events():
     assert result_of("garbage") is None
 
 
-def test_orphaned_running_task_detected(paths):
+def test_orphaned_running_task_detected(paths, monkeypatch):
+    sp = slots.scoped(paths, "kigo")
+    monkeypatch.setattr(runner, "is_busy", lambda p: p.slot == "kigo")
     assert orphaned(paths, "k")
-    paths.active_file.write_text('{"key": "k"}')
+    sp.active_file.write_text('{"key": "k"}')
     assert not orphaned(paths, "k")
-    paths.active_file.write_text('{"key": "other"}')
+    sp.active_file.write_text('{"key": "other"}')
     assert orphaned(paths, "k")
 
 

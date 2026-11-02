@@ -12,6 +12,7 @@ from ghost.bot.callbacks import (
     ModelCb,
     PlanCb,
     QueueCb,
+    SessionCb,
     WaitCb,
 )
 from ghost.locales import t
@@ -106,4 +107,22 @@ def waits_keyboard(ids: list[str]) -> InlineKeyboardMarkup:
             text=t("wait.cancel", index=index), callback_data=WaitCb(id=wait_id)
         )
     builder.adjust(3)
+    return builder.as_markup()
+
+
+def sessions_keyboard(found: list[dict], current: str) -> InlineKeyboardMarkup:
+    builder = InlineKeyboardBuilder()
+    widths = []
+    for item in found:
+        slot, state = item["slot"], item["state"]
+        mark = t("session.current") if slot == current else ""
+        label = t("session.button", slot=slot, state=t(f"session.{state}"), mark=mark)
+        builder.button(text=label, callback_data=SessionCb(action="use", slot=slot))
+        if state == "running":
+            builder.button(
+                text=t("session.stop"),
+                callback_data=SessionCb(action="stop", slot=slot),
+            )
+        widths.append(2 if state == "running" else 1)
+    builder.adjust(*widths)
     return builder.as_markup()

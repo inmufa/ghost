@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 
-from ghost import inbox, ledger, runner
+from ghost import inbox, ledger, runner, slots
 from ghost.locales import t
 from ghost.paths import StatePaths
 from ghost.reminders import TZ
@@ -33,12 +33,6 @@ def resume(paths: StatePaths) -> int:
     return len(queued)
 
 
-def active_project(paths: StatePaths) -> str | None:
-    if not paths.active_file.exists():
-        return None
-    return json.loads(paths.active_file.read_text()).get("project")
-
-
 def request_interrupt(paths: StatePaths) -> bool:
     """Ask the running worker to stop once its current command has finished."""
     if not runner.is_busy(paths) or not paths.active_file.exists():
@@ -48,8 +42,14 @@ def request_interrupt(paths: StatePaths) -> bool:
     return True
 
 
+def queued_runs(paths: StatePaths) -> list[Path]:
+    """Runs waiting to start, only this session's when paths are scoped."""
+    found = sorted(paths.runs.glob("*.json"))
+    return [f for f in found if not paths.slot or slots.of_run(f) == paths.slot]
+
+
 def stop(paths: StatePaths) -> StopResult:
-    queued = sorted(paths.runs.glob("*.json"))
+    queued = queued_runs(paths)
     for run_file in queued:
         shutil.move(run_file, paths.runs_cancelled / run_file.name)
         ledger.set_status(paths, run_file.stem, "cancelled")
@@ -68,9 +68,10 @@ def _kind_of(run_file: Path) -> str:
 
 def owner_busy(paths: StatePaths) -> bool:
     """True while an owner command is queued or running on a live worker."""
-    files = list(paths.runs.glob("*.json"))
+    files = queued_runs(paths)
     if runner.is_busy(paths):
-        files += paths.runs_active.glob("*.json")
+        active = paths.runs_active.glob("*.json")
+        files += [f for f in active if not paths.slot or slots.of_run(f) == paths.slot]
     return any(_kind_of(file) in INTERRUPTIBLE for file in files)
 
 

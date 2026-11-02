@@ -8,6 +8,7 @@ The same digest carries a thread over to another Claude account.
 import json
 import time
 
+from ghost import filelock
 from ghost.paths import StatePaths
 
 WARM_SECONDS = 55 * 60
@@ -56,22 +57,26 @@ def remember(  # noqa: PLR0913
     ask: str,
     answer: str,
 ) -> None:
-    data = _load(paths)
-    entry = data.get(project) if isinstance(data.get(project), dict) else {}
-    history = [*entry.get("history", []), {"ask": ask[:ASK_CHARS], "answer": answer}]
-    for item in history:
-        item["answer"] = item["answer"][:ANSWER_CHARS]
-    recent = data.get(RECENT) if isinstance(data.get(RECENT), list) else []
-    data[RECENT] = [*recent, {"project": project, **history[-1]}][-KEEP_EXCHANGES:]
-    data[project] = {
-        **entry,
-        "session": session_id,
-        "account": account,
-        "tokens": tokens,
-        "last_at": time.time(),
-        "history": history[-KEEP_EXCHANGES:],
-    }
-    _save(paths, data)
+    with filelock.held(paths.chat_file):
+        data = _load(paths)
+        entry = data.get(project) if isinstance(data.get(project), dict) else {}
+        history = [
+            *entry.get("history", []),
+            {"ask": ask[:ASK_CHARS], "answer": answer},
+        ]
+        for item in history:
+            item["answer"] = item["answer"][:ANSWER_CHARS]
+        recent = data.get(RECENT) if isinstance(data.get(RECENT), list) else []
+        data[RECENT] = [*recent, {"project": project, **history[-1]}][-KEEP_EXCHANGES:]
+        data[project] = {
+            **entry,
+            "session": session_id,
+            "account": account,
+            "tokens": tokens,
+            "last_at": time.time(),
+            "history": history[-KEEP_EXCHANGES:],
+        }
+        _save(paths, data)
 
 
 def seed(paths: StatePaths, project: str) -> str:
@@ -95,17 +100,21 @@ def seed(paths: StatePaths, project: str) -> str:
 
 def drop(paths: StatePaths, project: str) -> int:
     """Forget a project's thread; returns how many exchanges it had."""
-    data = _load(paths)
-    entry = data.pop(project, None)
-    _save(paths, data)
-    return len((entry or {}).get("history", []))
+    with filelock.held(paths.chat_file):
+        data = _load(paths)
+        entry = data.pop(project, None)
+        _save(paths, data)
+        return len((entry or {}).get("history", []))
 
 
 def drop_all(paths: StatePaths) -> int:
-    data = _load(paths)
-    _save(paths, {})
-    data.pop(RECENT, None)
-    return sum(len(e.get("history", [])) for e in data.values() if isinstance(e, dict))
+    with filelock.held(paths.chat_file):
+        data = _load(paths)
+        _save(paths, {})
+        data.pop(RECENT, None)
+        return sum(
+            len(e.get("history", [])) for e in data.values() if isinstance(e, dict)
+        )
 
 
 def threads(paths: StatePaths) -> dict[str, int]:
@@ -119,6 +128,7 @@ def threads(paths: StatePaths) -> dict[str, int]:
 
 def compacted(paths: StatePaths, project: str, text: str) -> None:
     """Replace the thread by a summary that seeds the next fresh session."""
-    data = _load(paths)
-    data[project] = {"summary": text, "history": []}
-    _save(paths, data)
+    with filelock.held(paths.chat_file):
+        data = _load(paths)
+        data[project] = {"summary": text, "history": []}
+        _save(paths, data)

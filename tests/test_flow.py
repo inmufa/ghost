@@ -14,6 +14,7 @@ from ghost import (
     inbox,
     outbox,
     session,
+    slots,
     waitctl,
     waits,
     worker,
@@ -188,7 +189,9 @@ def test_follow_ups_go_to_the_task_not_to_a_plan(paths):
 
 
 async def test_queue_lists_stacked_messages(paths):
-    control.stack(paths, {"text": "so you finished all the tasks?"})
+    control.stack(
+        slots.scoped(paths, "kigo"), {"text": "so you finished all the tasks?"}
+    )
     message = SimpleNamespace(answer=AsyncMock())
     await show_queue(message, paths)
     assert "finished all the tasks" in message.answer.call_args.args[0]
@@ -221,7 +224,7 @@ async def test_finished_wait_reports_and_continues(paths, settings_for):
     await waitloop.tick(settings_for(paths), paths)
     assert waits.active(paths) == []
     assert "pipeline success" in next(paths.outbox.glob("*.txt")).read_text()
-    [entry] = control.peek_stack(paths)
+    [entry] = control.peek_stack(paths.at("kigo"))
     assert "check health" in entry["text"]
 
 
