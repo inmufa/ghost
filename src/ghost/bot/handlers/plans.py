@@ -1,11 +1,13 @@
-from aiogram import F, Router
+from aiogram import Bot, F, Router
 from aiogram.types import CallbackQuery, Message
 
 from ghost import plans, runner, worktree
 from ghost.bot.callbacks import PlanCb
+from ghost.bot.progress import track
 from ghost.locales import t
 from ghost.paths import StatePaths
 from ghost.projects import ProjectRegistry
+from ghost.watcher import notice
 
 router = Router(name="plans")
 
@@ -45,3 +47,25 @@ async def skip_plan(
 ) -> None:
     plan = plans.take(paths, callback_data.key, approved=False)
     await _settle(query, "plan.skipped" if plan else "approval.handled")
+
+
+@router.callback_query(PlanCb.filter(F.action == "discuss"))
+async def discuss_plan(
+    query: CallbackQuery, callback_data: PlanCb, bot: Bot, paths: StatePaths
+) -> None:
+    plan = plans.peek(paths, callback_data.key)
+    if plan is None:
+        await _settle(query, "approval.handled")
+        return
+    text = t(
+        "plan.discuss",
+        project=plan.project,
+        lines=notice.lines(plan.items),
+        plan=plan.text,
+    )
+    payload = {"source": "bot", "kind": "owner", "text": text}
+    run_file = runner.launch(paths, payload, plan.project)
+    await query.answer()
+    if isinstance(query.message, Message):
+        sent = await query.message.reply(t("plan.discussing"))
+        track(bot, sent, paths, run_file.stem)

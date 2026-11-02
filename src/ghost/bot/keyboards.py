@@ -33,7 +33,10 @@ def plan_keyboard(key: str) -> InlineKeyboardMarkup:
     builder = InlineKeyboardBuilder()
     builder.button(text=t("button.run"), callback_data=PlanCb(action="run", key=key))
     builder.button(text=t("button.skip"), callback_data=PlanCb(action="skip", key=key))
-    builder.adjust(2)
+    builder.button(
+        text=t("button.discuss"), callback_data=PlanCb(action="discuss", key=key)
+    )
+    builder.adjust(1)
     return builder.as_markup()
 
 
@@ -49,8 +52,8 @@ def control_keyboard(*, paused: bool) -> InlineKeyboardMarkup:
 def question_keyboard(key: str, options: list[str]) -> InlineKeyboardMarkup:
     builder = InlineKeyboardBuilder()
     for index, option in enumerate(options):
-        builder.button(text=option[:40], callback_data=AskCb(key=key, index=index))
-    builder.adjust(2)
+        builder.button(text=option[:60], callback_data=AskCb(key=key, index=index))
+    builder.adjust(1)
     return builder.as_markup()
 
 

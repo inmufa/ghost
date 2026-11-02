@@ -61,9 +61,18 @@ TEXTS = {
         "It restarts by itself; this needs a code fix."
     ),
     "plan.started": "Plan approved, starting",
-    "plan.skipped": "Plan skipped",
-    "button.run": "Run it",
-    "button.skip": "Skip",
+    "plan.skipped": "Plan denied",
+    "plan.discussing": "Looking at it. The buttons above stay until you decide.",
+    "plan.discuss": (
+        "Let's talk about this plan for {project} before anything runs. Do not "
+        "change anything yet: give your honest view in a few lines (is it worth "
+        "doing, what you would change, what is unclear) and ask what I want. I "
+        "will say go or press the plan's button when I decide.\n\n"
+        "Messages:\n{lines}\n\nPlan:\n{plan}"
+    ),
+    "button.run": "Accept and run",
+    "button.skip": "Deny",
+    "button.discuss": "Chat about it",
     "button.send": "Send",
     "button.cancel": "Cancel",
     "button.stop": "Stop",

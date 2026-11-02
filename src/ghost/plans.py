@@ -51,6 +51,10 @@ def _read(paths: StatePaths, key: str) -> Plan | None:
     )
 
 
+def peek(paths: StatePaths, key: str) -> Plan | None:
+    return _read(paths, key)
+
+
 def unannounced(paths: StatePaths) -> list[Plan]:
     keys = [file.stem for file in sorted(paths.plans.glob("*.json"))]
     fresh = [key for key in keys if not (paths.announced / f"plan-{key}").exists()]
