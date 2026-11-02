@@ -27,10 +27,9 @@ def test_loose_token_files_are_reported(tmp_path):
     assert tokens.loose_files(tmp_path) == ["b.env"]
 
 
-def test_run_log_counts_team_runs_of_the_day(paths):
+def test_run_log_keeps_runs_in_order(paths):
     runlog.record(paths, project="kigo", kind="team_batch", seconds=5, outcome="ok")
     runlog.record(paths, project="kigo", kind="owner", seconds=5, outcome="ok")
-    assert runlog.team_runs_today(paths) == 1
     assert [e["kind"] for e in runlog.recent(paths, 5)] == ["team_batch", "owner"]
 
 

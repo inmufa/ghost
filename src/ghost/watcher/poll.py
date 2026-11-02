@@ -6,7 +6,7 @@ from telethon import TelegramClient
 from telethon.errors import RPCError
 from telethon.tl.custom import Message
 
-from ghost import followups, intents, ledger, outbox, runlog, runner
+from ghost import followups, intents, ledger, outbox, runner
 from ghost.locales import t
 from ghost.paths import StatePaths
 from ghost.projects import Project, ProjectRegistry, chat_projects
@@ -98,21 +98,10 @@ async def collect(
     return batches
 
 
-def launch_batch(
-    paths: StatePaths, watch: WatchConfig, project: str, items: list[dict]
-) -> bool:
-    """False when the cap is full: the caller keeps the items for later."""
+def launch_batch(paths: StatePaths, project: str, items: list[dict]) -> None:
     payload = {"kind": "team_batch", "items": items}
-    if ledger.is_duplicate(paths, project, payload):
-        return True
-    if runlog.team_runs_today(paths) >= watch.daily_team_cap:
-        if not paths.cap_notice.exists():
-            paths.cap_notice.touch()
-            outbox.put(paths, t("cap.reached", cap=watch.daily_team_cap))
-        return False
-    paths.cap_notice.unlink(missing_ok=True)
-    runner.launch(paths, payload, project)
-    return True
+    if not ledger.is_duplicate(paths, project, payload):
+        runner.launch(paths, payload, project)
 
 
 def fire_intents(paths: StatePaths, items: list[dict]) -> None:
@@ -153,8 +142,7 @@ async def poll_loop(
                 if items := followups.split(paths, found):
                     hold.add(paths, project, items, time.time())
             for project, items in hold.ready(paths, time.time()).items():
-                if not launch_batch(paths, watch, project, items):
-                    hold.add(paths, project, items, time.time())
+                launch_batch(paths, project, items)
         except (RPCError, OSError) as error:
             log.warning("poll failed, retrying next round: %s", error)
         await asyncio.sleep(watch.poll_seconds)

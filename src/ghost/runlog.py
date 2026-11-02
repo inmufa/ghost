@@ -39,13 +39,6 @@ def recent(paths: StatePaths, count: int) -> list[dict]:
     return entries(paths)[-count:]
 
 
-def team_runs_today(paths: StatePaths) -> int:
-    since = time.time() - DAY
-    return sum(
-        1 for e in entries(paths) if e["kind"] == "team_batch" and e["ts"] >= since
-    )
-
-
 def clock(entry: dict) -> str:
     return (
         datetime.fromtimestamp(entry["ts"], tz=UTC).astimezone().strftime("%d.%m %H:%M")

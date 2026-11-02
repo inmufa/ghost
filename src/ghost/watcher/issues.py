@@ -14,7 +14,6 @@ class WatchConfig:
     gitlab_project: str
     issue_project: str
     triggers: tuple[str, ...]
-    daily_team_cap: int = 12
 
     @classmethod
     def load(cls, raw: dict) -> "WatchConfig":
@@ -23,7 +22,6 @@ class WatchConfig:
             gitlab_project=raw["gitlab_project"],
             issue_project=raw["issue_project"],
             triggers=tuple(raw["triggers"]),
-            daily_team_cap=raw.get("daily_team_cap", 12),
         )
 
 

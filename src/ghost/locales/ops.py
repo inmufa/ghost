@@ -36,11 +36,6 @@ TEXTS = {
     "log.none": "No runs recorded yet.",
     "log.head": "**Last runs**\n{lines}",
     "log.line": "- {when} **{project}** {kind}, {seconds}s, {tokens} tokens, {outcome}",
-    "cap.reached": (
-        "**Team runs paused**: {cap} ran in the last 24 hours, the limit that "
-        "protects your usage. New team messages wait and run by themselves as "
-        "the oldest runs age out; your own commands are not affected."
-    ),
     "outcome.ok": "done",
     "outcome.timeout": "timed out",
     "outcome.empty": "no output",
