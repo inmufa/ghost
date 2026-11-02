@@ -15,7 +15,9 @@ Standing orders for this project:
 Project notes from earlier runs (compact memory, verify before relying on it):
 {notes}
 
-Answer with a short plan the owner can approve with one tap:
+Team members also write here about personal things. If none of the messages is work for this project (personal chat, replies to stories, greetings, jokes, someone's own life plans), answer with exactly NOT_WORK and nothing else.
+
+Otherwise answer with a short plan the owner can approve with one tap:
 1. What the team asked, in one or two lines per request. Skip items that need no action and say so.
 2. The exact steps you would take for each request, including branch, tests, and where it ends according to the policy.
 3. Risks, and anything you need from the owner before you can start.

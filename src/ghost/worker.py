@@ -47,6 +47,7 @@ __all__ = [
 
 QUESTION_MODEL = "haiku"
 TRACKED_KINDS = frozenset({"owner", "approved_plan"})
+NOT_WORK = "NOT_WORK"
 SEED_HEAD = "Earlier in this conversation (digest):"
 CONTINUE_NOTE = (
     "The previous Claude account hit its usage limit during this task. Check what "
@@ -233,7 +234,7 @@ def finish(  # noqa: PLR0913
     elif outcome == "limit":
         hit = {"key": claimed.stem, "project": name, "text": report}
         (paths.limited / f"{claimed.stem}.json").write_text(json.dumps(hit))
-    else:
+    elif outcome != "skipped":
         line = t("report.line", name=name, report=report)
         outbox.put(paths, line, reply_to=payload.get("reply_to"))
     if outcome == "ok" and payload.get("kind", "owner") in TRACKED_KINDS:
@@ -278,6 +279,8 @@ def run(run_file: Path) -> None:
         finally:
             hand_back(paths)
         as_plan = kind in PLAN_KINDS and outcome == "ok"
+        if as_plan and report.strip() == NOT_WORK:
+            as_plan, outcome = False, "skipped"
         head = worktree.head(repo_of(settings, name))
         finish(
             paths, claimed, name, report, outcome=outcome, as_plan=as_plan, head=head

@@ -1,5 +1,6 @@
 import asyncio
 import logging
+import time
 
 from telethon import TelegramClient
 from telethon.errors import RPCError
@@ -10,9 +11,9 @@ from ghost.locales import t
 from ghost.paths import StatePaths
 from ghost.projects import Project, ProjectRegistry, chat_projects
 from ghost.settings import Settings
+from ghost.watcher import hold
 from ghost.watcher.context import save_attachment, thread_context
 from ghost.watcher.issues import WatchConfig, new_issues
-from ghost.watcher.notice import spotted
 from ghost.watcher.state import WatcherState
 from ghost.watcher.triage import is_relevant
 from ghost.watcher.voice import voice_text
@@ -53,7 +54,7 @@ async def _item(
     watch: WatchConfig,
     refs: set[str],
 ) -> dict | None:
-    if message.out:
+    if message.out or getattr(message.reply_to, "story_id", None):
         return None
     text = message.message or ""
     if not text and (message.voice or message.audio or message.video_note):
@@ -147,10 +148,9 @@ async def poll_loop(
             for items in batches.values():
                 fire_intents(paths, items)
             for project, found in batches.items():
-                items = followups.split(paths, found)
-                if not items:
-                    continue
-                spotted(paths, project, items)
+                if items := followups.split(paths, found):
+                    hold.add(paths, project, items, time.time())
+            for project, items in hold.ready(paths, time.time()).items():
                 launch_batch(paths, watch, project, items)
         except (RPCError, OSError) as error:
             log.warning("poll failed, retrying next round: %s", error)

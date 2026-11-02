@@ -187,6 +187,10 @@ class StatePaths:
         return self.root / "followups"
 
     @property
+    def held(self) -> Path:
+        return self.root / "held.json"
+
+    @property
     def waits(self) -> Path:
         return self.root / "waits"
 

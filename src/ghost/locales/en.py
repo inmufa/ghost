@@ -54,6 +54,7 @@ TEXTS = {
     "approval.handled": "Already handled",
     "plan.head": (
         "<b>Plan</b> for <b>{project}</b>. A team request, nothing has been done yet."
+        "\n{lines}"
     ),
     "plan.started": "Plan approved, starting",
     "plan.skipped": "Plan skipped",
@@ -101,12 +102,8 @@ TEXTS = {
     "item.voice_uzbek": (
         "[voice note, machine transcript in Uzbek, may contain errors] {text}"
     ),
-    "seen": "**Spotted** in **{project}** ({count}):\n{lines}\n{state}",
     "seen.line": "- {sender}: {text}",
     "seen.more": "- and {count} more",
-    "seen.starting": "Starting now.",
-    "seen.queued": "Queued behind the running task.",
-    "seen.paused": "Held, Ghost is paused. Resume it from /status.",
     "worker.failed": "**Worker crashed** on {name}: {error}",
     "worker.timeout": "The worker ran out of time (3 hours) and was stopped.",
     "worker.empty": "The worker returned no output.",

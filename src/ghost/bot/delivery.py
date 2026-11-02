@@ -29,6 +29,7 @@ from ghost.bot.stack import flush_if_idle
 from ghost.locales import t
 from ghost.paths import StatePaths
 from ghost.settings import Settings
+from ghost.watcher import notice
 
 log = logging.getLogger(__name__)
 IDLE_SECONDS = 1
@@ -80,7 +81,8 @@ async def announce_pending(bot: Bot, settings: Settings, paths: StatePaths) -> N
 
 async def announce_plans(bot: Bot, settings: Settings, paths: StatePaths) -> None:
     for plan in plans.unannounced(paths):
-        head = t("plan.head", project=esc(plan.project))
+        spotted = esc(notice.lines(plan.items))
+        head = t("plan.head", project=esc(plan.project), lines=spotted)
         body = to_html(plan.text[:PLAN_LIMIT])
         await bot.send_message(
             settings.REPORT_CHAT_ID,

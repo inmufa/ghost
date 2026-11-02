@@ -12,6 +12,7 @@ from ghost import (
     control,
     followups,
     inbox,
+    outbox,
     session,
     waitctl,
     waits,
@@ -246,3 +247,11 @@ def test_seed_carries_other_projects_recent_work(paths):
     assert "opened !91" in seed
     assert "general" in chat.threads(paths)
     assert "_recent" not in chat.threads(paths)
+
+
+def test_personal_chat_plans_are_dropped_silently(paths):
+    run_file = paths.runs_active / "1.json"
+    run_file.write_text(json.dumps({"kind": "team_batch", "items": []}))
+    worker.finish(paths, run_file, "kigo", "", outcome="skipped", as_plan=False)
+    assert not outbox.waiting(paths)
+    assert not list(paths.plans.glob("*.json"))
