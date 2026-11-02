@@ -1,4 +1,6 @@
-from ghost.watcher import hold
+from ghost import outbox, runner
+from ghost.watcher import hold, poll
+from ghost.watcher.issues import WatchConfig
 from ghost.watcher.notice import lines
 
 ITEMS = [
@@ -36,3 +38,13 @@ def test_a_long_burst_is_released_after_the_max_hold(paths):
         if released:
             break
     assert len(released["kigo"]) == hold.MAX_HOLD_SECONDS // 300 + 1
+
+
+def test_full_cap_keeps_items_and_tells_the_owner_once(paths, monkeypatch):
+    launched = []
+    monkeypatch.setattr(runner, "launch", lambda *a: launched.append(a))
+    watch = WatchConfig(60, "g", "kigo", (), daily_team_cap=0)
+    assert not poll.launch_batch(paths, watch, "kigo", ITEMS[:1])
+    assert not poll.launch_batch(paths, watch, "kigo", ITEMS[1:])
+    assert len(outbox.waiting(paths)) == 1
+    assert not launched

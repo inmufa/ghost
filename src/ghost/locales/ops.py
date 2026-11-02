@@ -37,8 +37,9 @@ TEXTS = {
     "log.head": "**Last runs**\n{lines}",
     "log.line": "- {when} **{project}** {kind}, {seconds}s, {tokens} tokens, {outcome}",
     "cap.reached": (
-        "**Daily cap reached** ({cap} team-triggered runs). "
-        "Held {count} item(s) for **{project}**; your own commands still run."
+        "**Team runs paused**: {cap} ran in the last 24 hours, the limit that "
+        "protects your usage. New team messages wait and run by themselves as "
+        "the oldest runs age out; your own commands are not affected."
     ),
     "outcome.ok": "done",
     "outcome.timeout": "timed out",

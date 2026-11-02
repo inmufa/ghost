@@ -100,17 +100,19 @@ async def collect(
 
 def launch_batch(
     paths: StatePaths, watch: WatchConfig, project: str, items: list[dict]
-) -> None:
+) -> bool:
+    """False when the cap is full: the caller keeps the items for later."""
     payload = {"kind": "team_batch", "items": items}
     if ledger.is_duplicate(paths, project, payload):
-        return
+        return True
     if runlog.team_runs_today(paths) >= watch.daily_team_cap:
-        text = t(
-            "cap.reached", cap=watch.daily_team_cap, count=len(items), project=project
-        )
-        outbox.put(paths, text)
-        return
+        if not paths.cap_notice.exists():
+            paths.cap_notice.touch()
+            outbox.put(paths, t("cap.reached", cap=watch.daily_team_cap))
+        return False
+    paths.cap_notice.unlink(missing_ok=True)
     runner.launch(paths, payload, project)
+    return True
 
 
 def fire_intents(paths: StatePaths, items: list[dict]) -> None:
@@ -151,7 +153,8 @@ async def poll_loop(
                 if items := followups.split(paths, found):
                     hold.add(paths, project, items, time.time())
             for project, items in hold.ready(paths, time.time()).items():
-                launch_batch(paths, watch, project, items)
+                if not launch_batch(paths, watch, project, items):
+                    hold.add(paths, project, items, time.time())
         except (RPCError, OSError) as error:
             log.warning("poll failed, retrying next round: %s", error)
         await asyncio.sleep(watch.poll_seconds)

@@ -187,6 +187,10 @@ class StatePaths:
         return self.root / "followups"
 
     @property
+    def cap_notice(self) -> Path:
+        return self.root / "cap_notice"
+
+    @property
     def held(self) -> Path:
         return self.root / "held.json"
 
