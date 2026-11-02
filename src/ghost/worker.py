@@ -48,6 +48,7 @@ __all__ = [
 QUESTION_MODEL = "haiku"
 TRACKED_KINDS = frozenset({"owner", "approved_plan"})
 NOT_WORK = "NOT_WORK"
+CHARS_PER_TOKEN = 4
 SEED_HEAD = "Earlier in this conversation (digest):"
 CONTINUE_NOTE = (
     "The previous Claude account hit its usage limit during this task. Check what "
@@ -211,9 +212,12 @@ def compact(  # noqa: PLR0913, PLR0917
     prompt = COMPACT_PROMPT.format(focus=payload.get("text", ""))
     out = execute(settings, paths, prompt, repo, resume=sid, **common)
     report, outcome = verdict(out)
-    if outcome == "ok":
-        chat.compacted(paths, name, report.strip())
-    return report, outcome, out.usage
+    if outcome != "ok":
+        return report, outcome, out.usage
+    chat.compacted(paths, name, report.strip())
+    after = len(report) // CHARS_PER_TOKEN
+    done = t("compact.done", project=name, before=out.tokens, after=after)
+    return done, outcome, out.usage
 
 
 def finish(  # noqa: PLR0913

@@ -17,6 +17,10 @@ TEXTS = {
         "step (at most a minute), then your message runs."
     ),
     "worker.stopped": "Stopped after the current command finished.",
+    "compact.done": (
+        "Compacted <b>{project}</b>: about {before} tokens of history became a "
+        "{after}-token summary. The next message continues from it."
+    ),
     "compact.cold": (
         "The thread is already cold, so the next message starts fresh from a short "
         "digest. Nothing to compact."
