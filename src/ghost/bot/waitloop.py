@@ -6,6 +6,7 @@ import time
 from aiogram import Bot
 
 from ghost import control, inbox, outbox, tokens, waits
+from ghost.bot.supervise import alert
 from ghost.locales import t
 from ghost.paths import StatePaths
 from ghost.projects import load_projects
@@ -74,10 +75,11 @@ async def tick(settings: Settings, paths: StatePaths) -> None:
 
 
 async def wait_loop(bot: Bot, settings: Settings, paths: StatePaths) -> None:
-    del bot
     while True:
         try:
             await tick(settings, paths)
         except (OSError, ValueError) as error:
             log.warning("wait check failed: %s", error)
+        except Exception as error:  # noqa: BLE001
+            await alert(bot, settings, "waits", error)
         await asyncio.sleep(TICK_SECONDS)

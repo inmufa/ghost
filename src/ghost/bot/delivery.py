@@ -26,6 +26,7 @@ from ghost.bot.keyboards import (
 )
 from ghost.bot.limitline import footer
 from ghost.bot.stack import flush_if_idle
+from ghost.bot.supervise import alert
 from ghost.locales import t
 from ghost.paths import StatePaths
 from ghost.settings import Settings
@@ -138,19 +139,35 @@ def fire_timers(paths: StatePaths) -> None:
     digest.tick(paths)
 
 
+async def _flush(bot: Bot, _settings: Settings, paths: StatePaths) -> None:
+    await flush_if_idle(bot, paths)
+
+
+STEPS = (
+    deliver_outbox,
+    _flush,
+    announce_pending,
+    announce_plans,
+    announce_questions,
+    announce_limits,
+    announce_followups,
+)
+
+
 async def delivery_loop(bot: Bot, settings: Settings, paths: StatePaths) -> None:
     while True:
         delay = IDLE_SECONDS
         try:
             fire_timers(paths)
-            await deliver_outbox(bot, settings, paths)
-            await flush_if_idle(bot, paths)
-            await announce_pending(bot, settings, paths)
-            await announce_plans(bot, settings, paths)
-            await announce_questions(bot, settings, paths)
-            await announce_limits(bot, settings, paths)
-            await announce_followups(bot, settings, paths)
-        except (TelegramAPIError, OSError) as error:
-            log.warning("delivery failed, retrying: %s", error)
-            delay = RETRY_SECONDS
+        except OSError:
+            log.exception("timers failed")
+        for step in STEPS:
+            try:
+                await step(bot, settings, paths)
+            except (TelegramAPIError, OSError) as error:
+                log.warning("delivery failed, retrying: %s", error)
+                delay = RETRY_SECONDS
+            except Exception as error:  # noqa: BLE001
+                await alert(bot, settings, step.__name__, error)
+                delay = RETRY_SECONDS
         await asyncio.sleep(delay)

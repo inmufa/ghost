@@ -56,6 +56,10 @@ TEXTS = {
         "<b>Plan</b> for <b>{project}</b>. A team request, nothing has been done yet."
         "\n{lines}"
     ),
+    "loop.crashed": (
+        "<b>Ghost internal error</b> in {name}: {error}\n"
+        "It restarts by itself; this needs a code fix."
+    ),
     "plan.started": "Plan approved, starting",
     "plan.skipped": "Plan skipped",
     "button.run": "Run it",

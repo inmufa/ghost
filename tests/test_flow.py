@@ -18,7 +18,7 @@ from ghost import (
     waits,
     worker,
 )
-from ghost.bot import waitloop
+from ghost.bot import supervise, waitloop
 from ghost.bot.handlers.controls import show_queue
 
 FAKE_CLAUDE = textwrap.dedent(
@@ -255,3 +255,19 @@ def test_personal_chat_plans_are_dropped_silently(paths):
     worker.finish(paths, run_file, "kigo", "", outcome="skipped", as_plan=False)
     assert not outbox.waiting(paths)
     assert not list(paths.plans.glob("*.json"))
+
+
+async def test_a_crashing_loop_is_reported_and_restarted(settings_for, paths):
+    runs = []
+
+    async def flaky():
+        runs.append(1)
+        if len(runs) == 1:
+            msg = "boom"
+            raise TypeError(msg)
+
+    bot = SimpleNamespace(send_message=AsyncMock())
+    supervise.RESTART_SECONDS = 0
+    await supervise.supervise("demo", flaky, bot, settings_for(paths))
+    assert len(runs) == 2
+    assert "boom" in bot.send_message.call_args.args[1]
