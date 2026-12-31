@@ -93,7 +93,7 @@ def similar(
     return hits
 
 
-def create(
+def create(  # noqa: PLR0913
     paths: StatePaths,
     slug: str,
     *,
@@ -101,13 +101,14 @@ def create(
     kind: str = "general",
     repo: str = "",
     separate: bool = False,
+    make_folder: bool = False,
 ) -> Saved:
     slug = slugify(slug)
     if slug == GENERAL:
         msg = "'general' is the orchestrator itself"
         raise ValueError(msg)
     folder = Path(repo).expanduser().resolve() if repo else TASKS_HOME / slug
-    if repo and not folder.is_dir():
+    if repo and not folder.is_dir() and not (make_folder and folder.parent.is_dir()):
         msg = f"folder does not exist: {folder}"
         raise ValueError(msg)
     title = title or slug.replace("-", " ").capitalize()

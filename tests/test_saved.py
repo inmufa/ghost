@@ -58,3 +58,12 @@ def test_model_follows_the_level_and_the_limits():
     assert policy.pick("hard", _usage(95, 30), now=9_500) == ("opus", "high")
     assert policy.parallel(_usage(20, 30)) == 3
     assert policy.parallel(_usage(20, 85)) == 1
+
+
+def test_a_new_project_gets_its_folder_only_when_asked(paths, tmp_path):
+    folder = tmp_path / "fresh"
+    with pytest.raises(ValueError, match="folder does not exist"):
+        saved.create(paths, "fresh", repo=str(folder))
+    item = saved.create(paths, "fresh", repo=str(folder), make_folder=True)
+    assert folder.is_dir()
+    assert item.repo == str(folder)

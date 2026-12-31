@@ -104,6 +104,7 @@ def cmd_new(app: App, args: argparse.Namespace) -> int:
         kind=args.kind or ("code" if args.dir else "general"),
         repo=args.dir or "",
         separate=args.separate,
+        make_folder=args.new_folder,
     )
     print("created: " + _line(app, item, {}))
     return 0
@@ -386,6 +387,7 @@ def _task_commands(sub: argparse._SubParsersAction) -> None:
     new.add_argument("--title")
     new.add_argument("--kind", choices=saved.KINDS)
     new.add_argument("--dir", help="project folder; default is ~/tasks/<task>")
+    new.add_argument("--new-folder", action="store_true", help="make the --dir")
     new.add_argument("--separate", action="store_true", help="allow a look-alike")
 
     run = sub.add_parser("run", help="send a request to a task's session")
