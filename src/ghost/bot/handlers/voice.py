@@ -42,7 +42,7 @@ async def voice_command(
         await message.answer(t("voice.empty"))
         return
     project, body = address(paths, message, heard, registry.get())
-    await message.reply(
+    shown = await message.reply(
         t("voice.heard", heard=esc(heard), tag=tag(project or "")),
         disable_notification=True,
     )
@@ -52,4 +52,5 @@ async def voice_command(
         paths,
         project,
         t("voice.caution", text=body),
+        {"chat_id": shown.chat.id, "message_id": shown.message_id, "text": heard},
     )

@@ -24,7 +24,7 @@ from ghost import (
     slots,
     suggestions,
 )
-from ghost.bot import layout, topics
+from ghost.bot import heard, layout, topics
 from ghost.bot.formatting import esc, to_html
 from ghost.bot.keyboards import (
     account_keyboard,
@@ -85,9 +85,14 @@ async def deliver_outbox(bot: Bot, settings: Settings, paths: StatePaths) -> Non
         reply_to = outbox.reply_of(file)
         slot = outbox.slot_of(file)
         parts = layout.parts(text) if text else []
+        done = outbox.sent_parts(file)
+        notes = []
         if run := outbox.run_of(file):
             await clear(bot, paths, run)
-        done = outbox.sent_parts(file)
+            notes = heard.of(paths, run)
+        merged = heard.quoted(parts[0], notes) if parts and not done else None
+        if merged:
+            parts[0] = merged
         branches = pushes.waiting(paths, slot) if slot else []
         for index, part in enumerate(parts):
             if index < done:
@@ -106,6 +111,8 @@ async def deliver_outbox(bot: Bot, settings: Settings, paths: StatePaths) -> Non
             if slot:
                 slots.link(paths, sent, slot)
             outbox.mark_sent(file, index + 1)
+        if merged:
+            await heard.clear(bot, paths, run, notes)
         outbox.drop(file)
 
 

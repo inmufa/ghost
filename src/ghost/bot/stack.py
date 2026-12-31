@@ -8,7 +8,7 @@ from aiogram.exceptions import TelegramAPIError
 from aiogram.types import Message, ReactionTypeEmoji
 
 from ghost import control, files, inbox, intent, runner, slots, suggestions
-from ghost.bot import topics
+from ghost.bot import heard, topics
 from ghost.bot.formatting import esc
 from ghost.bot.progress import tag, track
 from ghost.locales import t
@@ -86,6 +86,7 @@ async def flush(bot: Bot, paths: StatePaths) -> int:
     if any(e.get("allow_push") for e in entries):
         payload["allow_push"] = True
     run_file = runner.launch(paths, payload, project)
+    heard.keep(paths, run_file.stem, entries)
     sent = await topics.post(
         bot,
         paths,
@@ -157,6 +158,7 @@ async def submit(
     paths: StatePaths,
     project: str | None,
     text: str,
+    transcript: dict | None = None,
 ) -> None:
     """Feed the live session, else queue; queued messages run together when idle."""
     slot = resolve(paths, message, project)
@@ -173,8 +175,10 @@ async def submit(
         "allow_push": intent.asks_push(text),
         "chat_id": message.chat.id,
         "reply_to": message.message_id if same_place else None,
+        "heard": transcript,
     }
-    if inbox.offer(paths, entry):
+    if key := inbox.offer(paths, entry):
+        heard.keep(paths, key, [entry])
         await _seen(bot, message)
         return
     control.stack(paths, entry)

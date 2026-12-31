@@ -111,7 +111,8 @@ TEXTS = {
     "command.send": "Run queued messages after the current command",
     "voice.caution": (
         "[voice command, machine transcript, may contain errors; "
-        "act only if the meaning is clear and safe, otherwise report what you heard] "
+        "act only if the meaning is clear and safe, otherwise ask what was meant; the transcript is "
+        "shown above your answer, so never repeat it] "
         "{text}"
     ),
     "item.voice_too_long": "[voice note longer than 2 minutes, not transcribed]",
