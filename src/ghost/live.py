@@ -91,7 +91,7 @@ class _Listener:
         return self.misses > GONE
 
 
-def run(
+def run(  # noqa: PLR0913
     paths: StatePaths,
     session: str,
     *,
@@ -99,6 +99,7 @@ def run(
     project: str,
     prompt: str,
     on_waiting: Callable[[], None],
+    on_poll: Callable[[], None] = lambda: None,
 ) -> Outcome:
     """Ask the open session, pass on what the owner adds, return when all is answered."""
     folder = _folder(paths, session)
@@ -109,6 +110,7 @@ def run(
     inbox.open_live(paths, key, project)
     while open_names:
         time.sleep(POLL)
+        on_poll()
         if paths.interrupt_flag.exists():
             paths.interrupt_flag.unlink(missing_ok=True)
             for name in open_names:

@@ -50,14 +50,14 @@ def test_stream_log_roundtrip_and_render(paths):
     from ghost.bot import progress  # noqa: PLC0415
 
     file = paths.activity / "k"
-    session._log(
+    session.log_steps(
         file,
         {
             "type": "assistant",
             "message": {"content": [{"type": "text", "text": "a <b>"}]},
         },
     )
-    session._log(
+    session.log_steps(
         file,
         {
             "type": "assistant",

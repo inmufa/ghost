@@ -182,7 +182,7 @@ def _on_result(live: _Live, event: dict, out: Outcome) -> None:
         live.feed(entry)
 
 
-def _log(activity_file: Path | None, event: dict) -> None:
+def log_steps(activity_file: Path | None, event: dict) -> None:
     if not activity_file:
         return
     entries = activity.entries_of(event)
@@ -287,4 +287,4 @@ def _read(state: _Live, out: Outcome, activity_file: Path | None) -> None:
         _track_tools(state, event)
         if tokens := activity.context_of(event):
             out.tokens = tokens
-        _log(activity_file, event)
+        log_steps(activity_file, event)

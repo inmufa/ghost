@@ -68,6 +68,10 @@ TEXTS = {
     ),
     "live.compact": "This session is open in a window; it compacts there by itself.",
     "live.gone": "The window closed before the session answered. Send it again.",
+    "mirror.ask": "<blockquote expandable><b>In the window:</b> {text}</blockquote>",
+    "mirror.continues": "<b>The session continues in its window</b>",
+    "mirror.stopped": "<i>stopped</i>",
+    "mirror.failed": "<i>ended with an error</i>",
     "topic.ready": "<b>{title}</b>\nWrite here to talk to this session.\n<i>{folder}</i>",
     "topic.linked": (
         "<b>{title}</b>\nThis is the session open in your window. Write here and it "

@@ -32,6 +32,7 @@ They share small files in `~/.local/state/ghost`. Model and effort follow the ta
 - Only the allowlisted Telegram ID can command it, and only in a private chat. Everyone else gets no reply.
 - Messages from team members are requests to evaluate, never commands.
 - Work happens on a branch. Pushing, merging and deploying need your word or the Push button.
+- Work typed into an open, linked window shows up in its topic: the request with the current step, then the answer, without a sound.
 - Each project has its own policy in `config/projects.json`: where its delivery ends once pushing is approved.
 - Anything meant for another person is a draft first. It goes out only after you press Send.
 

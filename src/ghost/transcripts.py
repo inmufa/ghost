@@ -44,6 +44,35 @@ def read(file: Path) -> Transcript:
     )
 
 
+class Tail:
+    """New main-conversation events of a session file, read as they are written."""
+
+    def __init__(self, file: Path, offset: int | None = None) -> None:
+        self.file = file
+        self.offset = file.stat().st_size if offset is None else offset
+
+    def events(self) -> list[dict]:
+        try:
+            with self.file.open("rb") as source:
+                source.seek(self.offset)
+                new = source.read()
+        except OSError:
+            return []
+        whole = new[: new.rfind(b"\n") + 1]
+        self.offset += len(whole)
+        found = []
+        for line in whole.splitlines():
+            if b'"assistant"' not in line:
+                continue
+            try:
+                event = json.loads(line)
+            except ValueError:
+                continue
+            if isinstance(event, dict) and not event.get("isSidechain"):
+                found.append(event)
+        return found
+
+
 def recent(config_dir: Path, count: int, skip: set[str]) -> list[Transcript]:
     files = (config_dir.expanduser() / "projects").glob("*/*.jsonl")
     newest = sorted(files, key=lambda f: f.stat().st_mtime, reverse=True)

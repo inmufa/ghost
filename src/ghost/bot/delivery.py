@@ -59,9 +59,12 @@ async def send_report(  # noqa: PLR0913
     *,
     reply_to: int | None = None,
     closing: bool = False,
+    silent: bool = False,
     markup: InlineKeyboardMarkup | None = None,
 ) -> int:
     extra = {"reply_parameters": topics.anchor(reply_to), "reply_markup": markup}
+    if silent:
+        extra["disable_notification"] = True
     tail = footer(slot) if closing else ""
     try:
         sent = await topics.post(bot, paths, chat_id, slot, part.html + tail, **extra)

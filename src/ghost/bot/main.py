@@ -14,6 +14,7 @@ from ghost.bot.delivery import delivery_loop
 from ghost.bot.handlers import build_router
 from ghost.bot.middlewares.allowlist import AllowlistMiddleware
 from ghost.bot.middlewares.markdown import BoldMiddleware
+from ghost.bot.mirroring import mirror_loop
 from ghost.bot.supervise import supervise
 from ghost.bot.waitloop import wait_loop
 from ghost.locales import t
@@ -85,6 +86,9 @@ async def run() -> None:
     waiting = asyncio.create_task(
         supervise("waits", lambda: wait_loop(bot, settings, paths), bot, settings)
     )
+    windows = asyncio.create_task(
+        supervise("windows", lambda: mirror_loop(bot, settings, paths), bot, settings)
+    )
     try:
         await dispatcher.start_polling(
             bot, allowed_updates=dispatcher.resolve_used_update_types()
@@ -92,4 +96,5 @@ async def run() -> None:
     finally:
         delivery.cancel()
         waiting.cancel()
+        windows.cancel()
         await bot.session.close()

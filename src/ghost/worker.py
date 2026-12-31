@@ -232,6 +232,13 @@ def _in_window(job: Job, session_id: str) -> tuple[str, str, dict]:
     if job.payload.get("compact"):
         return t("live.compact"), "ok", {}
     asked = str(job.payload.get("text", ""))
+    tail = transcripts.Tail(transcripts.find(job.config_dir, session_id))
+    activity_file = job.paths.activity / job.claimed.stem
+
+    def show_steps() -> None:
+        for event in tail.events():
+            session.log_steps(activity_file, event)
+
     out = live.run(
         job.paths,
         session_id,
@@ -239,6 +246,7 @@ def _in_window(job: Job, session_id: str) -> tuple[str, str, dict]:
         project=slug,
         prompt=prompts.message(job.payload),
         on_waiting=lambda: outbox.put(job.paths, t("live.waiting"), slot=slug),
+        on_poll=show_steps,
     )
     if out.error and not out.text:
         return t("live.gone"), "failed", {}
