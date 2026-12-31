@@ -288,8 +288,10 @@ def _settle(
     """Hand the result over; returns the final status."""
     report, outcome, _ = result
     as_plan = bool(job and job.is_plan and outcome == "ok")
-    if as_plan and report.strip() == NOT_WORK:
-        as_plan, outcome = False, "skipped"
+    if as_plan and report.strip().startswith(NOT_WORK):
+        report = report.strip().removeprefix(NOT_WORK).strip()
+        if not report:
+            as_plan, outcome = False, "skipped"
     if job and not job.is_plan and job.item.kind == "code":
         pushes.refresh(paths, job.item.slug, job.item.repo)
     head = gitinfo.head(job.item.repo) if job and as_plan else ""

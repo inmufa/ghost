@@ -8,7 +8,7 @@ from ghost.paths import StatePaths
 
 DEFAULT_DIR = Path.home() / ".claude"
 LIMIT_TEXT = re.compile(
-    r"usage limit|rate limit|hit your limit|limit reached|limit will reset|"
+    r"usage limit|rate limit|hit your (?:[\w-]+ )?limit|limit reached|limit will reset|"
     r"out of extra usage",
     re.IGNORECASE,
 )

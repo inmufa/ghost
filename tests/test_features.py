@@ -14,7 +14,7 @@ from ghost import (
     slots,
 )
 from ghost.activity import of_event, result_of
-from ghost.bot.progress import activity_of, latest, orphaned
+from ghost.bot.progress import activity_of, orphaned, render
 from ghost.watcher.approvals import target_of
 
 
@@ -93,7 +93,7 @@ def test_digest_is_silent_when_empty_and_sent_once_per_slot(paths):
     assert digest.current_slot(evening) is not None
     assert digest.tick(paths, evening) is False
     ledger.create(paths, "1", "kigo", {"text": "do it"})
-    ledger.set_status(paths, "1", "ok")
+    ledger.set_status(paths, "1", "timeout")
     later = time.time() + 7 * 86400
     later = later - later % 86400 + 12 * 3600  # midday UTC: always inside a slot
     assert digest.current_slot(later) is not None
@@ -152,8 +152,13 @@ def test_a_push_is_approved_only_by_the_owners_own_words():
 def test_progress_shows_the_newest_step():
     entries = [
         {"kind": "text", "text": "hello"},
-        {"kind": "tool", "text": "Bash", "detail": "b"},
-        {"kind": "other"},
+        {"kind": "tool", "text": "running a command", "detail": "a < b"},
+        {"kind": "text", "text": "the final answer"},
+        {},
     ]
-    assert "Bash" in latest(entries)
-    assert latest([]) == ""
+    shown = render(entries, 125)
+    assert shown.startswith("hello\n▸ running a command · 2m\n<blockquote")
+    assert "a &lt; b" in shown
+    assert "final answer" not in shown
+    assert render([], 0) == "thinking"
+    assert render(entries[2:], 0) == "thinking"

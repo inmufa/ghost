@@ -42,8 +42,9 @@ async def voice_command(
         await message.answer(t("voice.empty"))
         return
     project, body = address(paths, message, heard, registry.get())
-    heard_note = await message.reply(
-        t("voice.heard", heard=esc(heard), tag=tag(project or ""))
+    await message.reply(
+        t("voice.heard", heard=esc(heard), tag=tag(project or "")),
+        disable_notification=True,
     )
     await submit(
         message,
@@ -51,5 +52,4 @@ async def voice_command(
         paths,
         project,
         t("voice.caution", text=body),
-        cleanup=[heard_note.message_id],
     )

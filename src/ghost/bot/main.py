@@ -6,7 +6,7 @@ from aiogram.client.default import DefaultBotProperties
 from aiogram.enums import ParseMode
 from aiogram.types import BotCommand
 
-from ghost.bot import topics
+from ghost.bot import progress, topics
 from ghost.bot.delivery import delivery_loop
 from ghost.bot.handlers import build_router
 from ghost.bot.middlewares.allowlist import AllowlistMiddleware
@@ -60,6 +60,7 @@ async def run() -> None:
     dispatcher.include_router(build_router())
     await bot.set_my_commands(COMMANDS)
     await topics.setup(bot, paths)
+    progress.resume(bot, paths)
     delivery = asyncio.create_task(
         supervise(
             "delivery", lambda: delivery_loop(bot, settings, paths), bot, settings

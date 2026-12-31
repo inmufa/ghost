@@ -31,7 +31,6 @@ async def answer(
         "kind": "owner",
         "chat_id": query.message.chat.id,
         "reply_to": query.message.message_id,
-        "cleanup": [],
     }
     paths = slots.scoped(paths, slots.name_of(data["project"]))
     control.stack(paths, entry)

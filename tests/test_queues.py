@@ -14,7 +14,7 @@ def test_outbox_put_then_waiting(paths):
 
 def test_outbox_chunks_long_text():
     parts = outbox.chunks("a" * 9000)
-    assert [len(part) for part in parts] == [3900, 3900, 1200]
+    assert [len(part) for part in parts] == [3600, 3600, 1800]
 
 
 def test_pending_announces_once_then_approves(paths):

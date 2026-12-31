@@ -19,7 +19,7 @@ from ghost import (
     reminders,
     slots,
 )
-from ghost.bot import topics
+from ghost.bot import layout, topics
 from ghost.bot.formatting import esc, to_html
 from ghost.bot.keyboards import (
     account_keyboard,
@@ -29,8 +29,9 @@ from ghost.bot.keyboards import (
     push_keyboard,
     question_keyboard,
 )
+from ghost.bot.layout import Part
 from ghost.bot.limitline import footer
-from ghost.bot.progress import FINAL, track
+from ghost.bot.progress import FINAL, clear, track
 from ghost.bot.stack import flush_if_idle
 from ghost.bot.supervise import alert
 from ghost.locales import t
@@ -40,8 +41,10 @@ from ghost.watcher import notice
 
 log = logging.getLogger(__name__)
 IDLE_SECONDS = 1
+BUTTON_WIDTH = 32
 RETRY_SECONDS = 15
 PLAN_LIMIT = 3500
+TEAM = "team_batch"
 
 
 async def send_report(  # noqa: PLR0913
@@ -49,7 +52,7 @@ async def send_report(  # noqa: PLR0913
     paths: StatePaths,
     chat_id: int,
     slot: str,
-    part: str,
+    part: Part,
     *,
     reply_to: int | None = None,
     closing: bool = False,
@@ -58,12 +61,10 @@ async def send_report(  # noqa: PLR0913
     extra = {"reply_parameters": topics.anchor(reply_to), "reply_markup": markup}
     tail = footer(slot) if closing else ""
     try:
-        sent = await topics.post(
-            bot, paths, chat_id, slot, to_html(part) + tail, **extra
-        )
+        sent = await topics.post(bot, paths, chat_id, slot, part.html + tail, **extra)
     except TelegramBadRequest:
         sent = await topics.post(
-            bot, paths, chat_id, slot, part, parse_mode=None, **extra
+            bot, paths, chat_id, slot, part.plain, parse_mode=None, **extra
         )
     return sent.message_id
 
@@ -73,9 +74,14 @@ async def deliver_outbox(bot: Bot, settings: Settings, paths: StatePaths) -> Non
         text = file.read_text().strip()
         reply_to = outbox.reply_of(file)
         slot = outbox.slot_of(file)
-        parts = outbox.chunks(text) if text else []
+        parts = layout.parts(text) if text else []
+        if run := outbox.run_of(file):
+            await clear(bot, paths, run)
+        done = outbox.sent_parts(file)
         branches = pushes.waiting(paths, slot) if slot else []
         for index, part in enumerate(parts):
+            if index < done:
+                continue
             last = index == len(parts) - 1
             sent = await send_report(
                 bot,
@@ -89,9 +95,8 @@ async def deliver_outbox(bot: Bot, settings: Settings, paths: StatePaths) -> Non
             )
             if slot:
                 slots.link(paths, sent, slot)
-        file.unlink()
-        for side in (".reply", ".slot"):
-            file.with_suffix(side).unlink(missing_ok=True)
+            outbox.mark_sent(file, index + 1)
+        outbox.drop(file)
 
 
 async def announce_started(bot: Bot, settings: Settings, paths: StatePaths) -> None:
@@ -125,7 +130,7 @@ async def announce_plans(bot: Bot, settings: Settings, paths: StatePaths) -> Non
     for plan in plans.unannounced(paths):
         spotted = esc(notice.lines(plan.items))
         head = t("plan.head", project=esc(plan.project), lines=spotted)
-        body = to_html(plan.text[:PLAN_LIMIT])
+        body = layout.fold(plan.text[:PLAN_LIMIT])
         slot = slots.name_of(plan.project)
         sent = await topics.post(
             bot,
@@ -141,14 +146,21 @@ async def announce_plans(bot: Bot, settings: Settings, paths: StatePaths) -> Non
 
 async def announce_questions(bot: Bot, settings: Settings, paths: StatePaths) -> None:
     for question in questions.unannounced(paths):
-        head = t("ask.head", project=esc(question.project), question=esc(question.text))
+        options = question.options
+        if long := any(len(option) > BUTTON_WIDTH for option in options):
+            options = [str(number) for number in range(1, len(options) + 1)]
+        listed = "\n".join(
+            f"{number}. {option}" for number, option in enumerate(question.options, 1)
+        )
+        text = f"{question.text}\n\n{listed}" if long else question.text
+        head = t("ask.head", project=esc(question.project), question=esc(text))
         await topics.post(
             bot,
             paths,
             settings.REPORT_CHAT_ID,
             slots.name_of(question.project),
             to_html(head),
-            reply_markup=question_keyboard(question.key, question.options),
+            reply_markup=question_keyboard(question.key, options),
         )
         questions.mark_announced(paths, question.key)
 
@@ -156,10 +168,17 @@ async def announce_questions(bot: Bot, settings: Settings, paths: StatePaths) ->
 async def announce_limits(bot: Bot, settings: Settings, paths: StatePaths) -> None:
     current = accounts.active(paths, settings.ACCOUNTS)
     others = [name for name in settings.ACCOUNTS if name != current]
+    told: set[str] = set()
     for file in sorted(paths.limited.glob("*.json")):
         hit = json.loads(file.read_text())
         if hit.get("announced"):
+            told.add(hit["text"])
             continue
+        await clear(bot, paths, hit["key"])
+        if hit.get("kind") == TEAM and hit["text"] in told:
+            file.write_text(json.dumps({**hit, "announced": True}))
+            continue
+        told.add(hit["text"])
         await topics.post(
             bot,
             paths,

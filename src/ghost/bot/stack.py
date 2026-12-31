@@ -1,3 +1,4 @@
+import asyncio
 import contextlib
 import json
 import logging
@@ -17,6 +18,7 @@ from ghost.projects import Project, route
 log = logging.getLogger(__name__)
 QUOTE_LIMIT = 4000
 SEEN = "👀"
+_notice_lock = asyncio.Lock()
 
 
 def with_quote(message: Message, text: str) -> str:
@@ -48,6 +50,11 @@ async def drop_notice(bot: Bot, paths: StatePaths) -> None:
 
 async def _show_queued(bot: Bot, message: Message, paths: StatePaths) -> None:
     """One 'Queued (N)' notice for the whole stack, edited instead of repeated."""
+    async with _notice_lock:
+        await _update_notice(bot, message, paths)
+
+
+async def _update_notice(bot: Bot, message: Message, paths: StatePaths) -> None:
     text = t("stack.queued", count=len(control.stacked(paths)))
     notice = _notice(paths)
     if notice:
@@ -56,16 +63,9 @@ async def _show_queued(bot: Bot, message: Message, paths: StatePaths) -> None:
                 text, chat_id=notice["chat_id"], message_id=notice["message_id"]
             )
         return
-    sent = await message.reply(text)
+    sent = await message.reply(text, disable_notification=True)
     body = {"chat_id": sent.chat.id, "message_id": sent.message_id}
     paths.stack_notice.write_text(json.dumps(body))
-
-
-async def _cleanup(bot: Bot, entries: list[dict]) -> None:
-    for entry in entries:
-        for message_id in entry.get("cleanup", []):
-            with contextlib.suppress(TelegramAPIError):
-                await bot.delete_message(entry["chat_id"], message_id)
 
 
 async def flush(bot: Bot, paths: StatePaths) -> int:
@@ -92,9 +92,9 @@ async def flush(bot: Bot, paths: StatePaths) -> int:
         paths.slot,
         t("ack", tag=tag(project or "")),
         reply_parameters=topics.anchor(last.get("reply_to")),
+        disable_notification=True,
     )
     slots.link(paths, sent.message_id, paths.slot)
-    await _cleanup(bot, entries)
     track(bot, sent, paths, run_file.stem)
     return len(entries)
 
@@ -156,8 +156,6 @@ async def submit(
     paths: StatePaths,
     project: str | None,
     text: str,
-    *,
-    cleanup: list[int] | None = None,
 ) -> None:
     """Feed the live session, else queue; queued messages run together when idle."""
     slot = resolve(paths, message, project)
@@ -174,11 +172,9 @@ async def submit(
         "allow_push": intent.asks_push(text),
         "chat_id": message.chat.id,
         "reply_to": message.message_id if same_place else None,
-        "cleanup": list(cleanup or []),
     }
     if inbox.offer(paths, entry):
         await _seen(bot, message)
-        await _cleanup(bot, [entry])
         return
     control.stack(paths, entry)
     if busy(paths):

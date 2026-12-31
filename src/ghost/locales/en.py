@@ -22,6 +22,7 @@ TEXTS = {
         "/doctor - health check"
     ),
     "unknown": "Send text, a voice note or a file. /help lists the rest.",
+    "unknown.command": "There is no {given}. Did you mean {close}?",
     "ack": "Got it{tag}.",
     "project.tag": " (<b>{project}</b>)",
     "status": (
@@ -99,7 +100,7 @@ TEXTS = {
     "voice.too_long": "That voice note is too long. Keep it under 2 minutes.",
     "voice.low_memory": "Not enough free memory to transcribe. Send text.",
     "voice.empty": "I could not make out any words. Try again or send text.",
-    "voice.heard": "<b>Heard</b>: <i>{heard}</i>{tag}",
+    "voice.heard": "<blockquote expandable>{heard}</blockquote>{tag}",
     "stack.combined": (
         "The owner sent several messages while earlier work was running. "
         "Handle them together, in order:\n{texts}"

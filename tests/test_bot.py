@@ -109,6 +109,7 @@ async def test_a_file_with_a_caption_is_saved_and_queued(paths, monkeypatch):
     message = SimpleNamespace(
         document=document,
         photo=None,
+        media_group_id=None,
         caption="kigo check my tasks",
         message_id=5,
         chat=SimpleNamespace(id=1),

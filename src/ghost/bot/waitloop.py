@@ -56,7 +56,6 @@ def settle(
             "kind": "owner",
             "chat_id": settings.REPORT_CHAT_ID,
             "reply_to": None,
-            "cleanup": [],
         }
         sp = slots.scoped(paths, slots.name_of(wait.project))
         if not inbox.offer(sp, entry):

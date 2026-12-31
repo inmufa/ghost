@@ -29,10 +29,17 @@ def finish(  # noqa: PLR0913
         plans.save(paths, claimed.stem, name, report, payload.get("items", []), head)
     elif outcome == "limit":
         hit = {"key": claimed.stem, "project": name, "text": report}
+        hit["kind"] = payload.get("kind") or "owner"
         (paths.limited / f"{claimed.stem}.json").write_text(json.dumps(hit))
     elif outcome != "skipped":
         line = t("report.line", name=name, report=report)
-        outbox.put(paths, line, reply_to=payload.get("reply_to"), slot=paths.slot)
+        outbox.put(
+            paths,
+            line,
+            reply_to=payload.get("reply_to"),
+            slot=paths.slot,
+            run=claimed.stem,
+        )
     if outcome == "ok" and payload.get("kind", "owner") in TRACKED_KINDS:
         ask = str(payload.get("text") or payload.get("plan") or "")
         followups.track(paths, claimed.stem, name, ask, report)

@@ -87,7 +87,7 @@ def _scope(message: Message, paths: StatePaths) -> str:
     return named or topics.slug_of(paths, message)
 
 
-@router.message(Command("new"))
+@router.message(Command("new", "clear"))
 async def new_chat(message: Message, paths: StatePaths) -> None:
     project = _scope(message, paths) or slots.GENERAL
     runs = chat.drop(paths, project)

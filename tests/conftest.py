@@ -1,6 +1,16 @@
 import pytest
 
 from ghost.paths import StatePaths
+from ghost.settings import get_settings
+
+
+@pytest.fixture(autouse=True)
+def own_state(tmp_path, monkeypatch):
+    """Tests never read the state of the installed Ghost."""
+    monkeypatch.setenv("STATE_DIR", str(tmp_path / "own-state"))
+    get_settings.cache_clear()
+    yield
+    get_settings.cache_clear()
 
 
 @pytest.fixture

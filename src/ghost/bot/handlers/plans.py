@@ -3,7 +3,7 @@ from aiogram.types import CallbackQuery, Message
 
 from ghost import gitinfo, plans, runner, slots
 from ghost.bot.callbacks import PlanCb
-from ghost.bot.progress import track
+from ghost.bot.progress import show, track
 from ghost.locales import t
 from ghost.paths import StatePaths
 from ghost.projects import ProjectRegistry
@@ -22,6 +22,7 @@ async def _settle(query: CallbackQuery, label_key: str) -> None:
 async def run_plan(
     query: CallbackQuery,
     callback_data: PlanCb,
+    bot: Bot,
     paths: StatePaths,
     registry: ProjectRegistry,
 ) -> None:
@@ -42,8 +43,11 @@ async def run_plan(
         "plan": plan.text,
         "allow_push": True,
     }
-    runner.launch(paths, payload, plan.project)
+    run_file = runner.launch(paths, payload, plan.project)
     await _settle(query, "plan.started")
+    if isinstance(query.message, Message):
+        slot = slots.name_of(plan.project)
+        await show(bot, paths, query.message, slot, run_file.stem)
 
 
 @router.callback_query(PlanCb.filter(F.action == "skip"))

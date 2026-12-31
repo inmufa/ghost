@@ -1,9 +1,9 @@
 from aiogram import Bot, Router
 from aiogram.types import CallbackQuery, Message
 
-from ghost import pushes, runner, slots
+from ghost import pushes, runner
 from ghost.bot.callbacks import PushCb
-from ghost.bot.progress import track
+from ghost.bot.progress import show
 from ghost.locales import t
 from ghost.paths import StatePaths
 
@@ -23,5 +23,4 @@ async def approve(
     if payload is None:
         return
     run_file = runner.launch(paths, payload, slot)
-    sent = await query.message.answer(t("progress.queued"))
-    track(bot, sent, slots.scoped(paths, slot), run_file.stem)
+    await show(bot, paths, query.message, slot, run_file.stem)
