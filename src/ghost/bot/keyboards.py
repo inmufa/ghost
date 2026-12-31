@@ -5,6 +5,7 @@ from ghost import models
 from ghost.bot.callbacks import (
     AccountCb,
     AdoptCb,
+    AllowCb,
     ApprovalCb,
     AskCb,
     ControlCb,
@@ -128,6 +129,16 @@ def suggestion_keyboard(task: str, key: str) -> InlineKeyboardMarkup:
         builder.button(
             text=t(f"suggest.{action}"),
             callback_data=SuggestCb(action=action, task=task, key=key),
+        )
+    return builder.as_markup()
+
+
+def allow_keyboard(task: str, key: str) -> InlineKeyboardMarkup:
+    builder = InlineKeyboardBuilder()
+    for action in ("yes", "no"):
+        builder.button(
+            text=t(f"allow.{action}"),
+            callback_data=AllowCb(action=action, task=task, key=key),
         )
     return builder.as_markup()
 

@@ -17,10 +17,9 @@ async def approve(
     slot = callback_data.slot
     payload = pushes.approve(paths, slot)
     await query.answer(t("push.started" if payload else "push.stale"))
+    run_file = runner.launch(paths, payload, slot) if payload else None
     if not isinstance(query.message, Message):
         return
     await query.message.edit_reply_markup(reply_markup=None)
-    if payload is None:
-        return
-    run_file = runner.launch(paths, payload, slot)
-    await show(bot, paths, query.message, slot, run_file.stem)
+    if run_file:
+        await show(bot, paths, query.message, slot, run_file.stem)

@@ -12,6 +12,8 @@ from ghost import (
     followups,
     hold,
     ledger,
+    mirror,
+    offers,
     outbox,
     pending,
     plans,
@@ -25,6 +27,7 @@ from ghost.bot import layout, topics
 from ghost.bot.formatting import esc, to_html
 from ghost.bot.keyboards import (
     account_keyboard,
+    allow_keyboard,
     approval_keyboard,
     followup_keyboard,
     plan_keyboard,
@@ -135,6 +138,24 @@ async def announce_suggested(bot: Bot, settings: Settings, paths: StatePaths) ->
             reply_markup=suggestion_keyboard(item["task"], item["key"]),
         )
         suggestions.mark_announced(paths, item)
+
+
+async def announce_refused(bot: Bot, settings: Settings, paths: StatePaths) -> None:
+    """Steps a task was refused, in full, with an Allow button."""
+    for item in offers.unannounced(paths.refused):
+        listed = "\n".join(
+            f"<pre>{esc(mirror.redact(step['text']))}</pre>"
+            for step in item["payload"]["steps"]
+        )
+        await topics.post(
+            bot,
+            paths,
+            settings.REPORT_CHAT_ID,
+            item["task"],
+            t("allow.head", steps=listed),
+            reply_markup=allow_keyboard(item["task"], item["key"]),
+        )
+        offers.mark_announced(paths.refused, item)
 
 
 async def release_held(_bot: Bot, settings: Settings, paths: StatePaths) -> None:
@@ -249,6 +270,7 @@ STEPS = (
     release_held,
     announce_started,
     deliver_outbox,
+    announce_refused,
     _flush,
     announce_pending,
     announce_plans,

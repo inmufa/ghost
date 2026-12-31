@@ -25,6 +25,7 @@ PLAIN_FIELDS = {
     "continued",
     "level",
     "allow_push",
+    "allow",
 }
 PUSH_NOTE = "[Pushing is approved for this request.]"
 PLAN_NOTE = (

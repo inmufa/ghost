@@ -26,6 +26,7 @@ from ghost import (
     policy,
     prompts,
     pushes,
+    refusals,
     runlog,
     saved,
     session,
@@ -154,6 +155,7 @@ def command_for(
             router=job.is_router,
             allow_push=bool(job.payload.get("allow_push")),
         ),
+        allow=refusals.rules(job.payload.get("allow") or []),
     )
 
 
@@ -293,6 +295,8 @@ def work(job: Job) -> tuple[str, str, dict]:
         seed = chat.seed(job.paths, slug)
         prompt = prompts.opening(job.paths, slug, job.payload, seed)
     out = execute(job, prompt, session_id, resume=exists)
+    if not job.is_router:
+        refusals.keep(job.paths, slug, out.denials)
     report, outcome = verdict(out)
     if outcome == "ok":
         chat.remember(

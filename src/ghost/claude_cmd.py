@@ -77,6 +77,10 @@ def flags(
     ]
 
 
+def _settings(allow: list[str]) -> list[str]:
+    return ["--settings", json.dumps({"permissions": {"allow": allow}})]
+
+
 def build(  # noqa: PLR0913
     claude_bin: str,
     *,
@@ -88,6 +92,7 @@ def build(  # noqa: PLR0913
     rules: str,
     mcp_file: Path,
     mode_flags: list[str],
+    allow: list[str] | None = None,
 ) -> list[str]:
     return [
         claude_bin,
@@ -104,5 +109,6 @@ def build(  # noqa: PLR0913
         "--mcp-config",
         str(mcp_file),
         *(["--append-system-prompt", rules] if rules else []),
+        *(_settings(allow) if allow else []),
         *mode_flags,
     ]

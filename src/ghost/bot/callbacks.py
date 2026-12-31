@@ -56,6 +56,12 @@ class SuggestCb(CallbackData, prefix="sug"):
     key: str
 
 
+class AllowCb(CallbackData, prefix="alw"):
+    action: str
+    task: str
+    key: str
+
+
 class AdoptCb(CallbackData, prefix="adp"):
     session: str
 

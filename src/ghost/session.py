@@ -38,6 +38,7 @@ class Outcome:
     usage: dict = field(default_factory=dict)
     interrupted: bool = False
     timed_out: bool = False
+    denials: list = field(default_factory=list)
 
 
 @dataclass
@@ -160,6 +161,12 @@ def _on_result(live: _Live, event: dict, out: Outcome) -> None:
     out.text = "\n\n".join(part for part in (out.text, text) if part)
     out.error = bool(event.get("is_error"))
     out.session = str(event.get("session_id") or out.session)
+    seen = {item.get("tool_use_id") for item in out.denials}
+    out.denials += [
+        item
+        for item in event.get("permission_denials") or []
+        if item.get("tool_use_id") not in seen
+    ]
     raw = event.get("usage") or {}
     for name in USAGE_FIELDS:
         out.usage[name] = out.usage.get(name, 0) + int(raw.get(name) or 0)

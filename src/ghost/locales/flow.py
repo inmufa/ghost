@@ -58,6 +58,12 @@ TEXTS = {
     "suggest.started": "Starting",
     "suggest.skipped": "Skipped",
     "suggest.stale": "This one is no longer open",
+    "allow.head": "<b>This step was refused. Allow it once?</b>\n{steps}",
+    "allow.yes": "Allow",
+    "allow.no": "Skip",
+    "allow.started": "Allowed, running",
+    "allow.skipped": "Skipped",
+    "allow.stale": "This one is no longer open",
     "hold.on": (
         "**Claude limit reached.** New team messages wait until {until} and are "
         "then handled together."

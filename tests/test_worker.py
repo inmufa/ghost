@@ -9,9 +9,11 @@ from ghost import (
     chat,
     keys,
     ledger,
+    offers,
     outbox,
     prompts,
     pushes,
+    refusals,
     runner,
     saved,
     session,
@@ -39,7 +41,8 @@ FAKE = textwrap.dedent(
     (folder / f"{{sid}}.jsonl").touch()
     failed = "break" in text
     print(json.dumps({{"type": "result", "result": "boom" if failed else "done",
-                      "is_error": failed, "session_id": sid, "usage": {{}}}}))
+                      "is_error": failed, "session_id": sid, "usage": {{}},
+                      "permission_denials": json.loads(os.environ.get("FAKE_DENIED", "[]"))}}))
     """
 )
 
@@ -198,3 +201,20 @@ def test_keys_of_two_processes_differ(monkeypatch):
     first = keys.new()
     monkeypatch.setattr(keys.os, "getpid", lambda: 41_002)
     assert first < keys.new()
+
+
+def test_the_approval_lasts_one_run(paths, ghost, monkeypatch):
+    saved.create(paths, "flat")
+    denied = {"tool_name": "Bash", "tool_input": {"command": "rm a, b"}}
+    monkeypatch.setenv("FAKE_DENIED", json.dumps([denied]))
+    ghost("flat", text="clean up")
+    [item] = offers.unannounced(paths.refused)
+    payload = refusals.approve(paths, "flat", item["key"])
+    monkeypatch.setenv("FAKE_DENIED", "[]")
+    _, calls = ghost("flat", **payload)
+    allowed = json.loads(_after(calls[-1]["args"], "--settings"))
+    assert allowed == {"permissions": {"allow": ["Bash(rm a, b)"]}}
+    assert calls[-1]["text"].endswith("rm a, b")
+    _, calls = ghost("flat", text="more")
+    assert "--settings" not in calls[-1]["args"]
+    assert not offers.unannounced(paths.refused)

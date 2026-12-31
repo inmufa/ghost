@@ -245,11 +245,17 @@ class StatePaths:
     def suggested(self) -> Path:
         return self.root / "suggested"
 
+    @property
+    def refused(self) -> Path:
+        """Steps that wait for the owner's tap on Allow."""
+        return self.root / "refused"
+
     def ensure(self) -> None:
         for folder in (
             self.slots,
             self.live,
             self.suggested,
+            self.refused,
             self.waits,
             self.inbox,
             self.followups,
