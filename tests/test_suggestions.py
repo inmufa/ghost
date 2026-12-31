@@ -55,10 +55,13 @@ async def test_a_renamed_task_renames_its_topic(paths, settings_for, flat):
     paths.topics_on.touch()
     topic = SimpleNamespace(message_thread_id=70)
     bot = SimpleNamespace(
-        edit_forum_topic=AsyncMock(), create_forum_topic=AsyncMock(return_value=topic)
+        edit_forum_topic=AsyncMock(),
+        create_forum_topic=AsyncMock(return_value=topic),
+        send_message=AsyncMock(),
     )
     saved.update(paths, "flat", title="House", renamed=True)
     await topics.sync(bot, settings_for(paths), paths)
     await topics.sync(bot, settings_for(paths), paths)
     bot.edit_forum_topic.assert_awaited_once()
     assert bot.edit_forum_topic.await_args.kwargs["name"] == "House"
+    assert bot.send_message.await_count == bot.create_forum_topic.await_count > 0

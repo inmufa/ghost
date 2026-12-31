@@ -68,6 +68,11 @@ TEXTS = {
     ),
     "live.compact": "This session is open in a window; it compacts there by itself.",
     "live.gone": "The window closed before the session answered. Send it again.",
+    "topic.ready": "<b>{title}</b>\nWrite here to talk to this session.\n<i>{folder}</i>",
+    "topic.linked": (
+        "<b>{title}</b>\nThis is the session open in your window. Write here and it "
+        "answers here.\n<i>{folder}</i>"
+    ),
     "close.usage": "Send /close inside a topic, or <code>/close task-name</code>.",
     "close.done": (
         "Closed <b>{title}</b>. Its session is kept: ask me to continue "

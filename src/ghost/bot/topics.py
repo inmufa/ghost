@@ -1,6 +1,8 @@
 """One Telegram topic per task inside the private chat with the bot."""
 
+import html
 import logging
+from pathlib import Path
 
 from aiogram import Bot
 from aiogram.exceptions import TelegramAPIError, TelegramBadRequest
@@ -8,6 +10,7 @@ from aiogram.types import Message, ReplyParameters
 
 from ghost import chat, live, saved, transcripts
 from ghost.adopt import adopt
+from ghost.locales import t
 from ghost.paths import StatePaths
 from ghost.projects import load_projects
 from ghost.settings import Settings
@@ -73,6 +76,7 @@ async def sync(bot: Bot, settings: Settings, paths: StatePaths) -> None:
             settings.REPORT_CHAT_ID, item.title[:NAME_LIMIT]
         )
         saved.update(paths, item.slug, topic=topic.message_thread_id)
+        await greet(bot, settings, paths, item.slug)
 
 
 async def take_remote(_bot: Bot, settings: Settings, paths: StatePaths) -> None:
@@ -97,6 +101,21 @@ async def _remove(
     except TelegramBadRequest as error:
         log.warning("topic of %s was not removed: %s", item.slug, error)
     saved.update(paths, item.slug, topic=0)
+
+
+async def greet(bot: Bot, settings: Settings, paths: StatePaths, slug: str) -> None:
+    """Telegram lists a topic only once it has a message."""
+    linked = any(
+        live.is_linked(paths, session)
+        for session in chat.entry(paths, slug).get("sessions", {}).values()
+    )
+    item = saved.get(paths, slug)
+    text = t(
+        "topic.linked" if linked else "topic.ready",
+        title=html.escape(item.title),
+        folder=html.escape(item.repo.replace(str(Path.home()), "~")),
+    )
+    await post(bot, paths, settings.REPORT_CHAT_ID, slug, text)
 
 
 async def _rename(
