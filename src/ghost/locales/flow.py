@@ -52,6 +52,22 @@ TEXTS = {
     "push.stale": "The branch changed since then. Ask for the push again.",
     "session.adopt": "+ {title}",
     "command.close": "Close a finished task and remove its topic",
+    "suggest.head": "<b>Start this?</b> Or write here to change it.\n\n{text}",
+    "suggest.start": "Start",
+    "suggest.skip": "Skip",
+    "suggest.started": "Starting",
+    "suggest.skipped": "Skipped",
+    "suggest.stale": "This one is no longer open",
+    "hold.on": (
+        "**Claude limit reached.** New team messages wait until {until} and are "
+        "then handled together."
+    ),
+    "live.waiting": (
+        "This session is open in a window and waits for your OK there "
+        "(terminal or Claude app)."
+    ),
+    "live.compact": "This session is open in a window; it compacts there by itself.",
+    "live.gone": "The window closed before the session answered. Send it again.",
     "close.usage": "Send /close inside a topic, or <code>/close task-name</code>.",
     "close.done": (
         "Closed <b>{title}</b>. Its session is kept: ask me to continue "

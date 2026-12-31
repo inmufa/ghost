@@ -6,7 +6,8 @@ from aiogram import Bot
 from aiogram.exceptions import TelegramAPIError, TelegramBadRequest
 from aiogram.types import Message, ReplyParameters
 
-from ghost import saved
+from ghost import chat, live, saved, transcripts
+from ghost.adopt import adopt
 from ghost.paths import StatePaths
 from ghost.projects import load_projects
 from ghost.settings import Settings
@@ -62,12 +63,30 @@ async def sync(bot: Bot, settings: Settings, paths: StatePaths) -> None:
     for item in saved.load(paths).values():
         if item.archived and item.topic:
             await _remove(bot, settings, paths, item)
-        if item.topic or item.archived:
+        if item.archived:
+            continue
+        if item.topic:
+            if item.renamed:
+                await _rename(bot, settings, paths, item)
             continue
         topic = await bot.create_forum_topic(
             settings.REPORT_CHAT_ID, item.title[:NAME_LIMIT]
         )
         saved.update(paths, item.slug, topic=topic.message_thread_id)
+
+
+async def take_remote(_bot: Bot, settings: Settings, paths: StatePaths) -> None:
+    """Sessions used through Remote Control become tasks, so they get a topic."""
+    known = chat.session_ids(paths)
+    for session in live.remote_sessions(paths):
+        if session in known:
+            continue
+        for account, directory in settings.ACCOUNTS.items():
+            if transcripts.find(directory, session) and live.claim_remote(
+                paths, session
+            ):
+                adopt(paths, directory, account, session)
+                break
 
 
 async def _remove(
@@ -78,6 +97,18 @@ async def _remove(
     except TelegramBadRequest as error:
         log.warning("topic of %s was not removed: %s", item.slug, error)
     saved.update(paths, item.slug, topic=0)
+
+
+async def _rename(
+    bot: Bot, settings: Settings, paths: StatePaths, item: saved.Saved
+) -> None:
+    try:
+        await bot.edit_forum_topic(
+            settings.REPORT_CHAT_ID, item.topic, name=item.title[:NAME_LIMIT]
+        )
+    except TelegramBadRequest as error:
+        log.warning("topic of %s was not renamed: %s", item.slug, error)
+    saved.update(paths, item.slug, renamed=False)
 
 
 async def post(

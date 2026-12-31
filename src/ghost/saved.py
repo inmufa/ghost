@@ -32,6 +32,7 @@ class Saved:
     created: float = 0.0
     topic: int = 0
     archived: bool = False
+    renamed: bool = False
 
 
 def slugify(text: str) -> str:

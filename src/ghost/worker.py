@@ -9,6 +9,7 @@ import traceback
 from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
+from datetime import datetime
 from pathlib import Path
 
 from ghost import (
@@ -17,8 +18,11 @@ from ghost import (
     claude_cmd,
     control,
     gitinfo,
+    hold,
     ledger,
+    live,
     models,
+    outbox,
     policy,
     prompts,
     pushes,
@@ -35,6 +39,7 @@ from ghost.locales import t
 from ghost.paths import StatePaths
 from ghost.projects import Project, load_projects
 from ghost.prompts import PLAN_KINDS
+from ghost.reminders import TZ
 from ghost.settings import Settings
 
 NOT_WORK = "NOT_WORK"
@@ -192,8 +197,9 @@ def _save_context(file: Path, **fields: int | str) -> None:
     file.write_text(json.dumps(data))
 
 
-def claim(paths: StatePaths, run_file: Path) -> Path | None:
-    if control.is_paused(paths):
+def claim(paths: StatePaths, run_file: Path, account: str = "") -> Path | None:
+    held = hold.is_on(paths, account) and hold.is_team(run_file)
+    if held or control.is_paused(paths):
         return None
     claimed = paths.runs_active / run_file.name
     try:
@@ -220,6 +226,43 @@ def _compact(job: Job, session_id: str) -> tuple[str, str, dict]:
     return t("compact.done", project=job.item.title, before=before), "ok", out.usage
 
 
+def _in_window(job: Job, session_id: str) -> tuple[str, str, dict]:
+    """The session is open on the screen or in the Claude app: work goes in there."""
+    slug = job.item.slug
+    if job.payload.get("compact"):
+        return t("live.compact"), "ok", {}
+    asked = str(job.payload.get("text", ""))
+    out = live.run(
+        job.paths,
+        session_id,
+        key=job.claimed.stem,
+        project=slug,
+        prompt=prompts.message(job.payload),
+        on_waiting=lambda: outbox.put(job.paths, t("live.waiting"), slot=slug),
+    )
+    if out.error and not out.text:
+        return t("live.gone"), "failed", {}
+    report, outcome = verdict(out)
+    if outcome == "ok":
+        kept = chat.entry(job.paths, slug).get("tokens", 0)
+        chat.remember(job.paths, slug, tokens=kept, ask=asked, answer=report)
+    return report, outcome, {}
+
+
+def _hold(job: Job) -> None:
+    """The limit stopped a team run: it goes back to wait with the others."""
+    known = hold.is_on(job.paths, job.account)
+    usage = accounts.active_usage(job.paths, job.settings.ACCOUNTS)
+    until = hold.start(job.paths, job.account, usage)
+    job.claimed.rename(job.paths.runs / job.claimed.name)
+    job.paths.active_file.unlink(missing_ok=True)
+    ledger.set_status(job.paths, job.claimed.stem, "queued")
+    if known:
+        return
+    clock = datetime.fromtimestamp(until, TZ).strftime("%d %b %H:%M")
+    outbox.put(job.paths, t("hold.on", until=clock))
+
+
 def work(job: Job) -> tuple[str, str, dict]:
     if job.is_plan:
         return _plan(job)
@@ -228,6 +271,8 @@ def work(job: Job) -> tuple[str, str, dict]:
         job.paths, slug, account
     )
     exists = transcripts.find(job.config_dir, session_id) is not None
+    if exists and live.is_linked(job.paths, session_id):
+        return _in_window(job, session_id)
     if exists and transcripts.open_window(
         job.settings.CLAUDE_BIN, environment(job), session_id
     ):
@@ -306,7 +351,7 @@ def run(run_file: Path) -> None:
     paths = slots.scoped(base, slots.of_run(run_file))
     with paths.worker_lock.open("w") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
-        claimed = claim(paths, run_file)
+        claimed = claim(paths, run_file, accounts.active(paths, settings.ACCOUNTS))
         if claimed is None:
             return
         paths.interrupt_flag.unlink(missing_ok=True)
@@ -330,6 +375,9 @@ def run(run_file: Path) -> None:
             result = t("worker.failed", name=name, error=error), "crashed", {}
         finally:
             hand_back(paths)
+        if job and job.is_plan and result[1] == "limit":
+            _hold(job)
+            return
         status = _settle(paths, claimed, name, job, result)
         ledger.set_status(paths, claimed.stem, status)
         runlog.record(

@@ -15,6 +15,7 @@ from ghost.bot.callbacks import (
     PushCb,
     QueueCb,
     SessionCb,
+    SuggestCb,
     WaitCb,
 )
 from ghost.locales import t
@@ -118,6 +119,16 @@ def push_keyboard(slot: str, waiting: list[dict]) -> InlineKeyboardMarkup:
     builder.button(
         text=t("button.push", branch=names)[:60], callback_data=PushCb(slot=slot)
     )
+    return builder.as_markup()
+
+
+def suggestion_keyboard(task: str, key: str) -> InlineKeyboardMarkup:
+    builder = InlineKeyboardBuilder()
+    for action in ("start", "skip"):
+        builder.button(
+            text=t(f"suggest.{action}"),
+            callback_data=SuggestCb(action=action, task=task, key=key),
+        )
     return builder.as_markup()
 
 

@@ -7,7 +7,7 @@ from aiogram import Bot
 from aiogram.exceptions import TelegramAPIError
 from aiogram.types import Message, ReactionTypeEmoji
 
-from ghost import control, inbox, intent, runner, slots
+from ghost import control, inbox, intent, runner, slots, suggestions
 from ghost.bot import topics
 from ghost.bot.formatting import esc
 from ghost.bot.progress import tag, track
@@ -76,10 +76,11 @@ async def flush(bot: Bot, paths: StatePaths) -> int:
         return 0
     last = entries[-1]
     project = next((e["project"] for e in reversed(entries) if e.get("project")), None)
+    text = control.combine([e["text"] for e in entries])
     payload = {
         "source": "bot",
         "kind": "owner",
-        "text": control.combine([e["text"] for e in entries]),
+        "text": suggestions.absorb(paths, project or "", text),
         "reply_to": last.get("reply_to"),
     }
     if any(e.get("allow_push") for e in entries):

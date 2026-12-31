@@ -5,6 +5,7 @@ import time
 LEVELS = ("light", "normal", "hard")
 ROOMY, TIGHT = 70, 80
 RESET_SOON = 15 * 60
+MAX_PARALLEL = 3
 
 
 def _pct(usage: dict, window: str) -> float:
@@ -29,4 +30,4 @@ def pick(level: str, usage: dict, now: float = 0.0) -> tuple[str, str]:
 
 def parallel(usage: dict) -> int:
     worst = max(_pct(usage, "five_hour"), _pct(usage, "seven_day"))
-    return 1 if worst >= TIGHT else 2
+    return 1 if worst >= TIGHT else MAX_PARALLEL

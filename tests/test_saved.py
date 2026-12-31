@@ -56,5 +56,5 @@ def test_model_follows_the_level_and_the_limits():
     assert policy.pick("hard", _usage(20, 30), now=1) == ("opus", "high")
     assert policy.pick("hard", _usage(75, 30), now=1) == ("sonnet", "high")
     assert policy.pick("hard", _usage(95, 30), now=9_500) == ("opus", "high")
-    assert policy.parallel(_usage(20, 30)) == 2
+    assert policy.parallel(_usage(20, 30)) == 3
     assert policy.parallel(_usage(20, 85)) == 1

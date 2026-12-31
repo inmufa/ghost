@@ -1,5 +1,8 @@
 import asyncio
 import logging
+import os
+import subprocess
+import sys
 
 from aiogram import Bot, Dispatcher
 from aiogram.client.default import DefaultBotProperties
@@ -45,11 +48,23 @@ COMMANDS = [
 ]
 
 
+def keep_awake() -> None:
+    """A Mac does not fall asleep by itself while the bot runs, on battery too."""
+    if sys.platform == "darwin":
+        subprocess.Popen(  # noqa: S603
+            ["caffeinate", "-i", "-w", str(os.getpid())],  # noqa: S607
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+
+
 async def run() -> None:
     logging.basicConfig(level=logging.INFO)
     settings = BotSettings()
     paths = StatePaths(settings.STATE_DIR)
     paths.ensure()
+    keep_awake()
     registry = ProjectRegistry(settings.projects_file)
     bot = Bot(
         settings.BOT_TOKEN.get_secret_value(),

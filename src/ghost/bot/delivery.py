@@ -10,6 +10,7 @@ from ghost import (
     accounts,
     digest,
     followups,
+    hold,
     ledger,
     outbox,
     pending,
@@ -18,6 +19,7 @@ from ghost import (
     questions,
     reminders,
     slots,
+    suggestions,
 )
 from ghost.bot import layout, topics
 from ghost.bot.formatting import esc, to_html
@@ -28,6 +30,7 @@ from ghost.bot.keyboards import (
     plan_keyboard,
     push_keyboard,
     question_keyboard,
+    suggestion_keyboard,
 )
 from ghost.bot.layout import Part
 from ghost.bot.limitline import footer
@@ -114,6 +117,25 @@ async def announce_started(bot: Bot, settings: Settings, paths: StatePaths) -> N
             bot, paths, settings.REPORT_CHAT_ID, slot, t("progress.queued")
         )
         track(bot, sent, slots.scoped(paths, slot), file.stem)
+
+
+async def announce_suggested(bot: Bot, settings: Settings, paths: StatePaths) -> None:
+    """Work the main chat proposes, with a Start button, in the task's topic."""
+    for item in suggestions.unannounced(paths):
+        text = t("suggest.head", text=esc(item["payload"]["text"][:PLAN_LIMIT]))
+        await topics.post(
+            bot,
+            paths,
+            settings.REPORT_CHAT_ID,
+            item["task"],
+            text,
+            reply_markup=suggestion_keyboard(item["task"], item["key"]),
+        )
+        suggestions.mark_announced(paths, item)
+
+
+async def release_held(_bot: Bot, settings: Settings, paths: StatePaths) -> None:
+    hold.release(paths, accounts.active(paths, settings.ACCOUNTS))
 
 
 async def announce_pending(bot: Bot, settings: Settings, paths: StatePaths) -> None:
@@ -218,7 +240,10 @@ async def _flush(bot: Bot, _settings: Settings, paths: StatePaths) -> None:
 
 
 STEPS = (
+    topics.take_remote,
     topics.sync,
+    announce_suggested,
+    release_held,
     announce_started,
     deliver_outbox,
     _flush,

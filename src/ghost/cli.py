@@ -27,6 +27,7 @@ from ghost import (
     saved,
     service,
     slots,
+    suggestions,
     tg_bridge,
     transcripts,
 )
@@ -166,6 +167,34 @@ def cmd_run(app: App, args: argparse.Namespace) -> int:
         key = runner.launch(app.paths, payload, item.slug).stem
         print(f"started: {item.slug} {link(app.paths, item.slug)}".strip())
     return _wait(app, key) if args.wait else 0
+
+
+def cmd_suggest(app: App, args: argparse.Namespace) -> int:
+    item = app.get(args.task)
+    text = " ".join(args.prompt) or sys.stdin.read()
+    if item.slug == saved.GENERAL or not text.strip():
+        msg = "a suggestion needs a task and a text"
+        raise CliError(msg)
+    payload = {"source": "bot", "kind": "owner", "text": text}
+    if args.level:
+        payload["level"] = args.level
+    if _may_push(args):
+        payload["allow_push"] = True
+    saved.reopen(app.paths, item.slug)
+    suggestions.put(app.paths, item.slug, payload)
+    print(f"suggested: {item.slug} {link(app.paths, item.slug)}".strip())
+    return 0
+
+
+def cmd_rename(app: App, args: argparse.Namespace) -> int:
+    item = app.get(args.task)
+    if item.slug == saved.GENERAL:
+        msg = "the main chat keeps its name"
+        raise CliError(msg)
+    title = " ".join(args.title)
+    saved.update(app.paths, item.slug, title=title, renamed=True)
+    print(f"renamed: {item.slug} | {title}")
+    return 0
 
 
 def cmd_ls(app: App, args: argparse.Namespace) -> int:
@@ -366,6 +395,18 @@ def _task_commands(sub: argparse._SubParsersAction) -> None:
     run.add_argument("--level", choices=policy.LEVELS)
     run.add_argument("--allow-push", action="store_true", help="the owner said yes")
     run.add_argument("--wait", action="store_true", help="print the answer here")
+
+    suggest = sub.add_parser("suggest", help="propose a request with a Start button")
+    suggest.set_defaults(func=cmd_suggest)
+    suggest.add_argument("task")
+    suggest.add_argument("prompt", nargs="*", help="read from stdin when missing")
+    suggest.add_argument("--level", choices=policy.LEVELS)
+    suggest.add_argument("--allow-push", action="store_true", help="the owner said yes")
+
+    rename = sub.add_parser("rename", help="change a task's title and its topic")
+    rename.set_defaults(func=cmd_rename)
+    rename.add_argument("task")
+    rename.add_argument("title", nargs="+")
 
     adopting = sub.add_parser("adopt", help="turn an existing session into a task")
     adopting.set_defaults(func=cmd_adopt)

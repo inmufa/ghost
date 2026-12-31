@@ -12,6 +12,7 @@ Built for one owner. Runs on macOS and Linux, with no public URL.
 
 - **Telegram, main chat:** say what you want. The main chat only routes: it rewrites the request and hands it to a task.
 - **Telegram, topics:** every task has its own topic. Write there to talk to that session directly.
+- **Open windows and Remote Control:** with the `ghost-link` add-on, a session open in a terminal or in the Claude app also takes messages from its topic and answers there. A session you use through Remote Control gets its topic by itself.
 - **Terminal:** `ghost` opens a list of all sessions. Arrows, Enter, and you are in the full Claude Code on that session; leaving it brings the list back.
 
 ## How it works
@@ -47,6 +48,7 @@ The list of projects is `config/projects.json`: repo, aliases, policy, mapped ch
 | `/status` | Worker, drafts, pause and resume buttons |
 | `/queue`, `/send` | Messages waiting to run; run them after the current command |
 | `/stop` | Stops after the current command and cancels the queue |
+| Start / Skip buttons | The main chat proposes work; it starts when you press Start or answer in the topic |
 | `/close` | Finished: removes the topic, keeps the session |
 | `/new`, `/compact` | Fresh session for the task; shrink the current one |
 | `/model` | Model and effort for owner tasks |
@@ -59,7 +61,7 @@ The list of projects is `config/projects.json`: repo, aliases, policy, mapped ch
 | `/waits` | Background waits (pipeline, deploy, health) with cancel buttons |
 | `/doctor` | Health check |
 
-A message sent while a task runs joins that task after its current command (the bot marks it with an eye). Up to two tasks run at once, one when the limits are tight; the rest wait.
+A message sent while a task runs joins that task after its current command (the bot marks it with an eye). Up to three tasks run at once, one when the limits are tight; the rest wait.
 
 When a task has to wait for something slow (a pipeline, a deploy, a health URL), the worker registers a background wait and ends its run. The bot runs the check on an interval at zero token cost and reports when it passes, fails or times out; a wait can continue the task by itself after success.
 

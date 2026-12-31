@@ -50,6 +50,12 @@ class PushCb(CallbackData, prefix="push"):
     slot: str
 
 
+class SuggestCb(CallbackData, prefix="sug"):
+    action: str
+    task: str
+    key: str
+
+
 class AdoptCb(CallbackData, prefix="adp"):
     session: str
 

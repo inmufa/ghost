@@ -232,9 +232,24 @@ class StatePaths:
     def waits(self) -> Path:
         return self.root / "waits"
 
+    @property
+    def live(self) -> Path:
+        """Exchange with sessions that are open in a window."""
+        return self.root / "live"
+
+    @property
+    def hold_file(self) -> Path:
+        return self.root / "hold.json"
+
+    @property
+    def suggested(self) -> Path:
+        return self.root / "suggested"
+
     def ensure(self) -> None:
         for folder in (
             self.slots,
+            self.live,
+            self.suggested,
             self.waits,
             self.inbox,
             self.followups,
