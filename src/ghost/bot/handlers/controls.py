@@ -2,7 +2,7 @@ from aiogram import Bot, F, Router
 from aiogram.filters import Command
 from aiogram.types import CallbackQuery, Message
 
-from ghost import chat, control, models, runner, slots
+from ghost import chat, closing, control, models, runner, slots
 from ghost.bot import sessions, topics
 from ghost.bot.callbacks import ControlCb, EffortCb, ModelCb, QueueCb
 from ghost.bot.formatting import esc
@@ -85,6 +85,21 @@ def _scope(message: Message, paths: StatePaths) -> str:
     parts = (message.text or "").split(maxsplit=1)
     named = parts[1].strip().lower() if len(parts) > 1 else ""
     return named or topics.slug_of(paths, message)
+
+
+@router.message(Command("close"))
+async def close_task(message: Message, bot: Bot, paths: StatePaths) -> None:
+    slug = _scope(message, paths)
+    if not slug:
+        await message.answer(t("close.usage"))
+        return
+    try:
+        item = closing.close(paths, slug)
+    except ValueError as error:
+        await message.answer(esc(str(error)))
+        return
+    text = t("close.done", title=esc(item.title), slug=item.slug)
+    await bot.send_message(message.chat.id, text)
 
 
 @router.message(Command("new", "clear"))

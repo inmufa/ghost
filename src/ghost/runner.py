@@ -4,7 +4,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from ghost import keys, ledger
+from ghost import keys, ledger, saved
 from ghost.paths import StatePaths
 
 
@@ -20,6 +20,7 @@ def spawn_worker(run_file: Path) -> None:
 
 
 def launch(paths: StatePaths, payload: dict, project: str | None) -> Path:
+    saved.reopen(paths, project)
     run_file = paths.runs / f"{keys.new()}.json"
     body = json.dumps({**payload, "project": project}, ensure_ascii=False, indent=1)
     run_file.write_text(body)

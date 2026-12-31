@@ -54,18 +54,30 @@ def link(paths: StatePaths, slot: str) -> str:
 
 
 async def sync(bot: Bot, settings: Settings, paths: StatePaths) -> None:
-    """Create the missing topics: one per project and per saved task."""
+    """One topic per project and open task; a closed task loses its topic."""
     for project in load_projects(settings.projects_file).values():
         saved.ensure(paths, project)
     if not paths.topics_on.exists():
         return
     for item in saved.load(paths).values():
+        if item.archived and item.topic:
+            await _remove(bot, settings, paths, item)
         if item.topic or item.archived:
             continue
         topic = await bot.create_forum_topic(
             settings.REPORT_CHAT_ID, item.title[:NAME_LIMIT]
         )
         saved.update(paths, item.slug, topic=topic.message_thread_id)
+
+
+async def _remove(
+    bot: Bot, settings: Settings, paths: StatePaths, item: saved.Saved
+) -> None:
+    try:
+        await bot.delete_forum_topic(settings.REPORT_CHAT_ID, item.topic)
+    except TelegramBadRequest as error:
+        log.warning("topic of %s was not removed: %s", item.slug, error)
+    saved.update(paths, item.slug, topic=0)
 
 
 async def post(

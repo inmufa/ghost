@@ -24,6 +24,7 @@ COMMAND_NAMES = (
     "queue",
     "send",
     "stop",
+    "close",
     "new",
     "compact",
     "model",

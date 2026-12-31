@@ -16,6 +16,7 @@ from ghost import (
     accounts,
     adopt,
     chat,
+    closing,
     control,
     inbox,
     ledger,
@@ -152,8 +153,6 @@ def cmd_run(app: App, args: argparse.Namespace) -> int:
         raise CliError(msg)
     scoped = slots.scoped(app.paths, item.slug)
     allow_push = _may_push(args)
-    if item.archived:
-        saved.update(app.paths, item.slug, archived=False)
     entry = {"text": text, "project": item.slug}
     key = "" if allow_push else inbox.offer(scoped, entry)
     if key:
@@ -195,8 +194,12 @@ def cmd_stop(app: App, args: argparse.Namespace) -> int:
 
 def cmd_archive(app: App, args: argparse.Namespace) -> int:
     item = app.get(args.task)
-    saved.update(app.paths, item.slug, archived=not args.undo)
-    print("restored" if args.undo else "archived; the session itself is kept")
+    if args.undo:
+        saved.reopen(app.paths, item.slug)
+        print("restored")
+    else:
+        closing.close(app.paths, item.slug)
+        print("archived; its topic is removed, the session itself is kept")
     return 0
 
 
@@ -375,7 +378,9 @@ def _task_commands(sub: argparse._SubParsersAction) -> None:
     opening.add_argument("task")
     opening.add_argument("--phone", action="store_true", help="in the Claude app")
 
-    archive = sub.add_parser("archive", help="hide a finished task")
+    archive = sub.add_parser(
+        "archive", help="hide a finished task and remove its topic"
+    )
     archive.set_defaults(func=cmd_archive)
     archive.add_argument("task")
     archive.add_argument("--undo", action="store_true")

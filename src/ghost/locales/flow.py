@@ -51,7 +51,13 @@ TEXTS = {
     "push.started": "Approved, pushing",
     "push.stale": "The branch changed since then. Ask for the push again.",
     "session.adopt": "+ {title}",
-    "session.adopted": "<b>{title}</b> is a task now and gets its own topic.",
+    "command.close": "Close a finished task and remove its topic",
+    "close.usage": "Send /close inside a topic, or <code>/close task-name</code>.",
+    "close.done": (
+        "Closed <b>{title}</b>. Its session is kept: ask me to continue "
+        "<code>{slug}</code> and the topic comes back."
+    ),
+    "session.adopted": "<b>{title}</b> is a task now, with its own topic.",
     "model.current": "Model: <b>{name}</b> · effort: <b>{effort}</b>",
     "effort.button": "effort {name}",
     "effort.chosen": "Effort: {name}",

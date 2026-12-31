@@ -147,6 +147,13 @@ def update(paths: StatePaths, slug: str, **fields: object) -> None:
             setattr(found[slug], name, value)
 
 
+def reopen(paths: StatePaths, slug: str | None) -> None:
+    """A closed task that gets new work is open again, with a new topic."""
+    item = get(paths, slug) if slug else None
+    if item and item.archived:
+        update(paths, item.slug, archived=False)
+
+
 def by_topic(paths: StatePaths, topic: int | None) -> str:
     if not topic:
         return ""

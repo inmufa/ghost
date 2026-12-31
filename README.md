@@ -47,6 +47,7 @@ The list of projects is `config/projects.json`: repo, aliases, policy, mapped ch
 | `/status` | Worker, drafts, pause and resume buttons |
 | `/queue`, `/send` | Messages waiting to run; run them after the current command |
 | `/stop` | Stops after the current command and cancels the queue |
+| `/close` | Finished: removes the topic, keeps the session |
 | `/new`, `/compact` | Fresh session for the task; shrink the current one |
 | `/model` | Model and effort for owner tasks |
 | `/account` | Claude accounts, their limits, switch between them |

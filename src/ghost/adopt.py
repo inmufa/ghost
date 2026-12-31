@@ -15,6 +15,18 @@ def _free_slug(paths: StatePaths, title: str, session: str) -> str:
     return f"{slug[:30]}-{session[:8]}" if slug in taken else slug
 
 
+def _waiting_task(paths: StatePaths, slug: str, folder: str) -> saved.Saved | None:
+    """The named task, or the only task of this folder, if it has no session yet."""
+    tasks = saved.load(paths)
+    if slug:
+        fits = [tasks[slug]] if slug in tasks else []
+    else:
+        fits = [i for i in tasks.values() if i.repo == folder]
+    if len(fits) != 1 or fits[0].slug in chat.threads(paths):
+        return None
+    return fits[0]
+
+
 def adopt(
     paths: StatePaths,
     config_dir: Path,
@@ -32,6 +44,10 @@ def adopt(
         msg = "this session already belongs to a task"
         raise ValueError(msg)
     found = transcripts.read(file)
+    if item := _waiting_task(paths, slug, found.cwd):
+        chat.bind(paths, item.slug, account, session)
+        saved.reopen(paths, item.slug)
+        return item
     title = title or found.title or slug or session[:8]
     item = saved.create(
         paths,

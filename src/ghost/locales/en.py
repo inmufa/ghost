@@ -8,6 +8,7 @@ TEXTS = {
         "While a task runs, new messages join it after the current command "
         "(marked with an eye).\n\n"
         "Inside a topic, /stop, /new and /compact act on that task.\n"
+        "/close - finished: removes the topic, keeps the session\n"
         "/status - worker, drafts, pause\n"
         "/sessions - every task; take over a session from the terminal\n"
         "/queue - waiting messages, /send [project] - run them now\n"
