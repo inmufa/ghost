@@ -3,7 +3,7 @@
 import json
 from pathlib import Path
 
-from ghost import keys
+from ghost import files, keys
 
 KEY_LENGTH = 8  # a Telegram button carries 64 bytes, the task name included
 
@@ -12,14 +12,7 @@ def put(folder: Path, task: str, payload: dict) -> None:
     """A task has one open offer; a new one replaces it."""
     key = keys.new()[-KEY_LENGTH:]
     body = {"key": key, "task": task, "payload": payload, "announced": False}
-    _write(folder, body)
-
-
-def _write(folder: Path, body: dict) -> None:
-    file = folder / f"{body['task']}.json"
-    staging = file.with_suffix(".tmp")
-    staging.write_text(json.dumps(body, ensure_ascii=False))
-    staging.replace(file)
+    files.write_json(folder / f"{task}.json", body)
 
 
 def unannounced(folder: Path) -> list[dict]:
@@ -28,7 +21,7 @@ def unannounced(folder: Path) -> list[dict]:
 
 
 def mark_announced(folder: Path, item: dict) -> None:
-    _write(folder, {**item, "announced": True})
+    files.write_json(folder / f"{item['task']}.json", {**item, "announced": True})
 
 
 def drop(folder: Path, task: str) -> None:

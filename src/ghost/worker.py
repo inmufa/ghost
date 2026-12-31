@@ -17,6 +17,7 @@ from ghost import (
     chat,
     claude_cmd,
     control,
+    files,
     gitinfo,
     hold,
     ledger,
@@ -196,7 +197,7 @@ def _save_context(file: Path, **fields: int | str) -> None:
     except (OSError, ValueError):
         data = {}
     data.update({key: value for key, value in fields.items() if value})
-    file.write_text(json.dumps(data))
+    files.write_json(file, data)
 
 
 def claim(paths: StatePaths, run_file: Path, account: str = "") -> Path | None:
@@ -376,7 +377,7 @@ def run(run_file: Path) -> None:
             "key": claimed.stem,
             "kind": kind,
         }
-        paths.active_file.write_text(json.dumps(active))
+        files.write_json(paths.active_file, active)
         started = time.time()
         job = None
         try:

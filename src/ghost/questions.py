@@ -1,9 +1,12 @@
 import json
+import logging
 import shutil
 from dataclasses import dataclass
 
 from ghost.paths import StatePaths
 from ghost.pending import is_valid_key
+
+log = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
@@ -18,8 +21,15 @@ def _read(paths: StatePaths, key: str) -> Question | None:
     file = paths.questions / f"{key}.json"
     if not is_valid_key(key) or not file.exists():
         return None
-    raw = json.loads(file.read_text())
-    return Question(key, raw["project"], raw["question"], list(raw["options"]))
+    try:
+        raw = json.loads(file.read_text())
+        options = [str(option) for option in raw["options"]]
+        return Question(key, str(raw["project"]), str(raw["question"]), options)
+    except (ValueError, KeyError, TypeError):
+        # A session wrote it, perhaps wrongly; it must not hold up the others.
+        log.warning("unreadable question %s", key)
+        file.rename(file.with_suffix(".bad"))
+        return None
 
 
 def unannounced(paths: StatePaths) -> list[Question]:

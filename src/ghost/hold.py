@@ -4,7 +4,7 @@ import json
 import time
 from pathlib import Path
 
-from ghost import control, runner, slots
+from ghost import control, files, runner, slots
 from ghost.paths import StatePaths
 from ghost.prompts import PLAN_KINDS
 
@@ -29,7 +29,7 @@ def start(paths: StatePaths, account: str, usage: dict) -> float:
     """Hold team runs until the reset; returns that moment."""
     now = time.time()
     until = _reset(usage, now) or now + UNKNOWN_WAIT
-    paths.hold_file.write_text(json.dumps({"account": account, "until": until}))
+    files.write_json(paths.hold_file, {"account": account, "until": until})
     return until
 
 
@@ -45,14 +45,14 @@ def is_team(run_file: Path) -> bool:
         return False
 
 
-def _merge(files: list[Path]) -> Path:
+def _merge(runs: list[Path]) -> Path:
     """One run with the messages of all of them."""
-    first, *rest = files
+    first, *rest = runs
     payload = json.loads(first.read_text())
     for file in rest:
         payload["items"] += json.loads(file.read_text())["items"]
         file.unlink()
-    first.write_text(json.dumps(payload, ensure_ascii=False, indent=1))
+    files.write_json(first, payload)
     return first
 
 
@@ -65,5 +65,5 @@ def release(paths: StatePaths, account: str) -> None:
     for file in control.queued_runs(paths):
         if is_team(file):
             waiting.setdefault(slots.of_run(file), []).append(file)
-    for files in waiting.values():
-        runner.spawn_worker(_merge(files))
+    for runs in waiting.values():
+        runner.spawn_worker(_merge(runs))

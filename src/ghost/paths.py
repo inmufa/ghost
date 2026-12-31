@@ -1,6 +1,8 @@
 from dataclasses import dataclass, replace
 from pathlib import Path
 
+PRIVATE = 0o700
+
 
 @dataclass(frozen=True)
 class StatePaths:
@@ -288,3 +290,4 @@ class StatePaths:
             self.parallel,
         ):
             folder.mkdir(parents=True, exist_ok=True)
+        self.root.chmod(PRIVATE)

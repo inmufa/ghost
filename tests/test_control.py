@@ -99,7 +99,9 @@ def test_claude_default_model_read_from_settings(tmp_path):
 
 def test_model_display_name_is_title_case():
     assert models.display("sonnet") == "Sonnet"
-    assert models.display("claude-opus-5-5") == "Opus 5.5"
+    assert models.display("claude-opus-5-6[1m]") == "Opus 5.6"
+    assert models.display("claude-haiku-4-5-20251001") == "Haiku 4.5"
+    assert models.display("claude-sonnet-5") == "Sonnet 5"
     assert models.display("default") == "default"
 
 

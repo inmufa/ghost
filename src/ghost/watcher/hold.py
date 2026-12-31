@@ -2,6 +2,7 @@
 
 import json
 
+from ghost import files
 from ghost.paths import StatePaths
 
 QUIET_SECONDS = 8 * 60
@@ -21,7 +22,7 @@ def add(paths: StatePaths, project: str, items: list[dict], now: float) -> None:
     entry = held.setdefault(project, {"items": [], "first": now})
     entry["items"].extend(items)
     entry["last"] = now
-    paths.held.write_text(json.dumps(held, ensure_ascii=False))
+    files.write_json(paths.held, held)
 
 
 def ready(paths: StatePaths, now: float) -> dict[str, list[dict]]:
@@ -35,5 +36,5 @@ def ready(paths: StatePaths, now: float) -> dict[str, list[dict]]:
     }
     if done:
         rest = {p: e for p, e in held.items() if p not in done}
-        paths.held.write_text(json.dumps(rest, ensure_ascii=False))
+        files.write_json(paths.held, rest)
     return done

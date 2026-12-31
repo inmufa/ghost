@@ -10,7 +10,7 @@ import re
 import time
 from pathlib import Path
 
-from ghost import filelock, keys
+from ghost import filelock, files, keys
 from ghost.paths import StatePaths
 
 WATCH_SECONDS = 72 * 3600
@@ -63,7 +63,7 @@ def track(paths: StatePaths, key: str, project: str, ask: str, report: str) -> N
     }
     with filelock.held(paths.watches):
         kept = [w for w in active(paths) if w["key"] != key]
-        paths.watches.write_text(json.dumps([*kept, watch][-KEEP_WATCHES:]))
+        files.write_json(paths.watches, [*kept, watch][-KEEP_WATCHES:])
 
 
 def watched_refs(paths: StatePaths) -> set[str]:
@@ -95,7 +95,7 @@ def split(paths: StatePaths, items: list[dict]) -> list[dict]:
 def park(paths: StatePaths, watch: dict, items: list[dict]) -> None:
     body = {"key": watch["key"], "project": watch["project"], "ask": watch["ask"]}
     target = paths.followups / f"{keys.new()}.json"
-    target.write_text(json.dumps({**body, "items": items}, ensure_ascii=False))
+    files.write_json(target, {**body, "items": items})
 
 
 def unannounced(paths: StatePaths) -> list[tuple[str, dict]]:
@@ -110,7 +110,7 @@ def unannounced(paths: StatePaths) -> list[tuple[str, dict]]:
 def mark_announced(paths: StatePaths, name: str) -> None:
     file = paths.followups / f"{name}.json"
     data = json.loads(file.read_text())
-    file.write_text(json.dumps({**data, "announced": True}, ensure_ascii=False))
+    files.write_json(file, {**data, "announced": True})
 
 
 def take(paths: StatePaths, name: str) -> dict | None:

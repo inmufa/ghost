@@ -7,7 +7,7 @@ from aiogram import Bot
 from aiogram.exceptions import TelegramAPIError
 from aiogram.types import Message, ReactionTypeEmoji
 
-from ghost import control, inbox, intent, runner, slots, suggestions
+from ghost import control, files, inbox, intent, runner, slots, suggestions
 from ghost.bot import topics
 from ghost.bot.formatting import esc
 from ghost.bot.progress import tag, track
@@ -65,7 +65,7 @@ async def _update_notice(bot: Bot, message: Message, paths: StatePaths) -> None:
         return
     sent = await message.reply(text, disable_notification=True)
     body = {"chat_id": sent.chat.id, "message_id": sent.message_id}
-    paths.stack_notice.write_text(json.dumps(body))
+    files.write_json(paths.stack_notice, body)
 
 
 async def flush(bot: Bot, paths: StatePaths) -> int:

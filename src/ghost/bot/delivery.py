@@ -9,6 +9,7 @@ from aiogram.types import InlineKeyboardMarkup
 from ghost import (
     accounts,
     digest,
+    files,
     followups,
     hold,
     ledger,
@@ -222,7 +223,7 @@ async def announce_limits(bot: Bot, settings: Settings, paths: StatePaths) -> No
             continue
         await clear(bot, paths, hit["key"])
         if hit.get("kind") == TEAM and hit["text"] in told:
-            file.write_text(json.dumps({**hit, "announced": True}))
+            files.write_json(file, {**hit, "announced": True})
             continue
         told.add(hit["text"])
         await topics.post(
@@ -233,7 +234,7 @@ async def announce_limits(bot: Bot, settings: Settings, paths: StatePaths) -> No
             t("limit.hit", account=esc(current), text=esc(hit["text"][:500])),
             reply_markup=account_keyboard(others, key=hit["key"]),
         )
-        file.write_text(json.dumps({**hit, "announced": True}))
+        files.write_json(file, {**hit, "announced": True})
 
 
 async def announce_followups(bot: Bot, settings: Settings, paths: StatePaths) -> None:

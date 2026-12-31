@@ -8,7 +8,7 @@ AUTOCOMPACT_TOKENS = "150000"
 MCP_KEEP = ("exa", "synapsse")
 DEFAULT_JSON = Path.home() / ".claude.json"
 ROUTER_TOOLS = "Bash,Read"
-ROUTER_ALLOWED = "Bash(ghost *)"
+ROUTER_ALLOWED = "Bash(ghost *),Read"
 READ_TOOLS = "Bash,Read,ToolSearch"
 READ_ONLY_TOOLS = (
     "Read Grep Glob Bash(git log:*) Bash(git diff:*) Bash(git status:*) "
@@ -64,14 +64,23 @@ def flags(
             READ_ONLY_TOOLS,
         ]
     denied = [*NEVER, *(() if allow_push else PUSH)]
-    tools = (
-        ["--tools", ROUTER_TOOLS, "--allowedTools", ROUTER_ALLOWED] if router else []
-    )
+    if router:
+        # Without the owner's settings it is a third smaller; dontAsk refuses all
+        # that is not listed, so their permission rules are not needed here.
+        return [
+            "--setting-sources",
+            "project",
+            "--permission-mode",
+            "dontAsk",
+            "--tools",
+            ROUTER_TOOLS,
+            "--allowedTools",
+            ROUTER_ALLOWED,
+        ]
     return [
         "--permission-mode",
         "auto",
         "--permission-prompts=none",
-        *tools,
         "--disallowedTools",
         ",".join(denied),
     ]

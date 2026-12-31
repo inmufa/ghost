@@ -11,7 +11,7 @@ from pathlib import Path
 
 from ghost import inbox, keys
 from ghost.paths import StatePaths
-from ghost.session import Outcome
+from ghost.session import TIMEOUT_SECONDS, Outcome
 
 FRESH = 10
 GONE = 30
@@ -76,6 +76,11 @@ def _take(folder: Path, name: str) -> dict | None:
     return answer
 
 
+def _withdraw(folder: Path, names: set[str]) -> None:
+    for name in names:
+        (folder / "in" / name).unlink(missing_ok=True)
+
+
 class _Listener:
     """Notices a closed window by watching the heartbeat, also after a Mac's sleep."""
 
@@ -107,14 +112,14 @@ def run(  # noqa: PLR0913
     open_names = {_send(folder, prompt)}
     listener = _Listener(folder)
     told = False
+    deadline = time.time() + TIMEOUT_SECONDS
     inbox.open_live(paths, key, project)
     while open_names:
         time.sleep(POLL)
         on_poll()
         if paths.interrupt_flag.exists():
             paths.interrupt_flag.unlink(missing_ok=True)
-            for name in open_names:
-                (folder / "in" / name).unlink(missing_ok=True)
+            _withdraw(folder, open_names)
             (folder / "stop").touch()
             out.interrupted = True
             return out
@@ -129,10 +134,11 @@ def run(  # noqa: PLR0913
         if not told and _waits(folder):
             told = True
             on_waiting()
-        if listener.is_gone():
-            for name in open_names:
-                (folder / "in" / name).unlink(missing_ok=True)
-            out.error = True
+        out.timed_out = bool(open_names) and time.time() > deadline
+        gone = bool(open_names) and listener.is_gone()
+        if out.timed_out or gone:
+            out.error = out.error or gone
+            _withdraw(folder, open_names)
             return out
     return out
 

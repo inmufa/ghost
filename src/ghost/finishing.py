@@ -4,7 +4,7 @@ import json
 import shutil
 from pathlib import Path
 
-from ghost import control, followups, inbox, outbox, plans
+from ghost import control, files, followups, inbox, outbox, plans
 from ghost.locales import t
 from ghost.paths import StatePaths
 
@@ -30,7 +30,7 @@ def finish(  # noqa: PLR0913
     elif outcome == "limit":
         hit = {"key": claimed.stem, "project": name, "text": report}
         hit["kind"] = payload.get("kind") or "owner"
-        (paths.limited / f"{claimed.stem}.json").write_text(json.dumps(hit))
+        files.write_json(paths.limited / f"{claimed.stem}.json", hit)
     elif outcome != "skipped":
         line = t("report.line", name=name, report=report)
         outbox.put(

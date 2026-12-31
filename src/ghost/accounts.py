@@ -19,6 +19,7 @@ PARENT_VARS = frozenset(
         "CLAUDE_CODE_CHILD_SESSION",
         "CLAUDE_CODE_SESSION_ID",
         "CLAUDE_CONFIG_DIR",
+        "BOT_TOKEN",
     }
 )
 
@@ -48,7 +49,7 @@ def env(directory: Path) -> dict[str, str]:
 
 
 def clean(source: dict[str, str]) -> dict[str, str]:
-    """The environment without traces of the Claude session that started us."""
+    """The environment without the bot token and traces of the Claude session that started us."""
     return {key: value for key, value in source.items() if key not in PARENT_VARS}
 
 

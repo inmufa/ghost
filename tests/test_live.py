@@ -121,3 +121,11 @@ async def test_a_remote_control_session_becomes_a_task_once(
     chat.drop(paths, "flat-hunt")
     await topics.take_remote(None, settings_for(paths), paths)
     assert list(saved.load(paths)) == ["flat-hunt"]
+
+
+def test_an_answer_that_never_comes_frees_the_place(paths, monkeypatch):
+    folder = _window(paths)
+    monkeypatch.setattr(live, "TIMEOUT_SECONDS", 0.05)
+    out, _ = _ask(paths)
+    assert out.timed_out
+    assert not list((folder / "in").glob("*.json"))

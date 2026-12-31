@@ -2,7 +2,7 @@
 
 import json
 
-from ghost import gitinfo
+from ghost import files, gitinfo
 from ghost.paths import StatePaths
 
 ENV = "GHOST_ALLOW_PUSH"
@@ -21,7 +21,7 @@ def refresh(paths: StatePaths, slug: str, folder: str) -> None:
     ]
     file = paths.pushes / f"{slug}.json"
     if found:
-        file.write_text(json.dumps(found))
+        files.write_json(file, found)
     else:
         file.unlink(missing_ok=True)
 

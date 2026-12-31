@@ -124,6 +124,8 @@ def test_the_main_chat_only_routes(paths, ghost):
     _, [call] = ghost(None, text="find me a flat")
     assert call["cwd"].endswith("/main")
     assert _after(call["args"], "--tools") == "Bash,Read"
+    assert _after(call["args"], "--permission-mode") == "dontAsk"
+    assert _after(call["args"], "--setting-sources") == "project"
     assert "--append-system-prompt" not in call["args"]
 
 

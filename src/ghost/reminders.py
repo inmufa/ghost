@@ -4,6 +4,7 @@ import time
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
+from ghost import files
 from ghost.paths import StatePaths
 
 TZ = ZoneInfo("Asia/Tashkent")
@@ -38,7 +39,7 @@ def _load(paths: StatePaths) -> list[dict]:
 
 
 def _save(paths: StatePaths, rows: list[dict]) -> None:
-    paths.reminders.write_text(json.dumps(rows, ensure_ascii=False))
+    files.write_json(paths.reminders, rows)
 
 
 def add(paths: StatePaths, due: float, text: str) -> None:

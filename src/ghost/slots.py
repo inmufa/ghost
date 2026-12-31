@@ -3,7 +3,7 @@
 import json
 from pathlib import Path
 
-from ghost import runner
+from ghost import files, runner
 from ghost.paths import StatePaths
 from ghost.saved import GENERAL, TEAM_SUFFIX
 
@@ -76,7 +76,7 @@ def link(paths: StatePaths, message_id: int | None, slot: str) -> None:
     data = _map(paths)
     data[str(message_id)] = slot
     kept = dict(list(data.items())[-MAP_LIMIT:])
-    (paths.root / "msg_slots.json").write_text(json.dumps(kept))
+    files.write_json(paths.root / "msg_slots.json", kept)
 
 
 def of_message(paths: StatePaths, message_id: int | None) -> str:
