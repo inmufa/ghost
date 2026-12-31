@@ -60,6 +60,7 @@ The list of projects is `config/projects.json`: repo, aliases, policy, mapped ch
 | `/pending` | Drafts waiting for approval |
 | `/remind`, `/intent` | Reminders and keyword watches |
 | `/waits` | Background waits (pipeline, deploy, health) with cancel buttons |
+| `/venice question` | Asks an uncensored model on Venice AI and remembers the last messages; `/venice new` starts over. Enter the key once with `ghost venice` |
 | `/doctor` | Health check |
 
 A message sent while a task runs joins that task after its current command (the bot marks it with an eye). Up to three tasks run at once, one when the limits are tight; the rest wait.

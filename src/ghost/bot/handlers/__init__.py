@@ -18,6 +18,7 @@ from ghost.bot.handlers import (
     tasks,
     text,
     unknown,
+    venice,
     voice,
     waits,
 )
@@ -41,6 +42,7 @@ def build_router() -> Router:
         schedule.router,
         tasks.router,
         waits.router,
+        venice.router,
         voice.router,
         files.router,
         text.router,

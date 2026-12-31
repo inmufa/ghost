@@ -41,4 +41,22 @@ TEXTS = {
     "outcome.empty": "no output",
     "outcome.crashed": "crashed",
     "outcome.plan": "plan ready",
+    "command.venice": "Ask an uncensored model on Venice AI",
+    "venice.usage": (
+        "Usage: <code>/venice your question</code>. It remembers the last messages; "
+        "<code>/venice new</code> starts over."
+    ),
+    "venice.new": "Fresh Venice conversation.",
+    "venice.no_key": (
+        "There is no Venice key yet. Create one at venice.ai/settings/api, then run "
+        "<code>ghost venice</code> in the terminal and paste it there; it stays hidden."
+    ),
+    "venice.key": (
+        "Venice did not accept the key. Run <code>ghost venice</code> in the "
+        "terminal to enter a new one."
+    ),
+    "venice.credit": "The Venice account has no credit left.",
+    "venice.busy": "Venice is limiting requests right now. Try again in a minute.",
+    "venice.empty": "Venice returned an empty answer. Try again.",
+    "venice.failed": "Venice did not answer. Try again in a minute.",
 }

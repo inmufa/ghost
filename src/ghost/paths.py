@@ -22,6 +22,10 @@ class StatePaths:
         return self.slots / self.slot if self.slot else self.root
 
     @property
+    def venice(self) -> Path:
+        return self.root / "venice.json"
+
+    @property
     def outbox(self) -> Path:
         return self.root / "outbox"
 

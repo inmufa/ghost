@@ -30,6 +30,7 @@ from ghost import (
     suggestions,
     tg_bridge,
     transcripts,
+    venice,
 )
 from ghost.bot.topics import link
 from ghost.paths import StatePaths
@@ -375,6 +376,23 @@ def cmd_setup(_app: App, _args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_venice(app: App, _args: argparse.Namespace) -> int:
+    """Ask for the Venice key without showing it, check it, keep it private."""
+    key = getpass.getpass("Venice API key (hidden): ").strip()
+    if not key:
+        msg = "no key entered"
+        raise CliError(msg)
+    try:
+        has_credit = venice.check(key, app.settings.VENICE_MODEL)
+    except venice.VeniceError as error:
+        refused = error.reason == "key"
+        msg = "Venice did not accept this key" if refused else "Venice did not answer"
+        raise CliError(msg) from error
+    venice.save_key(app.settings.VENICE_KEY_FILE, key)
+    print("saved" if has_credit else "saved, but the Venice account has no credit yet")
+    return 0
+
+
 def cmd_install(_app: App, _args: argparse.Namespace) -> int:
     print(service.install())
     return 0
@@ -454,6 +472,7 @@ def parser() -> argparse.ArgumentParser:
     for name, func, text in (
         ("limits", cmd_limits, "usage limits and what they allow"),
         ("setup", cmd_setup, "enter the Telegram bot token"),
+        ("venice", cmd_venice, "enter the Venice AI key for /venice"),
         ("install", cmd_install, "run the bot always, from login"),
     ):
         sub.add_parser(name, help=text).set_defaults(func=func)

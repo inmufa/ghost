@@ -22,6 +22,8 @@ class Settings(BaseSettings):
         "claude2": Path.home() / "config" / ".claude2",
     }
     FFMPEG_BIN: str = "ffmpeg"
+    VENICE_KEY_FILE: Path = CONFIG_DIR / "venice.key"
+    VENICE_MODEL: str = "deepseek-v4-1-flash-1214-unrestricted"
     TOKENS_DIR: Path = CONFIG_DIR / "tokens"
     MIN_FREE_MB_FOR_ASR: int = 900
     MAX_VOICE_SECONDS: int = 120
