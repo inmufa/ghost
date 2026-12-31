@@ -5,11 +5,10 @@ import time
 
 from aiogram import Bot
 
-from ghost import control, inbox, outbox, slots, tokens, waits
+from ghost import control, inbox, outbox, saved, slots, tokens, waits
 from ghost.bot.supervise import alert
 from ghost.locales import t
 from ghost.paths import StatePaths
-from ghost.projects import load_projects
 from ghost.settings import Settings
 
 log = logging.getLogger(__name__)
@@ -21,11 +20,10 @@ THEN_HEAD = (
 
 
 async def probe(settings: Settings, wait: waits.Wait) -> tuple[int, str]:
-    project = load_projects(settings.projects_file).get(wait.project)
-    cwd = project.repo if project else None
+    task = saved.get(StatePaths(settings.STATE_DIR), wait.project)
     proc = await asyncio.create_subprocess_shell(
         wait.check,
-        cwd=cwd,
+        cwd=task.repo if task else None,
         env=tokens.worker_env(settings.TOKENS_DIR, wait.project),
         stdout=asyncio.subprocess.PIPE,
         stderr=asyncio.subprocess.STDOUT,
@@ -45,7 +43,11 @@ def settle(
 ) -> None:
     waits.remove(paths, wait.id)
     shown = waits.tail(output)
-    outbox.put(paths, t(f"wait.{state}", say=wait.say, output=shown, tries=wait.tries))
+    outbox.put(
+        paths,
+        t(f"wait.{state}", say=wait.say, output=shown, tries=wait.tries),
+        slot=slots.name_of(wait.project),
+    )
     if state == "done" and wait.then:
         text = f"{THEN_HEAD}\nWaited for: {wait.say}\nCheck output:\n{shown}\nNext: {wait.then}"
         entry = {

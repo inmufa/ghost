@@ -13,6 +13,14 @@ LIMIT_TEXT = re.compile(
     re.IGNORECASE,
 )
 LIMIT_SCAN = 400
+PARENT_VARS = frozenset(
+    {
+        "CLAUDECODE",
+        "CLAUDE_CODE_CHILD_SESSION",
+        "CLAUDE_CODE_SESSION_ID",
+        "CLAUDE_CONFIG_DIR",
+    }
+)
 
 
 def active(paths: StatePaths, accounts: dict[str, Path]) -> str:
@@ -37,6 +45,11 @@ def env(directory: Path) -> dict[str, str]:
     if directory.expanduser() == DEFAULT_DIR:
         return {}
     return {"CLAUDE_CONFIG_DIR": str(directory.expanduser())}
+
+
+def clean(source: dict[str, str]) -> dict[str, str]:
+    """The environment without traces of the Claude session that started us."""
+    return {key: value for key, value in source.items() if key not in PARENT_VARS}
 
 
 def usage(directory: Path) -> dict:

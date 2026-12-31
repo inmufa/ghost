@@ -1,4 +1,4 @@
-from ghost import plans, worker
+from ghost import claude_cmd, plans, prompts
 
 ITEMS = [{"src": "group", "from": "Anvar", "text": "fix it"}]
 
@@ -28,16 +28,18 @@ def test_plan_keys_cannot_escape_the_folder(paths):
     assert plans.take(paths, "../x", approved=True) is None
 
 
-def test_team_batches_run_read_only_without_skipped_prompts():
-    plan_flags = worker.flags(plan_mode=True)
-    assert "--dangerously-skip-permissions" not in plan_flags
-    assert plan_flags[:2] == ["--permission-mode", "plan"]
-    assert "Bash(git push" not in plan_flags[-1]
-    assert "team_batch" in worker.PLAN_KINDS
+def test_team_batches_only_read():
+    found = claude_cmd.flags(plan_mode=True)
+    assert found[:2] == ["--permission-mode", "plan"]
+    assert "Bash(git push" not in found[-1]
+    assert "team_batch" in prompts.PLAN_KINDS
 
 
-def test_owner_commands_and_approved_plans_keep_full_permissions():
-    full = worker.flags(plan_mode=False)
-    assert full[0] == "--dangerously-skip-permissions"
-    assert "--permission-mode" not in full
-    assert "approved_plan" not in worker.PLAN_KINDS
+def test_owner_runs_work_alone_but_do_not_push():
+    found = claude_cmd.flags(plan_mode=False)
+    assert found[:2] == ["--permission-mode", "auto"]
+    assert "Bash(git push *)" in found[-1]
+    assert "Agent" in found[-1]
+    approved = claude_cmd.flags(plan_mode=False, allow_push=True)
+    assert "push" not in approved[-1]
+    assert "approved_plan" not in prompts.PLAN_KINDS

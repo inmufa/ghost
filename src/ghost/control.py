@@ -1,11 +1,10 @@
 import json
 import shutil
-import time
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 
-from ghost import inbox, ledger, runner, slots
+from ghost import inbox, keys, ledger, runner, slots
 from ghost.locales import t
 from ghost.paths import StatePaths
 from ghost.reminders import TZ
@@ -57,7 +56,7 @@ def stop(paths: StatePaths) -> StopResult:
     return StopResult(killed=request_interrupt(paths), cancelled=len(queued) + dropped)
 
 
-INTERRUPTIBLE = {"owner", "question", "team_batch"}
+INTERRUPTIBLE = {"owner", "team_batch"}
 
 
 def _kind_of(run_file: Path) -> str:
@@ -90,7 +89,7 @@ def stacked(paths: StatePaths) -> list[Path]:
 
 def stack(paths: StatePaths, entry: dict) -> int:
     """Park an owner message behind the running one; returns the stack size."""
-    target = paths.stacked / f"{time.time_ns()}.json"
+    target = paths.stacked / f"{keys.new()}.json"
     staging = target.with_suffix(".tmp")
     staging.write_text(json.dumps(entry))
     staging.rename(target)

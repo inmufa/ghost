@@ -2,7 +2,8 @@
 
 from aiogram import Bot
 
-from ghost import chat, control, inbox, slots
+from ghost import chat, control, inbox, saved, slots
+from ghost.bot import topics
 from ghost.bot.stack import busy, flush
 from ghost.locales import t
 from ghost.paths import StatePaths
@@ -75,9 +76,11 @@ def overview(paths: StatePaths, projects: dict[str, Project]) -> list[dict]:
     """Every owner session with its state, for /sessions."""
     running = slots.running(paths)
     threads = chat.threads(paths)
-    names = {slots.GENERAL, *projects, *slots.names(paths)}
+    tasks = saved.load(paths)
+    names = {slots.GENERAL, *projects, *tasks}
+    names -= {item.slug for item in tasks.values() if item.archived}
     found = []
-    for slot in sorted(n for n in names if not n.endswith(slots.TEAM_SUFFIX)):
+    for slot in sorted(names):
         sp = paths.at(slot)
         if slot in running:
             state = "running"
@@ -85,5 +88,5 @@ def overview(paths: StatePaths, projects: dict[str, Project]) -> list[dict]:
             state = "queued"
         else:
             state = "warm" if slot in threads else "idle"
-        found.append({"slot": slot, "state": state})
+        found.append({"slot": slot, "state": state, "link": topics.link(paths, slot)})
     return found

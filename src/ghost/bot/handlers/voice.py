@@ -7,10 +7,10 @@ from aiogram.types import Message
 from ghost.asr.client import LowMemoryError, transcribe
 from ghost.bot.formatting import esc
 from ghost.bot.progress import tag
-from ghost.bot.stack import submit
+from ghost.bot.stack import address, submit
 from ghost.locales import t
 from ghost.paths import StatePaths
-from ghost.projects import ProjectRegistry, route
+from ghost.projects import ProjectRegistry
 from ghost.settings import Settings
 
 router = Router(name="voice")
@@ -34,14 +34,14 @@ async def voice_command(
         target = Path(folder) / "note"
         await bot.download(media, destination=target)
         try:
-            heard = await transcribe(settings, target, "en")
+            heard = await transcribe(settings, target, "auto")
         except LowMemoryError:
             await message.answer(t("voice.low_memory"))
             return
     if not heard:
         await message.answer(t("voice.empty"))
         return
-    project, body = route(heard, registry.get())
+    project, body = address(paths, message, heard, registry.get())
     heard_note = await message.reply(
         t("voice.heard", heard=esc(heard), tag=tag(project or ""))
     )

@@ -21,6 +21,14 @@ def _label(key: str, window: dict, reset_at: int) -> str:
     return text
 
 
+def _last_model(paths: StatePaths) -> str:
+    """The model of the task's last run, empty when unknown."""
+    try:
+        return str(json.loads(paths.ctx_file.read_text()).get("model") or "")
+    except (OSError, ValueError, AttributeError):
+        return ""
+
+
 def _context(paths: StatePaths) -> str:
     """'ctx N%' of the last run's context window, empty when unknown."""
     try:
@@ -49,7 +57,7 @@ def footer(slot: str = "") -> str:
         parts.append(_label("limits.week", week, WEEK_RESET_AT))
     if ctx := _context(paths):
         parts.append(ctx)
-    model = models.active(paths, settings.WORKER_MODEL)
+    model = _last_model(paths) or models.active(paths, settings.WORKER_MODEL)
     parts.insert(
         0, models.display(model or models.claude_default() or models.DEFAULT_LABEL)
     )

@@ -2,8 +2,8 @@ from aiogram import Bot, F, Router
 from aiogram.filters import Command
 from aiogram.types import CallbackQuery, Message
 
-from ghost import chat, control, models, runner
-from ghost.bot import sessions
+from ghost import chat, control, models, runner, slots
+from ghost.bot import sessions, topics
 from ghost.bot.callbacks import ControlCb, EffortCb, ModelCb, QueueCb
 from ghost.bot.formatting import esc
 from ghost.bot.keyboards import control_keyboard, model_keyboard, queue_keyboard
@@ -36,12 +36,12 @@ ACTIONS = {"stop": stop_text, "pause": pause_text, "resume": resume_text}
 
 @router.message(Command("stop"))
 async def stop(message: Message, paths: StatePaths) -> None:
-    await message.answer(stop_text(paths, _scope(message)))
+    await message.answer(stop_text(paths, _scope(message, paths)))
 
 
 @router.message(Command("send"))
 async def send_stacked(message: Message, bot: Bot, paths: StatePaths) -> None:
-    await message.answer(await sessions.send(bot, paths, _scope(message)))
+    await message.answer(await sessions.send(bot, paths, _scope(message, paths)))
 
 
 @router.message(Command("queue"))
@@ -80,20 +80,22 @@ async def press(
         await query.message.answer(text, reply_markup=keyboard)
 
 
-def _scope(message: Message) -> str:
+def _scope(message: Message, paths: StatePaths) -> str:
+    """The task a command names, else the task of the topic it was sent in."""
     parts = (message.text or "").split(maxsplit=1)
-    return parts[1].strip().lower() if len(parts) > 1 else ""
+    named = parts[1].strip().lower() if len(parts) > 1 else ""
+    return named or topics.slug_of(paths, message)
 
 
 @router.message(Command("new"))
 async def new_chat(message: Message, paths: StatePaths) -> None:
-    project = _scope(message)
-    runs = chat.drop(paths, project) if project else chat.drop_all(paths)
+    project = _scope(message, paths) or slots.GENERAL
+    runs = chat.drop(paths, project)
     dropped = sessions.clear(paths, project)
     note = t("chat.had", runs=runs) if runs else t("chat.none")
     if dropped:
         note += " " + t("chat.stack", count=dropped)
-    await message.answer(t("chat.new", project=project or "all", note=note))
+    await message.answer(t("chat.new", project=project, note=note))
 
 
 @router.message(Command("compact"))
@@ -102,17 +104,18 @@ async def compact_chat(message: Message, bot: Bot, paths: StatePaths) -> None:
     if not live:
         await message.answer(t("compact.none"))
         return
-    arg = _scope(message)
+    words = (message.text or "").split(maxsplit=1)
+    arg = words[1].strip() if len(words) > 1 else ""
     first, _, rest = arg.partition(" ")
-    project = first if first in live else max(live, key=live.__getitem__)
-    focus = rest.strip() if first in live else arg
+    here = topics.slug_of(paths, message) or slots.GENERAL
+    project, focus = (first, rest.strip()) if first in live else (here, arg)
     run_file = runner.launch(
         paths,
         {"source": "bot", "kind": "owner", "text": focus, "compact": True},
-        project,
+        slots.project_of(project),
     )
     sent = await message.answer(t("compact.start", project=project))
-    track(bot, sent, paths, run_file.stem)
+    track(bot, sent, slots.scoped(paths, project), run_file.stem)
 
 
 @router.message(Command("model"))

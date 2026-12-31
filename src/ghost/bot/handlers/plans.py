@@ -1,7 +1,7 @@
 from aiogram import Bot, F, Router
 from aiogram.types import CallbackQuery, Message
 
-from ghost import plans, runner, worktree
+from ghost import gitinfo, plans, runner, slots
 from ghost.bot.callbacks import PlanCb
 from ghost.bot.progress import track
 from ghost.locales import t
@@ -33,10 +33,15 @@ async def run_plan(
     if not plans.is_untouched(plan):
         await _settle(query, "plan.tampered")
         return
-    if plan.head and project and worktree.head(project.repo) != plan.head:
+    if plan.head and project and gitinfo.head(project.repo) != plan.head:
         await _settle(query, "plan.stale")
         return
-    payload = {"kind": "approved_plan", "items": plan.items, "plan": plan.text}
+    payload = {
+        "kind": "approved_plan",
+        "items": plan.items,
+        "plan": plan.text,
+        "allow_push": True,
+    }
     runner.launch(paths, payload, plan.project)
     await _settle(query, "plan.started")
 
@@ -68,4 +73,9 @@ async def discuss_plan(
     await query.answer()
     if isinstance(query.message, Message):
         sent = await query.message.reply(t("plan.discussing"))
-        track(bot, sent, paths, run_file.stem)
+        track(
+            bot,
+            sent,
+            slots.scoped(paths, slots.name_of(plan.project)),
+            run_file.stem,
+        )

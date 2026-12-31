@@ -12,8 +12,8 @@ TEXTS = {
     "command.sessions": "Sessions: see them all and switch",
     "sessions.head": (
         "<b>Sessions</b> run side by side; switching never stops one.\n"
-        "Plain messages go to the current session. Reply to any Ghost message to "
-        "continue its session, or start a message with a project name."
+        "Tap a task to open its topic. A plus takes over a recent session from the "
+        "terminal."
     ),
     "session.button": "{slot} · {state}{mark}",
     "session.current": " · current",
@@ -37,13 +37,21 @@ TEXTS = {
     ),
     "worker.stopped": "Stopped after the current command finished.",
     "compact.done": (
-        "Compacted <b>{project}</b>: about {before} tokens of history became a "
-        "{after}-token summary. The next message continues from it."
+        "Compacted **{project}**: about {before} tokens of history became a short "
+        "summary. The same session goes on."
     ),
-    "compact.cold": (
-        "The thread is already cold, so the next message starts fresh from a short "
-        "digest. Nothing to compact."
+    "worker.open": (
+        "This session is open in a Claude window right now, and two writers would "
+        "split it. Close it there (or run `ghost close {slug}`), then send "
+        "/retry {key}"
     ),
+    "routed": 'Goes to <a href="{link}">{slot}</a>.',
+    "started": "<b>From the main chat</b>\n{text}",
+    "button.push": "Push {branch}",
+    "push.started": "Approved, pushing",
+    "push.stale": "The branch changed since then. Ask for the push again.",
+    "session.adopt": "+ {title}",
+    "session.adopted": "<b>{title}</b> is a task now and gets its own topic.",
     "model.current": "Model: <b>{name}</b> · effort: <b>{effort}</b>",
     "effort.button": "effort {name}",
     "effort.chosen": "Effort: {name}",

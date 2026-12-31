@@ -4,28 +4,33 @@ import logging
 
 from aiogram import Bot
 from aiogram.exceptions import TelegramAPIError, TelegramBadRequest
-from aiogram.types import ReplyParameters
+from aiogram.types import InlineKeyboardMarkup
 
 from ghost import (
     accounts,
     digest,
     followups,
+    ledger,
     outbox,
     pending,
     plans,
+    pushes,
     questions,
     reminders,
     slots,
 )
+from ghost.bot import topics
 from ghost.bot.formatting import esc, to_html
 from ghost.bot.keyboards import (
     account_keyboard,
     approval_keyboard,
     followup_keyboard,
     plan_keyboard,
+    push_keyboard,
     question_keyboard,
 )
 from ghost.bot.limitline import footer
+from ghost.bot.progress import FINAL, track
 from ghost.bot.stack import flush_if_idle
 from ghost.bot.supervise import alert
 from ghost.locales import t
@@ -39,27 +44,26 @@ RETRY_SECONDS = 15
 PLAN_LIMIT = 3500
 
 
-async def send_report(
+async def send_report(  # noqa: PLR0913
     bot: Bot,
+    paths: StatePaths,
     chat_id: int,
+    slot: str,
     part: str,
+    *,
     reply_to: int | None = None,
     closing: bool = False,
-    slot: str = "",
+    markup: InlineKeyboardMarkup | None = None,
 ) -> int:
-    anchor = (
-        ReplyParameters(message_id=reply_to, allow_sending_without_reply=True)
-        if reply_to
-        else None
-    )
+    extra = {"reply_parameters": topics.anchor(reply_to), "reply_markup": markup}
     tail = footer(slot) if closing else ""
     try:
-        sent = await bot.send_message(
-            chat_id, to_html(part) + tail, reply_parameters=anchor
+        sent = await topics.post(
+            bot, paths, chat_id, slot, to_html(part) + tail, **extra
         )
     except TelegramBadRequest:
-        sent = await bot.send_message(
-            chat_id, part, parse_mode=None, reply_parameters=anchor
+        sent = await topics.post(
+            bot, paths, chat_id, slot, part, parse_mode=None, **extra
         )
     return sent.message_id
 
@@ -70,17 +74,41 @@ async def deliver_outbox(bot: Bot, settings: Settings, paths: StatePaths) -> Non
         reply_to = outbox.reply_of(file)
         slot = outbox.slot_of(file)
         parts = outbox.chunks(text) if text else []
+        branches = pushes.waiting(paths, slot) if slot else []
         for index, part in enumerate(parts):
-            anchor = reply_to if index == 0 else None
             last = index == len(parts) - 1
             sent = await send_report(
-                bot, settings.REPORT_CHAT_ID, part, anchor, last, slot
+                bot,
+                paths,
+                settings.REPORT_CHAT_ID,
+                slot,
+                part,
+                reply_to=reply_to if index == 0 else None,
+                closing=last,
+                markup=push_keyboard(slot, branches) if last and branches else None,
             )
             if slot:
                 slots.link(paths, sent, slot)
         file.unlink()
         for side in (".reply", ".slot"):
             file.with_suffix(side).unlink(missing_ok=True)
+
+
+async def announce_started(bot: Bot, settings: Settings, paths: StatePaths) -> None:
+    """Runs sent from the orchestrator or the terminal show up in their topic."""
+    for file in sorted(paths.started.glob("*.json")):
+        payload = json.loads(file.read_text())
+        file.unlink()
+        task = ledger.get(paths, file.stem)
+        if task is None or task.status in FINAL:
+            continue
+        slot = slots.name_of(payload.get("project"))
+        text = t("started", text=esc(str(payload.get("text", ""))[:PLAN_LIMIT]))
+        await topics.post(bot, paths, settings.REPORT_CHAT_ID, slot, text)
+        sent = await topics.post(
+            bot, paths, settings.REPORT_CHAT_ID, slot, t("progress.queued")
+        )
+        track(bot, sent, slots.scoped(paths, slot), file.stem)
 
 
 async def announce_pending(bot: Bot, settings: Settings, paths: StatePaths) -> None:
@@ -98,20 +126,27 @@ async def announce_plans(bot: Bot, settings: Settings, paths: StatePaths) -> Non
         spotted = esc(notice.lines(plan.items))
         head = t("plan.head", project=esc(plan.project), lines=spotted)
         body = to_html(plan.text[:PLAN_LIMIT])
-        sent = await bot.send_message(
+        slot = slots.name_of(plan.project)
+        sent = await topics.post(
+            bot,
+            paths,
             settings.REPORT_CHAT_ID,
+            slot,
             f"{head}\n\n{body}",
             reply_markup=plan_keyboard(plan.key),
         )
-        slots.link(paths, sent.message_id, slots.name_of(plan.project))
+        slots.link(paths, sent.message_id, slot)
         plans.mark_announced(paths, plan.key)
 
 
 async def announce_questions(bot: Bot, settings: Settings, paths: StatePaths) -> None:
     for question in questions.unannounced(paths):
         head = t("ask.head", project=esc(question.project), question=esc(question.text))
-        await bot.send_message(
+        await topics.post(
+            bot,
+            paths,
             settings.REPORT_CHAT_ID,
+            slots.name_of(question.project),
             to_html(head),
             reply_markup=question_keyboard(question.key, question.options),
         )
@@ -125,8 +160,11 @@ async def announce_limits(bot: Bot, settings: Settings, paths: StatePaths) -> No
         hit = json.loads(file.read_text())
         if hit.get("announced"):
             continue
-        await bot.send_message(
+        await topics.post(
+            bot,
+            paths,
             settings.REPORT_CHAT_ID,
+            slots.name_of(hit.get("project")),
             t("limit.hit", account=esc(current), text=esc(hit["text"][:500])),
             reply_markup=account_keyboard(others, key=hit["key"]),
         )
@@ -139,8 +177,11 @@ async def announce_followups(bot: Bot, settings: Settings, paths: StatePaths) ->
             t("followup.line", sender=esc(i.get("from", "")), text=esc(i["text"][:300]))
             for i in data["items"]
         )
-        await bot.send_message(
+        await topics.post(
+            bot,
+            paths,
             settings.REPORT_CHAT_ID,
+            slots.name_of(data.get("project")),
             t("followup.head", ask=esc(data["ask"][:120]), lines=lines),
             reply_markup=followup_keyboard(name),
         )
@@ -158,6 +199,8 @@ async def _flush(bot: Bot, _settings: Settings, paths: StatePaths) -> None:
 
 
 STEPS = (
+    topics.sync,
+    announce_started,
     deliver_outbox,
     _flush,
     announce_pending,

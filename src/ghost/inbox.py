@@ -2,10 +2,10 @@
 
 import fcntl
 import json
-import time
 from collections.abc import Iterator
 from contextlib import contextmanager
 
+from ghost import keys
 from ghost.paths import StatePaths
 
 
@@ -48,7 +48,7 @@ def offer(paths: StatePaths, entry: dict) -> str:
         project = entry.get("project")
         if not key or (project and project != live.get("project")):
             return ""
-        target = paths.inbox / f"{time.time_ns()}.json"
+        target = paths.inbox / f"{keys.new()}.json"
         target.write_text(json.dumps(entry, ensure_ascii=False))
         return key
 
@@ -57,7 +57,7 @@ def put_back(paths: StatePaths, entries: list[dict]) -> None:
     """Messages fed to a session that ended before reading them."""
     with _locked(paths):
         for entry in entries:
-            target = paths.inbox / f"{time.time_ns()}.json"
+            target = paths.inbox / f"{keys.new()}.json"
             target.write_text(json.dumps(entry, ensure_ascii=False))
 
 

@@ -1,47 +1,4 @@
-import time
-
-from ghost import activity, chat, session, worker
-
-
-def _say(paths, project, sid, ask="q", tokens=1000, account="main"):
-    chat.remember(
-        paths,
-        project,
-        session_id=sid,
-        account=account,
-        tokens=tokens,
-        ask=ask,
-        answer="a",
-    )
-
-
-def test_thread_is_kept_per_project_and_dropped(paths):
-    _say(paths, "kigo", "s1")
-    _say(paths, "kigo", "s2")
-    _say(paths, "lapka", "x")
-    assert chat.session(paths, "kigo", "main") == "s2"
-    assert chat.drop(paths, "kigo") == 2
-    assert chat.session(paths, "kigo", "main") == ""
-    assert chat.session(paths, "lapka", "main") == "x"
-    assert chat.drop_all(paths) == 1
-    assert chat.session(paths, "lapka", "main") == ""
-
-
-def test_cold_big_or_foreign_threads_start_fresh(paths):
-    _say(paths, "kigo", "s1")
-    later = time.time() + chat.WARM_SECONDS + 1
-    assert chat.session(paths, "kigo", "main", now=later) == ""
-    assert chat.session(paths, "kigo", "claude2") == ""
-    _say(paths, "kigo", "s2", tokens=chat.MAX_RESUME_TOKENS + 1)
-    assert chat.session(paths, "kigo", "main") == ""
-
-
-def test_seed_keeps_recent_exchanges_only(paths):
-    for index in range(chat.KEEP_EXCHANGES + 2):
-        _say(paths, "kigo", "s", ask=f"ask{index}")
-    seed = chat.seed(paths, "kigo")
-    assert "ask0" not in seed
-    assert f"ask{chat.KEEP_EXCHANGES + 1}" in seed
+from ghost import activity, chat, session
 
 
 def test_session_id_is_read_from_result_event():
@@ -49,11 +6,6 @@ def test_session_id_is_read_from_result_event():
     assert activity.session_of(line) == "abc"
     assert activity.session_of('{"type":"assistant"}') == ""
     assert activity.session_of("garbage") == ""
-
-
-def test_resume_uses_the_short_template():
-    assert worker.template_for("owner", resume=True) == "resume.md"
-    assert worker.template_for("owner") == "prompt.md"
 
 
 def test_run_file_is_shown_as_the_task():
@@ -142,11 +94,31 @@ def test_run_file_paths_never_reach_chat():
     assert found[1]["detail"] == "cat the task"
 
 
-def test_compact_replaces_thread_with_summary(paths):
-    _say(paths, "kigo", "s1")
-    assert chat.threads(paths) == {"kigo": 1}
-    chat.compacted(paths, "kigo", "sum")
+def _say(paths, task, ask="q", level=""):
+    chat.remember(paths, task, tokens=1000, ask=ask, answer="a", level=level)
+
+
+def test_a_task_keeps_one_session_per_account(paths):
+    first = chat.begin(paths, "kigo", "main")
+    _say(paths, "kigo")
+    _say(paths, "kigo")
+    assert chat.session(paths, "kigo", "main") == first
+    assert chat.session(paths, "kigo", "claude2") == ""
+    second = chat.begin(paths, "kigo", "claude2")
+    assert chat.session_ids(paths) == {first, second}
+    assert chat.drop(paths, "kigo") == 2
     assert chat.session(paths, "kigo", "main") == ""
-    assert chat.seed(paths, "kigo") == "sum"
-    _say(paths, "kigo", "s2", ask="next")
-    assert chat.seed(paths, "kigo").startswith("sum")
+
+
+def test_seed_keeps_recent_exchanges_only(paths):
+    for index in range(chat.KEEP_EXCHANGES + 2):
+        _say(paths, "kigo", ask=f"ask{index}")
+    seed = chat.seed(paths, "kigo")
+    assert "ask0" not in seed
+    assert f"ask{chat.KEEP_EXCHANGES + 1}" in seed
+
+
+def test_a_light_request_does_not_change_the_level_of_the_task(paths):
+    _say(paths, "kigo", level="hard")
+    _say(paths, "kigo", level="light")
+    assert chat.entry(paths, "kigo")["level"] == "hard"

@@ -5,10 +5,10 @@ from aiogram import Bot, F, Router
 from aiogram.exceptions import TelegramBadRequest
 from aiogram.types import Message
 
-from ghost.bot.stack import submit
+from ghost.bot.stack import address, submit
 from ghost.locales import t
 from ghost.paths import StatePaths
-from ghost.projects import ProjectRegistry, route
+from ghost.projects import ProjectRegistry
 
 router = Router(name="files")
 SAFE = re.compile(r"[^A-Za-z0-9._-]+")
@@ -34,6 +34,6 @@ async def receive_file(
     except TelegramBadRequest:
         await message.answer(t("file.too_big"))
         return
-    project, body = route(message.caption or "", registry.get())
+    project, body = address(paths, message, message.caption or "", registry.get())
     note = t("file.attached", path=target, name=name)
     await submit(message, bot, paths, project, f"{body}\n{note}".strip())

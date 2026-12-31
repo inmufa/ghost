@@ -1,0 +1,90 @@
+"""One Telegram topic per task inside the private chat with the bot."""
+
+import logging
+
+from aiogram import Bot
+from aiogram.exceptions import TelegramAPIError, TelegramBadRequest
+from aiogram.types import Message, ReplyParameters
+
+from ghost import saved
+from ghost.paths import StatePaths
+from ghost.projects import load_projects
+from ghost.settings import Settings
+
+log = logging.getLogger(__name__)
+NAME_LIMIT = 120
+
+
+async def setup(bot: Bot, paths: StatePaths) -> None:
+    """Turn topics on; users may not create them, or clients hide the main input."""
+    try:
+        await bot.set_my_settings(
+            has_topics_enabled=True,
+            allows_users_to_create_topics=False,
+            has_topic_sidebar=True,
+        )
+    except TelegramAPIError as error:
+        log.warning("topics are not available: %s", error)
+    me = await bot.get_me()
+    paths.bot_name.write_text(me.username or "")
+    paths.topics_on.unlink(missing_ok=True)
+    if me.has_topics_enabled:
+        paths.topics_on.touch()
+
+
+def of(paths: StatePaths, slot: str) -> int | None:
+    item = saved.get(paths, slot) if slot else None
+    return (item.topic or None) if item else None
+
+
+def of_message(message: Message) -> int | None:
+    return getattr(message, "message_thread_id", None)
+
+
+def slug_of(paths: StatePaths, message: Message) -> str:
+    """The task whose topic the message is in, or empty in the main chat."""
+    return saved.by_topic(paths, of_message(message))
+
+
+def link(paths: StatePaths, slot: str) -> str:
+    """A link that opens the task's topic, or empty when it has none."""
+    topic = of(paths, slot)
+    name = paths.bot_name.read_text().strip() if paths.bot_name.exists() else ""
+    return f"https://t.me/{name}/{topic}" if topic and name else ""
+
+
+async def sync(bot: Bot, settings: Settings, paths: StatePaths) -> None:
+    """Create the missing topics: one per project and per saved task."""
+    for project in load_projects(settings.projects_file).values():
+        saved.ensure(paths, project)
+    if not paths.topics_on.exists():
+        return
+    for item in saved.load(paths).values():
+        if item.topic or item.archived:
+            continue
+        topic = await bot.create_forum_topic(
+            settings.REPORT_CHAT_ID, item.title[:NAME_LIMIT]
+        )
+        saved.update(paths, item.slug, topic=topic.message_thread_id)
+
+
+async def post(
+    bot: Bot, paths: StatePaths, chat_id: int, slot: str, text: str, **extra: object
+) -> Message:
+    """Send into the task's topic; a topic the owner deleted is made again later."""
+    topic = of(paths, slot)
+    if not topic:
+        return await bot.send_message(chat_id, text, **extra)
+    try:
+        return await bot.send_message(chat_id, text, message_thread_id=topic, **extra)
+    except TelegramBadRequest as error:
+        if "thread not found" not in str(error).lower():
+            raise
+        saved.update(paths, slot.removesuffix(saved.TEAM_SUFFIX), topic=0)
+        return await bot.send_message(chat_id, text, **extra)
+
+
+def anchor(message_id: int | None) -> ReplyParameters | None:
+    if not message_id:
+        return None
+    return ReplyParameters(message_id=message_id, allow_sending_without_reply=True)

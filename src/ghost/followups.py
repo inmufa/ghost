@@ -10,7 +10,7 @@ import re
 import time
 from pathlib import Path
 
-from ghost import filelock
+from ghost import filelock, keys
 from ghost.paths import StatePaths
 
 WATCH_SECONDS = 72 * 3600
@@ -94,7 +94,7 @@ def split(paths: StatePaths, items: list[dict]) -> list[dict]:
 
 def park(paths: StatePaths, watch: dict, items: list[dict]) -> None:
     body = {"key": watch["key"], "project": watch["project"], "ask": watch["ask"]}
-    target = paths.followups / f"{time.time_ns()}.json"
+    target = paths.followups / f"{keys.new()}.json"
     target.write_text(json.dumps({**body, "items": items}, ensure_ascii=False))
 
 

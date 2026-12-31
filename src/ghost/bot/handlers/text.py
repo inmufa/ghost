@@ -1,10 +1,9 @@
 from aiogram import Bot, F, Router
 from aiogram.types import Message
 
-from ghost import intent
-from ghost.bot.stack import submit
+from ghost.bot.stack import address, submit
 from ghost.paths import StatePaths
-from ghost.projects import ProjectRegistry, route
+from ghost.projects import ProjectRegistry
 
 router = Router(name="text")
 
@@ -13,6 +12,5 @@ router = Router(name="text")
 async def command_text(
     message: Message, bot: Bot, paths: StatePaths, registry: ProjectRegistry
 ) -> None:
-    project, body = route(message.text or "", registry.get())
-    kind = "question" if intent.is_question(body) else "owner"
-    await submit(message, bot, paths, project, body, kind=kind)
+    project, body = address(paths, message, message.text or "", registry.get())
+    await submit(message, bot, paths, project, body)

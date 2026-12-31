@@ -98,7 +98,7 @@ def test_claude_default_model_read_from_settings(tmp_path):
 
 
 def test_model_display_name_is_title_case():
-    assert models.display("sonnet") == "Sonnet 5.5"
+    assert models.display("sonnet") == "Sonnet"
     assert models.display("claude-opus-5-5") == "Opus 5.5"
     assert models.display("default") == "default"
 

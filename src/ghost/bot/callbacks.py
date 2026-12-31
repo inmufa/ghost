@@ -46,6 +46,14 @@ class WaitCb(CallbackData, prefix="wait"):
     id: str
 
 
+class PushCb(CallbackData, prefix="push"):
+    slot: str
+
+
+class AdoptCb(CallbackData, prefix="adp"):
+    session: str
+
+
 class SessionCb(CallbackData, prefix="ses"):
     action: str
     slot: str

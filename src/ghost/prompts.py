@@ -1,30 +1,41 @@
-"""Worker prompts: the template for the run kind, filled with project context."""
+"""What a session is told: standing rules per task, and the message for one run."""
 
 import json
-from datetime import datetime
 from pathlib import Path
 
 from ghost import notes
 from ghost.paths import StatePaths
-from ghost.projects import load_projects
-from ghost.reminders import TZ
+from ghost.projects import Project
+from ghost.saved import Saved
 from ghost.settings import ROOT, Settings
 
 WORKERS = ROOT / "workers"
+RULES = WORKERS / "rules"
 NOTES_LIMIT = 3000
 PLAN_KINDS = frozenset({"team_batch"})
-QUESTION_KINDS = frozenset({"question"})
-TG_CMD = f"{Path.home()}/.local/share/ghost/venv/bin/python -m ghost.tg"
-WAIT_CMD = f"{Path.home()}/.local/share/ghost/venv/bin/python -m ghost.waitctl"
-PLAIN_FIELDS = {"source", "kind", "text", "reply_to", "project", "continued"}
-
-
-def template_for(kind: str, *, resume: bool = False) -> str:
-    if resume:
-        return "resume.md"
-    if kind in PLAN_KINDS:
-        return "plan.md"
-    return "question.md" if kind in QUESTION_KINDS else "prompt.md"
+PYTHON = Path.home() / ".local/share/ghost/venv/bin/python"
+TG_CMD = f"{PYTHON} -m ghost.tg"
+WAIT_CMD = f"{PYTHON} -m ghost.waitctl"
+PLAIN_FIELDS = {
+    "source",
+    "kind",
+    "text",
+    "reply_to",
+    "project",
+    "continued",
+    "level",
+    "allow_push",
+}
+PUSH_NOTE = "[Pushing is approved for this request.]"
+PLAN_NOTE = (
+    "The owner approved the plan below. Do exactly that; if reality differs "
+    "materially, stop and report."
+)
+SEED_HEAD = "Earlier in this task (digest of the previous session):"
+CONTINUE_NOTE = (
+    "The previous Claude account hit its usage limit during this task. Check what "
+    "was already done (git status/log, MRs, sent messages) before repeating anything."
+)
 
 
 def orders_text(orders: tuple[dict, ...]) -> str:
@@ -34,48 +45,82 @@ def orders_text(orders: tuple[dict, ...]) -> str:
     )
 
 
-def build_prompt(  # noqa: PLR0913
-    settings: Settings,
-    paths: StatePaths,
-    run_file: Path,
-    name: str,
-    *,
-    kind: str,
-    repo: str,
-    resume: bool = False,
+def _notes_file(paths: StatePaths, slug: str) -> Path:
+    return paths.notes / f"{slug}.md"
+
+
+def _notes(paths: StatePaths, slug: str) -> str:
+    file = _notes_file(paths, slug)
+    return notes.digest(file.read_text(), NOTES_LIMIT) if file.exists() else ""
+
+
+def rules(
+    settings: Settings, paths: StatePaths, item: Saved, project: Project | None
 ) -> str:
-    project = load_projects(settings.projects_file).get(name)
-    notes_file = paths.notes / f"{name}.md"
-    text = notes_file.read_text() if notes_file.exists() else ""
-    template = WORKERS / template_for(kind, resume=resume)
-    general = (WORKERS / "general_policy.md").read_text().strip()
-    return template.read_text().format(
-        project=name,
-        repo=repo,
-        orders=orders_text(project.orders) if project else "",
-        health=project.health_url if project else "",
-        tier=project.reply_tier if project else "draft",
-        auto_dir=paths.auto,
+    """Standing rules; they stay the same between runs so the prompt cache holds."""
+    names = ["common", item.kind, *(["project"] if project else [])]
+    text = "\n".join((RULES / f"{name}.md").read_text() for name in names)
+    return text.format(
+        title=item.title,
+        slug=item.slug,
+        repo=item.repo,
         questions_dir=paths.questions,
-        policy=project.policy if project else general,
-        input_file=run_file,
-        input=_input_of(run_file),
-        notes=notes.digest(text, NOTES_LIMIT),
-        notes_file=notes_file,
-        pending_dir=paths.pending,
-        projects_file=settings.projects_file,
-        tg_cmd=TG_CMD,
+        notes_file=_notes_file(paths, item.slug),
         wait_cmd=WAIT_CMD,
-        now=datetime.now(TZ).strftime("%a %b %d %H:%M"),
+        tg_cmd=TG_CMD,
+        policy=project.policy if project else "",
+        orders=(orders_text(project.orders) if project else "") or "none",
+        health=(project.health_url if project else "") or "none",
+        tier=project.reply_tier if project else "draft",
+        pending_dir=paths.pending,
+        auto_dir=paths.auto,
+        projects_file=settings.projects_file,
+        tasks_file=ROOT / "config" / "tasks.json",
     )
 
 
-def _input_of(run_file: Path) -> str:
-    """The run's input inline, so the model does not spend a turn reading it."""
-    try:
-        payload = json.loads(run_file.read_text())
-    except (OSError, ValueError):
-        return ""
+def input_of(payload: dict) -> str:
+    """The run's input as plain text, or as JSON when it carries more than text."""
     if set(payload) <= PLAIN_FIELDS:
         return str(payload.get("text", ""))
     return json.dumps(payload, ensure_ascii=False, indent=1)
+
+
+def message(payload: dict, seed: str = "") -> str:
+    """The message for an owner run; a seed only opens a new session."""
+    parts = [input_of(payload)]
+    if payload.get("kind") == "approved_plan":
+        parts.insert(0, PLAN_NOTE)
+    if payload.get("allow_push"):
+        parts.append(PUSH_NOTE)
+    if payload.get("continued"):
+        parts.insert(0, CONTINUE_NOTE)
+    if seed:
+        parts.insert(0, f"{SEED_HEAD}\n{seed}")
+    return "\n\n".join(parts)
+
+
+def opening(paths: StatePaths, slug: str, payload: dict, seed: str) -> str:
+    """The first message of a session: the input plus what earlier sessions left."""
+    text = message(payload, seed)
+    kept = _notes(paths, slug)
+    return f"Notes from earlier work, verify first:\n{kept}\n\n{text}" if kept else text
+
+
+def plan(
+    paths: StatePaths, run_file: Path, item: Saved, project: Project | None
+) -> str:
+    """Plan-only prompt for messages written by the team."""
+    return (
+        (WORKERS / "plan.md")
+        .read_text()
+        .format(
+            project=item.slug,
+            repo=item.repo,
+            input_file=run_file,
+            input=input_of(json.loads(run_file.read_text())),
+            policy=project.policy if project else "",
+            orders=orders_text(project.orders) if project else "",
+            notes=_notes(paths, item.slug),
+        )
+    )

@@ -144,8 +144,33 @@ class StatePaths:
         return self.root / "attachments"
 
     @property
-    def worktrees(self) -> Path:
-        return self.root / "worktrees"
+    def saved_file(self) -> Path:
+        return self.root / "saved.json"
+
+    @property
+    def pushes(self) -> Path:
+        return self.root / "pushes"
+
+    @property
+    def reports(self) -> Path:
+        return self.root / "reports"
+
+    @property
+    def started(self) -> Path:
+        """Runs launched outside the bot that it has not announced yet."""
+        return self.root / "started"
+
+    @property
+    def bot_name(self) -> Path:
+        return self.root / "bot_name"
+
+    @property
+    def topics_on(self) -> Path:
+        return self.root / "topics_on"
+
+    @property
+    def parallel(self) -> Path:
+        return self.root / "parallel"
 
     @property
     def reminders(self) -> Path:
@@ -236,6 +261,9 @@ class StatePaths:
             self.tasks,
             self.questions,
             self.attachments,
-            self.worktrees,
+            self.pushes,
+            self.reports,
+            self.started,
+            self.parallel,
         ):
             folder.mkdir(parents=True, exist_ok=True)

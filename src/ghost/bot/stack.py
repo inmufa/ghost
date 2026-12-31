@@ -4,12 +4,15 @@ import logging
 
 from aiogram import Bot
 from aiogram.exceptions import TelegramAPIError
-from aiogram.types import Message, ReactionTypeEmoji, ReplyParameters
+from aiogram.types import Message, ReactionTypeEmoji
 
-from ghost import control, inbox, runner, slots
+from ghost import control, inbox, intent, runner, slots
+from ghost.bot import topics
+from ghost.bot.formatting import esc
 from ghost.bot.progress import tag, track
 from ghost.locales import t
 from ghost.paths import StatePaths
+from ghost.projects import Project, route
 
 log = logging.getLogger(__name__)
 QUOTE_LIMIT = 4000
@@ -26,12 +29,6 @@ def with_quote(message: Message, text: str) -> str:
     if not quoted:
         return text
     return f"{t('quote.line', quoted=quoted[:QUOTE_LIMIT])}\n{text}"
-
-
-def reply_to(message_id: int | None) -> ReplyParameters | None:
-    if not message_id:
-        return None
-    return ReplyParameters(message_id=message_id, allow_sending_without_reply=True)
 
 
 def _notice(paths: StatePaths) -> dict:
@@ -79,18 +76,22 @@ async def flush(bot: Bot, paths: StatePaths) -> int:
         return 0
     last = entries[-1]
     project = next((e["project"] for e in reversed(entries) if e.get("project")), None)
-    alone = len(entries) == 1 and last.get("kind") == "question"
     payload = {
         "source": "bot",
-        "kind": "question" if alone else "owner",
+        "kind": "owner",
         "text": control.combine([e["text"] for e in entries]),
         "reply_to": last.get("reply_to"),
     }
+    if any(e.get("allow_push") for e in entries):
+        payload["allow_push"] = True
     run_file = runner.launch(paths, payload, project)
-    sent = await bot.send_message(
+    sent = await topics.post(
+        bot,
+        paths,
         last["chat_id"],
+        paths.slot,
         t("ack", tag=tag(project or "")),
-        reply_parameters=reply_to(last.get("reply_to")),
+        reply_parameters=topics.anchor(last.get("reply_to")),
     )
     slots.link(paths, sent.message_id, paths.slot)
     await _cleanup(bot, entries)
@@ -114,8 +115,19 @@ async def flush_if_idle(bot: Bot, paths: StatePaths) -> None:
             await flush(bot, sp)
 
 
+def address(
+    paths: StatePaths, message: Message, text: str, projects: dict[str, Project]
+) -> tuple[str | None, str]:
+    """(project, text): a project named first counts only in the main chat."""
+    if topics.slug_of(paths, message):
+        return None, text.strip()
+    return route(text, projects)
+
+
 def resolve(paths: StatePaths, message: Message, project: str | None) -> str:
-    """Named project, else the session replied to, else the current session."""
+    """The topic's task, a named project, the one replied to, else the current one."""
+    if here := topics.slug_of(paths, message):
+        return here
     if project:
         return slots.name_of(project)
     original = getattr(message, "reply_to_message", None)
@@ -132,7 +144,13 @@ async def _seen(bot: Bot, message: Message) -> None:
         log.warning("reaction failed: %s", error)
 
 
-async def submit(  # noqa: PLR0913
+async def _point_to_topic(message: Message, paths: StatePaths, slot: str) -> None:
+    """Sent from the main chat, handled in a topic: say where the answer will be."""
+    if link := topics.link(paths, slot):
+        await message.reply(t("routed", link=link, slot=esc(slot)))
+
+
+async def submit(
     message: Message,
     bot: Bot,
     paths: StatePaths,
@@ -140,19 +158,22 @@ async def submit(  # noqa: PLR0913
     text: str,
     *,
     cleanup: list[int] | None = None,
-    kind: str = "owner",
 ) -> None:
     """Feed the live session, else queue; queued messages run together when idle."""
     slot = resolve(paths, message, project)
     project = slots.project_of(slot)
     paths = slots.scoped(paths, slot)
     slots.link(paths, message.message_id, slot)
+    same_place = topics.of_message(message) == topics.of(paths, slot)
+    if not same_place:
+        await _point_to_topic(message, paths, slot)
     entry = {
         "text": control.stamp(with_quote(message, text), message.date.timestamp()),
         "project": project,
-        "kind": kind,
+        "kind": "owner",
+        "allow_push": intent.asks_push(text),
         "chat_id": message.chat.id,
-        "reply_to": message.message_id,
+        "reply_to": message.message_id if same_place else None,
         "cleanup": list(cleanup or []),
     }
     if inbox.offer(paths, entry):

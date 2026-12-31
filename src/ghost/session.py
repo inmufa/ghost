@@ -5,6 +5,7 @@ import json
 import os
 import signal
 import subprocess
+import sys
 import tempfile
 import threading
 import time
@@ -88,15 +89,19 @@ def _interrupt_due(live: _Live) -> bool:
     return not live.tools or waited > INTERRUPT_GRACE
 
 
-def _children(pid: int) -> list[int]:
-    found = []
-    for stat in Path("/proc").glob("[0-9]*/stat"):
-        try:
-            fields = stat.read_text().rsplit(")", 1)[1].split()
-        except (OSError, IndexError):
-            continue
-        if int(fields[1]) == pid:
-            found.append(int(stat.parent.name))
+def _children(pid: int) -> dict[int, str]:
+    """Direct children of a process with their command lines (Linux and macOS)."""
+    listed = subprocess.run(
+        ["ps", "-axo", "pid=,ppid=,command="],  # noqa: S607
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    found = {}
+    for line in listed.stdout.splitlines():
+        child, parent, command = (*line.split(maxsplit=2), "")[:3]
+        if parent == str(pid):
+            found[int(child)] = command
     return found
 
 
@@ -105,12 +110,8 @@ def _cut_stuck_tool(live: _Live) -> None:
     started = min(live.tools.values(), default=time.time())
     if time.time() - started < TOOL_LIMIT:
         return
-    for child in _children(live.proc.pid):
-        try:
-            cmdline = Path(f"/proc/{child}/cmdline").read_bytes()
-        except OSError:
-            continue
-        if TOOL_SHELL.encode() in cmdline:
+    for child, command in _children(live.proc.pid).items():
+        if TOOL_SHELL in command:
             with contextlib.suppress(ProcessLookupError):
                 os.kill(child, signal.SIGTERM)
     live.tools.clear()
@@ -193,11 +194,27 @@ def _log(activity_file: Path | None, event: dict) -> None:
 
 
 def _event(line: str) -> dict:
+    """A stream event; notices carry `message` as plain text, which nothing reads."""
     try:
         event = json.loads(line)
     except ValueError:
         return {}
-    return event if isinstance(event, dict) else {}
+    if not isinstance(event, dict):
+        return {}
+    if not isinstance(event.get("message", {}), dict):
+        del event["message"]
+    return event
+
+
+def _keep_awake(pid: int) -> None:
+    """While a task runs, a Mac on its charger does not sleep."""
+    if sys.platform == "darwin":
+        subprocess.Popen(  # noqa: S603
+            ["caffeinate", "-s", "-w", str(pid)],  # noqa: S607
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
 
 
 def run(  # noqa: PLR0913
@@ -230,6 +247,7 @@ def run(  # noqa: PLR0913
         text=True,
         env=env,
     )
+    _keep_awake(proc.pid)
     state = _Live(proc=proc, paths=paths, key=key, project=project, live=live)
     if live:
         inbox.open_live(paths, key, project)

@@ -1,13 +1,15 @@
 TEXTS = {
     "help": (
         "<b>Ghost is online</b>\n\n"
-        "Send a command as text, or a voice note in English. Start with a project to "
-        "pick it: {projects}. Without one, Ghost works out the project itself. "
-        "To add, change or remove a project, just tell Ghost.\n\n"
+        "Write here to start something new: Ghost picks or creates the task and "
+        "its session. Every task has its own topic; write there to talk to that "
+        "session directly. Text, voice and files all work.\n\n"
+        "Projects: {projects}. Starting a message with a name skips the picking.\n"
         "While a task runs, new messages join it after the current command "
-        "(marked with an eye); messages for another project queue up.\n\n"
+        "(marked with an eye).\n\n"
+        "Inside a topic, /stop, /new and /compact act on that task.\n"
         "/status - worker, drafts, pause\n"
-        "/sessions - every project session; switch or stop one, the rest keep running\n"
+        "/sessions - every task; take over a session from the terminal\n"
         "/queue - waiting messages, /send [project] - run them now\n"
         "/stop [project] - stop one session (or all) after its current command\n"
         "/new [project] - fresh conversation, /compact - shrink it\n"
@@ -19,7 +21,7 @@ TEXTS = {
         "/remind in 30m text - reminder, /intent - keyword watches\n"
         "/doctor - health check"
     ),
-    "unknown": "Send text or an English voice note. /help lists the rest.",
+    "unknown": "Send text, a voice note or a file. /help lists the rest.",
     "ack": "Got it{tag}.",
     "project.tag": " (<b>{project}</b>)",
     "status": (
@@ -106,7 +108,7 @@ TEXTS = {
     "send.empty": "Nothing is stacked.",
     "command.send": "Run queued messages after the current command",
     "voice.caution": (
-        "[voice command, machine transcript in English, may contain errors; "
+        "[voice command, machine transcript, may contain errors; "
         "act only if the meaning is clear and safe, otherwise report what you heard] "
         "{text}"
     ),

@@ -4,6 +4,7 @@ from aiogram.utils.keyboard import InlineKeyboardBuilder
 from ghost import models
 from ghost.bot.callbacks import (
     AccountCb,
+    AdoptCb,
     ApprovalCb,
     AskCb,
     ControlCb,
@@ -11,6 +12,7 @@ from ghost.bot.callbacks import (
     FollowCb,
     ModelCb,
     PlanCb,
+    PushCb,
     QueueCb,
     SessionCb,
     WaitCb,
@@ -110,19 +112,40 @@ def waits_keyboard(ids: list[str]) -> InlineKeyboardMarkup:
     return builder.as_markup()
 
 
-def sessions_keyboard(found: list[dict], current: str) -> InlineKeyboardMarkup:
+def push_keyboard(slot: str, waiting: list[dict]) -> InlineKeyboardMarkup:
+    builder = InlineKeyboardBuilder()
+    names = ", ".join(dict.fromkeys(item["branch"] for item in waiting))
+    builder.button(
+        text=t("button.push", branch=names)[:60], callback_data=PushCb(slot=slot)
+    )
+    return builder.as_markup()
+
+
+def sessions_keyboard(
+    found: list[dict], current: str, others: list[tuple[str, str]] = ()
+) -> InlineKeyboardMarkup:
+    """Tasks (a link when they have a topic), then other sessions to take over."""
     builder = InlineKeyboardBuilder()
     widths = []
     for item in found:
         slot, state = item["slot"], item["state"]
         mark = t("session.current") if slot == current else ""
         label = t("session.button", slot=slot, state=t(f"session.{state}"), mark=mark)
-        builder.button(text=label, callback_data=SessionCb(action="use", slot=slot))
+        if link := item.get("link"):
+            builder.button(text=label, url=link)
+        else:
+            builder.button(text=label, callback_data=SessionCb(action="use", slot=slot))
         if state == "running":
             builder.button(
                 text=t("session.stop"),
                 callback_data=SessionCb(action="stop", slot=slot),
             )
         widths.append(2 if state == "running" else 1)
+    for session, title in others:
+        builder.button(
+            text=t("session.adopt", title=title)[:60],
+            callback_data=AdoptCb(session=session),
+        )
+        widths.append(1)
     builder.adjust(*widths)
     return builder.as_markup()

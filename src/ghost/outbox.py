@@ -1,6 +1,6 @@
-import time
 from pathlib import Path
 
+from ghost import keys
 from ghost.paths import StatePaths
 
 NOISE_PREFIXES = ("Permission allow rule", "Warning: no stdin")
@@ -16,7 +16,7 @@ def put(
     paths: StatePaths, text: str, reply_to: int | None = None, slot: str = ""
 ) -> Path:
     body = clean(text)
-    target = paths.outbox / f"{time.time_ns()}.txt"
+    target = paths.outbox / f"{keys.new()}.txt"
     if reply_to:
         target.with_suffix(".reply").write_text(str(reply_to))
     if slot:

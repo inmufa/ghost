@@ -31,7 +31,7 @@ def claude_default(settings_file: Path = CLAUDE_SETTINGS) -> str:
         return ""
 
 
-DISPLAY = {"opus": "Opus 5.5", "sonnet": "Sonnet 5.5", "haiku": "Haiku 5.5"}
+DISPLAY = {"opus": "Opus", "sonnet": "Sonnet", "haiku": "Haiku"}
 _IDS = {
     "claude-opus-5-5": "Opus 5.5",
     "claude-sonnet-5-5": "Sonnet 5.5",

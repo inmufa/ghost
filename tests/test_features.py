@@ -12,19 +12,10 @@ from ghost import (
     reminders,
     runner,
     slots,
-    worker,
 )
 from ghost.activity import of_event, result_of
-from ghost.bot.progress import activity_of, orphaned, split_messages
-from ghost.settings import Settings
+from ghost.bot.progress import activity_of, latest, orphaned
 from ghost.watcher.approvals import target_of
-
-
-def test_questions_are_told_from_actions():
-    assert intent.is_question("What is open on kigo?")
-    assert intent.is_question("any failing pipelines")
-    assert not intent.is_question("fix the login bug?")
-    assert not intent.is_question("merge MR 12")
 
 
 def test_notes_digest_drops_done_first_and_keeps_owner_asks():
@@ -115,15 +106,6 @@ def test_reply_target_comes_from_the_draft_name():
     assert target_of("EXPERT-1", 5) == 5
 
 
-def test_every_worker_template_renders(paths):
-    settings = Settings(STATE_DIR=paths.root)
-    for kind in ("owner", "team_batch", "question"):
-        run = paths.runs / "1.json"
-        run.write_text("{}")
-        text = worker.build_prompt(settings, paths, run, "kigo", kind=kind, repo="/r")
-        assert text.startswith("You are Ghost")
-
-
 def test_activity_defaults_to_thinking_then_follows_the_worker(paths):
     assert activity_of(paths, "k") == "thinking"
     (paths.activity / "k").write_text("searching the web: x")
@@ -155,16 +137,23 @@ def test_orphaned_running_task_detected(paths, monkeypatch):
     assert orphaned(paths, "k")
 
 
-def test_split_messages_keeps_text_and_shows_latest_step():
+def test_a_push_is_approved_only_by_the_owners_own_words():
+    for text in ("push it", "ok merge MR 12", "deploy to dx", "open a PR"):
+        assert intent.asks_push(text), text
+    for text in (
+        "fix the login bug",
+        "don't push yet",
+        "commit but do not merge",
+        "add push notifications",
+    ):
+        assert not intent.asks_push(text), text
+
+
+def test_progress_shows_the_newest_step():
     entries = [
-        {"kind": "tool", "text": "Read", "detail": "a"},
         {"kind": "text", "text": "hello"},
         {"kind": "tool", "text": "Bash", "detail": "b"},
-        {"kind": "text", "text": "report"},
+        {"kind": "other"},
     ]
-    kept, step = split_messages(entries, closing=False)
-    assert kept == ["hello", "report"]
-    assert step == ""
-    kept, step = split_messages(entries, closing=True)
-    assert kept == ["hello"]
-    assert "Bash" in step
+    assert "Bash" in latest(entries)
+    assert latest([]) == ""

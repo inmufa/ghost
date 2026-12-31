@@ -8,7 +8,6 @@ from ghost.bot.handlers.files import receive_file
 from ghost.bot.handlers.text import command_text
 from ghost.bot.middlewares.allowlist import AllowlistMiddleware
 from ghost.bot.middlewares.markdown import BoldMiddleware
-from ghost.bot.progress import frame
 from ghost.bot.stack import with_quote
 from ghost.projects import Project
 
@@ -86,11 +85,6 @@ async def test_text_command_starts_a_worker_and_acknowledges(paths, monkeypatch)
     ]
     sent = bot.send_message.await_args
     assert sent.args == (5, "Got it (<b>kigo</b>).")
-
-
-def test_progress_frame_has_cycling_dots():
-    assert frame("scan", 0) == "scan"
-    assert frame("scan", 3) == "scan..."
 
 
 async def test_bold_middleware_converts_markdown():

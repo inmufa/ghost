@@ -24,6 +24,7 @@ def finish(  # noqa: PLR0913
     paths.active_file.unlink(missing_ok=True)
     payload = json.loads(claimed.read_text())
     shutil.move(claimed, paths.runs_done / claimed.name)
+    (paths.reports / f"{claimed.stem}.txt").write_text(report)
     if as_plan:
         plans.save(paths, claimed.stem, name, report, payload.get("items", []), head)
     elif outcome == "limit":

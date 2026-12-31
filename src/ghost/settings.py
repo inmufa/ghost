@@ -19,9 +19,9 @@ class Settings(BaseSettings):
     WORKER_MODEL: str = ""
     ACCOUNTS: dict[str, Path] = {
         "main": Path.home() / ".claude",
-        "claude2": Path.home() / ".claude2",
+        "claude2": Path.home() / "config" / ".claude2",
     }
-    FFMPEG_BIN: str = "/mnt/hdd/tools/bin/ffmpeg"
+    FFMPEG_BIN: str = "ffmpeg"
     TOKENS_DIR: Path = CONFIG_DIR / "tokens"
     MIN_FREE_MB_FOR_ASR: int = 900
     MAX_VOICE_SECONDS: int = 120

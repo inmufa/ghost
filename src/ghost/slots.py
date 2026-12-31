@@ -1,13 +1,12 @@
-"""Sessions: one per project, each with its own worker lock, inbox and stack."""
+"""Sessions: one per task, each with its own worker lock, inbox and stack."""
 
 import json
 from pathlib import Path
 
 from ghost import runner
 from ghost.paths import StatePaths
+from ghost.saved import GENERAL, TEAM_SUFFIX
 
-GENERAL = "general"
-TEAM_SUFFIX = ".team"
 MAP_LIMIT = 2000
 
 

@@ -9,6 +9,9 @@ dependencies = [
     "telethon>=1.40.0",
 ]
 
+[project.scripts]
+ghost = "ghost.cli:main"
+
 [project.optional-dependencies]
 asr = [
     "faster-whisper>=1.1.0",
@@ -45,16 +48,16 @@ ignore = [
     "COM812", "E501", "RUF012", "SIM102", "B904",
     "TRY003", "FBT001", "FBT002", "SIM108",
     "RUF001", "RUF002", "RUF003",
-    # /mnt/hdd is NTFS: every file shows as executable
-    "EXE002",
 ]
 
 [tool.ruff.lint.per-file-ignores]
-"tests/**" = ["S101", "PLR2004", "SLF001", "INP001", "S105", "S106"]
+"tests/**" = ["S101", "PLR2004", "SLF001", "INP001", "S105", "S106", "S603", "S607"]
 "src/ghost/runner.py" = ["S603"]
 "src/ghost/worker.py" = ["S603"]
 "src/ghost/asr/client.py" = ["S603"]
 "src/ghost/watcher/issues.py" = ["S603", "S607"]
+"src/ghost/cli.py" = ["T201", "S603"]
+"src/ghost/asr/transcribe_mac.py" = ["T201"]
 "src/ghost/asr/transcribe.py" = ["S603", "PLC0415", "T201"]
 
 [tool.ruff.lint.mccabe]

@@ -57,6 +57,8 @@ def cached(credentials: Path = CREDENTIALS) -> dict:
 
 def current(credentials: Path = CREDENTIALS) -> dict:
     """Live account usage over the newest snapshots (snapshots are the main account's)."""
+    if not credentials.exists():
+        return read()
     if credentials != CREDENTIALS:
         return cached(credentials)
     return {**read(), **cached(credentials)}

@@ -2,7 +2,7 @@
 export UV_PROJECT_ENVIRONMENT := $(HOME)/.local/share/ghost/venv
 
 .DEFAULT_GOAL := help
-.PHONY: help install bot watcher test lint format check install-services logs
+.PHONY: help install bot watcher test lint format check start logs
 
 help: ## Show this help
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-16s\033[0m %s\n", $$1, $$2}'
@@ -27,8 +27,8 @@ format: ## Ruff fix + format
 
 check: lint test ## Everything CI runs
 
-install-services: ## Install and start the systemd user units
-	bash systemd/install.sh
+start: ## Enter the bot token and run the bot from every login
+	uv run ghost setup && uv run ghost install
 
-logs: ## Tail both services
-	journalctl --user -u ghost-bot -u ghost-watcher -f -n 50
+logs: ## Follow the bot log
+	@test -f ~/.local/state/ghost/bot.log && tail -f -n 50 ~/.local/state/ghost/bot.log || journalctl --user -u ghost-bot -f -n 50

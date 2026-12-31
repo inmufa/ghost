@@ -8,11 +8,12 @@ from unittest.mock import AsyncMock
 
 from ghost import (
     accounts,
-    chat,
     control,
     followups,
     inbox,
     outbox,
+    prompts,
+    saved,
     session,
     slots,
     waitctl,
@@ -156,16 +157,6 @@ def test_limit_hit_is_parked_for_the_button(paths):
     assert not list(paths.outbox.glob("*.txt"))
 
 
-def test_plain_owner_input_is_inlined_as_text(paths):
-    run_file = paths.runs / "1.json"
-    run_file.write_text(
-        json.dumps({"source": "bot", "kind": "owner", "text": "hi {x}"})
-    )
-    assert worker._input_of(run_file) == "hi {x}"
-    run_file.write_text(json.dumps({"kind": "team_batch", "items": [{"text": "a"}]}))
-    assert '"items"' in worker._input_of(run_file)
-
-
 def test_refs_cover_mrs_issues_tickets_and_links():
     text = "see !90 and #3, EXPERT-240, https://gitlab.com/x/-/merge_requests/91"
     assert followups.refs_of(text) == {"!90", "#3", "EXPERT-240", "!91", "#91"}
@@ -219,7 +210,8 @@ def test_wait_verdicts(paths):
     assert waits.verdict(plain, 1, "", plain.next_at) == ""
 
 
-async def test_finished_wait_reports_and_continues(paths, settings_for):
+async def test_finished_wait_reports_and_continues(paths, settings_for, tmp_path):
+    saved.create(paths, "kigo", repo=str(tmp_path))
     _wait(paths, check="echo pipeline success", until="success", then="check health")
     await waitloop.tick(settings_for(paths), paths)
     assert waits.active(paths) == []
@@ -233,23 +225,6 @@ def test_team_runs_cannot_register_waits(paths, monkeypatch, settings_for):
     monkeypatch.setattr(waitctl, "Settings", lambda: settings_for(paths))
     assert waitctl.main(["add", "--project", "k", "--check", "true", "--say", "x"]) == 1
     assert waits.active(paths) == []
-
-
-def test_seed_carries_other_projects_recent_work(paths):
-    chat.remember(
-        paths,
-        "general",
-        session_id="g",
-        account="main",
-        tokens=1,
-        ask="fix MR !87",
-        answer="opened !91",
-    )
-    seed = chat.seed(paths, "kigo")
-    assert "[general]" in seed
-    assert "opened !91" in seed
-    assert "general" in chat.threads(paths)
-    assert "_recent" not in chat.threads(paths)
 
 
 def test_personal_chat_plans_are_dropped_silently(paths):
@@ -274,3 +249,9 @@ async def test_a_crashing_loop_is_reported_and_restarted(settings_for, paths):
     await supervise.supervise("demo", flaky, bot, settings_for(paths))
     assert len(runs) == 2
     assert "boom" in bot.send_message.call_args.args[1]
+
+
+def test_plain_owner_input_is_inlined_as_text():
+    assert prompts.input_of({"source": "bot", "text": "hi {x}"}) == "hi {x}"
+    team = {"kind": "team_batch", "items": [{"text": "a"}]}
+    assert '"items"' in prompts.input_of(team)

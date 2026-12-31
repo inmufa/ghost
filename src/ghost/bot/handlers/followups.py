@@ -1,7 +1,7 @@
 from aiogram import Bot, Router
 from aiogram.types import CallbackQuery, Message
 
-from ghost import control, followups
+from ghost import control, followups, slots
 from ghost.bot.callbacks import FollowCb
 from ghost.bot.stack import busy, flush
 from ghost.locales import t
@@ -33,6 +33,7 @@ async def answer(
         "reply_to": query.message.message_id,
         "cleanup": [],
     }
+    paths = slots.scoped(paths, slots.name_of(data["project"]))
     control.stack(paths, entry)
     if not busy(paths):
         await flush(bot, paths)

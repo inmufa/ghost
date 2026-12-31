@@ -1,8 +1,14 @@
+"""One run of a task: resume its session, wait for the result, hand it over."""
+
 import fcntl
 import json
 import os
 import sys
 import time
+import traceback
+from collections.abc import Iterator
+from contextlib import contextmanager
+from dataclasses import dataclass
 from pathlib import Path
 
 from ghost import (
@@ -10,110 +16,158 @@ from ghost import (
     chat,
     claude_cmd,
     control,
+    gitinfo,
     ledger,
     models,
+    policy,
+    prompts,
+    pushes,
     runlog,
+    saved,
     session,
     slots,
     tg_bridge,
     tokens,
-    worktree,
+    transcripts,
 )
-from ghost.claude_cmd import flags
 from ghost.finishing import finish, hand_back
 from ghost.locales import t
 from ghost.paths import StatePaths
-from ghost.projects import load_projects
-from ghost.prompts import (
-    PLAN_KINDS,
-    QUESTION_KINDS,
-    _input_of,
-    build_prompt,
-    template_for,
-)
+from ghost.projects import Project, load_projects
+from ghost.prompts import PLAN_KINDS
 from ghost.settings import Settings
 
-__all__ = [
-    "PLAN_KINDS",
-    "QUESTION_KINDS",
-    "_input_of",
-    "build_prompt",
-    "finish",
-    "flags",
-    "hand_back",
-    "template_for",
-]
-
-QUESTION_MODEL = "haiku"
 NOT_WORK = "NOT_WORK"
-CHARS_PER_TOKEN = 4
-SEED_HEAD = "Earlier in this conversation (digest):"
-CONTINUE_NOTE = (
-    "The previous Claude account hit its usage limit during this task. Check what "
-    "was already done (git status/log, MRs, sent messages) before repeating anything."
-)
-COMPACT_PROMPT = (
-    "Compact this conversation. Write a dense summary that a fresh session can "
-    "continue from: owner decisions and standing orders, open tasks with state "
-    "and links, branches/MRs, pending questions, key facts. No pleasantries. "
-    "Do not run tools or change anything. Owner note: {focus}"
-)
+ROUTER_MODEL = ("sonnet", "low")
+PLAN_EFFORT = "medium"
+SLOT_POLL = 2.0
 
 
-def repo_of(settings: Settings, name: str) -> str:
+@dataclass(frozen=True)
+class Job:
+    settings: Settings
+    paths: StatePaths
+    claimed: Path
+    payload: dict
+    item: saved.Saved
+    project: Project | None
+
+    @property
+    def kind(self) -> str:
+        return self.payload.get("kind") or "owner"
+
+    @property
+    def is_router(self) -> bool:
+        return self.item.slug == saved.GENERAL
+
+    @property
+    def is_plan(self) -> bool:
+        return self.kind in PLAN_KINDS
+
+    @property
+    def account(self) -> str:
+        return accounts.active(self.paths, self.settings.ACCOUNTS)
+
+    @property
+    def config_dir(self) -> Path:
+        return self.settings.ACCOUNTS[self.account]
+
+    @property
+    def level(self) -> str:
+        """The level asked for, else the one this task last worked at."""
+        kept = chat.entry(self.paths, self.item.slug).get("level")
+        return self.payload.get("level") or kept or "normal"
+
+
+def make_job(settings: Settings, paths: StatePaths, claimed: Path) -> Job:
+    payload = json.loads(claimed.read_text())
+    name = payload.get("project") or saved.GENERAL
     project = load_projects(settings.projects_file).get(name)
-    if project:
-        return project.repo
-    home = settings.STATE_DIR / "general"
-    home.mkdir(parents=True, exist_ok=True)
-    return str(home)
+    if name == saved.GENERAL:
+        item = saved.router()
+    else:
+        if project:
+            saved.ensure(paths, project)
+        found = saved.get(paths, name)
+        if found is None:
+            msg = f"there is no task named {name}"
+            raise ValueError(msg)
+        item = found
+    return Job(settings, paths, claimed, payload, item, project)
 
 
-def model_for(settings: Settings, paths: StatePaths, kind: str) -> str:
-    if kind in QUESTION_KINDS:
-        return QUESTION_MODEL
-    if kind in PLAN_KINDS:
-        return models.PLAN_MODEL
-    return models.active(paths, settings.WORKER_MODEL)
+def engine(job: Job) -> tuple[str, str]:
+    """(model, effort) of a run; the owner's /model choice wins."""
+    if job.is_plan:
+        return models.PLAN_MODEL, PLAN_EFFORT
+    if job.is_router:
+        return ROUTER_MODEL
+    usage = accounts.active_usage(job.paths, job.settings.ACCOUNTS)
+    model, effort = policy.pick(job.level, usage)
+    return models.chosen(job.paths) or model, models.effort(job.paths) or effort
 
 
-def execute(  # noqa: PLR0913
-    settings: Settings,
-    paths: StatePaths,
-    prompt: str,
-    repo: str,
-    *,
-    kind: str,
-    project: str,
-    key: str,
-    resume: str = "",
-) -> session.Outcome:
-    account = accounts.active(paths, settings.ACCOUNTS)
-    command = claude_cmd.build(
-        settings.CLAUDE_BIN,
-        settings.STATE_DIR,
-        read_only=kind in PLAN_KINDS | QUESTION_KINDS,
-        model=model_for(settings, paths, kind),
-        effort="" if kind in QUESTION_KINDS else models.effort(paths),
-        resume=resume,
-    )
-    env = {
-        **tokens.worker_env(settings.TOKENS_DIR, project),
-        **accounts.env(settings.ACCOUNTS[account]),
+def environment(job: Job) -> dict[str, str]:
+    found = {
+        **accounts.clean(
+            tokens.worker_env(job.settings.TOKENS_DIR, job.item.slug),
+        ),
+        **accounts.env(job.config_dir),
+        tg_bridge.KIND_ENV: job.kind,
         "CLAUDE_CODE_DISABLE_BACKGROUND_TASKS": "1",
     }
-    out = session.run(
-        command,
-        prompt=prompt,
-        cwd=repo,
-        env=env,
-        paths=paths,
-        key=key,
-        project=project,
-        live=kind == "owner",
-        activity_file=paths.activity / key,
+    found.pop(pushes.ENV, None)
+    if job.payload.get("allow_push"):
+        found[pushes.ENV] = "1"
+    return found
+
+
+def command_for(
+    job: Job, session_id: str, engine_: tuple[str, str], *, resume: bool
+) -> list[str]:
+    sources = [
+        job.config_dir.expanduser() / ".claude.json",
+        claude_cmd.DEFAULT_JSON,
+    ]
+    bare = job.is_router or job.is_plan
+    mcp_file = claude_cmd.connectors(
+        job.settings.STATE_DIR, sources, () if bare else claude_cmd.MCP_KEEP
     )
-    _save_context(paths.ctx_file, tokens=out.tokens, window=out.window)
+    return claude_cmd.build(
+        job.settings.CLAUDE_BIN,
+        session=session_id,
+        resume=resume,
+        title=job.item.title,
+        model=engine_[0],
+        effort=engine_[1],
+        rules=""
+        if bare
+        else prompts.rules(job.settings, job.paths, job.item, job.project),
+        mcp_file=mcp_file,
+        mode_flags=claude_cmd.flags(
+            plan_mode=job.is_plan,
+            router=job.is_router,
+            allow_push=bool(job.payload.get("allow_push")),
+        ),
+    )
+
+
+def execute(job: Job, prompt: str, session_id: str, *, resume: bool) -> session.Outcome:
+    chosen = engine(job)
+    out = session.run(
+        command_for(job, session_id, chosen, resume=resume),
+        prompt=prompt,
+        cwd=job.item.repo,
+        env=environment(job),
+        paths=job.paths,
+        key=job.claimed.stem,
+        project=job.item.slug,
+        live=job.kind == "owner" and not job.payload.get("compact"),
+        activity_file=job.paths.activity / job.claimed.stem,
+    )
+    _save_context(
+        job.paths.ctx_file, tokens=out.tokens, window=out.window, model=chosen[0]
+    )
     return out
 
 
@@ -129,7 +183,7 @@ def verdict(out: session.Outcome) -> tuple[str, str]:
     return out.text, "failed" if out.error else "ok"
 
 
-def _save_context(file: Path, **fields: int) -> None:
+def _save_context(file: Path, **fields: int | str) -> None:
     try:
         data = json.loads(file.read_text())
     except (OSError, ValueError):
@@ -149,73 +203,98 @@ def claim(paths: StatePaths, run_file: Path) -> Path | None:
     return claimed
 
 
-def work(
-    settings: Settings, paths: StatePaths, claimed: Path, name: str, *, kind: str
-) -> tuple[str, str, dict]:
-    project = load_projects(settings.projects_file).get(name)
-    base = repo_of(settings, name)
-    isolated = bool(project and project.worktree and kind not in QUESTION_KINDS)
-    payload = json.loads(claimed.read_text())
-    with worktree.checkout(
-        base, paths.worktrees / claimed.stem, enabled=isolated
-    ) as repo:
-        threaded = kind == "owner" or kind in QUESTION_KINDS
-        account = accounts.active(paths, settings.ACCOUNTS)
-        sid = chat.session(paths, name, account) if threaded else ""
-        common = {"kind": kind, "project": name, "key": claimed.stem}
-        if payload.get("compact"):
-            return compact(settings, paths, name, sid, repo, common, payload)
-        out = None
-        if sid:
-            prompt = build_prompt(
-                settings, paths, claimed, name, kind=kind, repo=repo, resume=True
-            )
-            out = execute(settings, paths, prompt, repo, resume=sid, **common)
-            if out.error and not out.interrupted and verdict(out)[1] != "limit":
-                out = None
-        if out is None:
-            prompt = build_prompt(settings, paths, claimed, name, kind=kind, repo=repo)
-            seed = chat.seed(paths, name) if threaded else ""
-            if seed:
-                prompt = f"{SEED_HEAD}\n{seed}\n\n{prompt}"
-            if payload.get("continued"):
-                prompt = f"{CONTINUE_NOTE}\n\n{prompt}"
-            out = execute(settings, paths, prompt, repo, **common)
-        report, outcome = verdict(out)
-        if threaded and outcome == "ok":
-            chat.remember(
-                paths,
-                name,
-                session_id=out.session,
-                account=account,
-                tokens=out.tokens,
-                ask=str(payload.get("text", "")),
-                answer=report,
-            )
-        return report, outcome, out.usage
+def _plan(job: Job) -> tuple[str, str, dict]:
+    prompt = prompts.plan(job.paths, job.claimed, job.item, job.project)
+    out = execute(job, prompt, chat.new_id(), resume=False)
+    return (*verdict(out), out.usage)
 
 
-def compact(  # noqa: PLR0913, PLR0917
-    settings: Settings,
-    paths: StatePaths,
-    name: str,
-    sid: str,
-    repo: str,
-    common: dict,
-    payload: dict,
-) -> tuple[str, str, dict]:
-    """Summarise a warm thread, then continue from that summary only."""
-    if not sid:
-        return t("compact.cold"), "ok", {}
-    prompt = COMPACT_PROMPT.format(focus=payload.get("text", ""))
-    out = execute(settings, paths, prompt, repo, resume=sid, **common)
+def _compact(job: Job, session_id: str) -> tuple[str, str, dict]:
+    """Claude Code's own /compact, inside the same session."""
+    before = chat.entry(job.paths, job.item.slug).get("tokens", 0)
+    focus = str(job.payload.get("text", ""))
+    out = execute(job, f"/compact {focus}".strip(), session_id, resume=True)
     report, outcome = verdict(out)
-    if outcome != "ok":
-        return report, outcome, out.usage
-    chat.compacted(paths, name, report.strip())
-    after = len(report) // CHARS_PER_TOKEN
-    done = t("compact.done", project=name, before=out.tokens, after=after)
-    return done, outcome, out.usage
+    if out.error or outcome not in {"ok", "empty"}:
+        return report, "failed" if outcome == "empty" else outcome, out.usage
+    return t("compact.done", project=job.item.title, before=before), "ok", out.usage
+
+
+def work(job: Job) -> tuple[str, str, dict]:
+    if job.is_plan:
+        return _plan(job)
+    slug, account = job.item.slug, job.account
+    session_id = chat.session(job.paths, slug, account) or chat.begin(
+        job.paths, slug, account
+    )
+    exists = transcripts.find(job.config_dir, session_id) is not None
+    if exists and transcripts.open_window(
+        job.settings.CLAUDE_BIN, environment(job), session_id
+    ):
+        return t("worker.open", slug=slug, key=job.claimed.stem), "failed", {}
+    if job.payload.get("compact"):
+        return _compact(job, session_id) if exists else (t("compact.none"), "ok", {})
+    if exists:
+        prompt = prompts.message(job.payload)
+    else:
+        seed = chat.seed(job.paths, slug)
+        prompt = prompts.opening(job.paths, slug, job.payload, seed)
+    out = execute(job, prompt, session_id, resume=exists)
+    report, outcome = verdict(out)
+    if outcome == "ok":
+        chat.remember(
+            job.paths,
+            slug,
+            tokens=out.tokens,
+            ask=str(job.payload.get("text", "")),
+            answer=report,
+            level=job.level,
+        )
+    return report, outcome, out.usage
+
+
+@contextmanager
+def turn(job: Job) -> Iterator[bool]:
+    """Wait for a free place among the parallel runs; False when stopped meanwhile."""
+    if job.is_router:
+        yield True
+        return
+    while not job.paths.interrupt_flag.exists():
+        usage = accounts.active_usage(job.paths, job.settings.ACCOUNTS)
+        for number in range(policy.parallel(usage)):
+            with (job.paths.parallel / str(number)).open("w") as place:
+                try:
+                    fcntl.flock(place, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                except OSError:
+                    continue
+                yield True
+                return
+        time.sleep(SLOT_POLL)
+    job.paths.interrupt_flag.unlink(missing_ok=True)
+    yield False
+
+
+def perform(job: Job) -> tuple[str, str, dict]:
+    with turn(job) as free:
+        if not free:
+            return t("worker.stopped"), "cancelled", {}
+        ledger.set_status(job.paths, job.claimed.stem, "running")
+        return work(job)
+
+
+def _settle(
+    paths: StatePaths, claimed: Path, name: str, job: Job | None, result: tuple
+) -> str:
+    """Hand the result over; returns the final status."""
+    report, outcome, _ = result
+    as_plan = bool(job and job.is_plan and outcome == "ok")
+    if as_plan and report.strip() == NOT_WORK:
+        as_plan, outcome = False, "skipped"
+    if job and not job.is_plan and job.item.kind == "code":
+        pushes.refresh(paths, job.item.slug, job.item.repo)
+    head = gitinfo.head(job.item.repo) if job and as_plan else ""
+    finish(paths, claimed, name, report, outcome=outcome, as_plan=as_plan, head=head)
+    return "plan" if as_plan else outcome
 
 
 def run(run_file: Path) -> None:
@@ -230,9 +309,8 @@ def run(run_file: Path) -> None:
             return
         paths.interrupt_flag.unlink(missing_ok=True)
         payload = json.loads(claimed.read_text())
-        name = payload.get("project") or "general"
+        name = payload.get("project") or saved.GENERAL
         kind = payload.get("kind") or "owner"
-        os.environ[tg_bridge.KIND_ENV] = kind
         active = {
             "pid": os.getpid(),
             "project": name,
@@ -240,30 +318,25 @@ def run(run_file: Path) -> None:
             "kind": kind,
         }
         paths.active_file.write_text(json.dumps(active))
-        ledger.set_status(paths, claimed.stem, "running")
         started = time.time()
-        usage = None
+        job = None
         try:
-            report, outcome, usage = work(settings, paths, claimed, name, kind=kind)
-        except (OSError, KeyError, ValueError) as error:
-            report, outcome = t("worker.failed", name=name, error=error), "crashed"
+            job = make_job(settings, paths, claimed)
+            result = perform(job)
+        except Exception as error:  # noqa: BLE001 - the owner must hear about any crash
+            traceback.print_exc()
+            result = t("worker.failed", name=name, error=error), "crashed", {}
         finally:
             hand_back(paths)
-        as_plan = kind in PLAN_KINDS and outcome == "ok"
-        if as_plan and report.strip() == NOT_WORK:
-            as_plan, outcome = False, "skipped"
-        head = worktree.head(repo_of(settings, name))
-        finish(
-            paths, claimed, name, report, outcome=outcome, as_plan=as_plan, head=head
-        )
-        ledger.set_status(paths, claimed.stem, "plan" if as_plan else outcome)
+        status = _settle(paths, claimed, name, job, result)
+        ledger.set_status(paths, claimed.stem, status)
         runlog.record(
             paths,
             project=name,
             kind=kind,
             seconds=time.time() - started,
-            outcome=outcome,
-            usage=usage or None,
+            outcome=result[1] if status != "skipped" else status,
+            usage=result[2] or None,
         )
 
 

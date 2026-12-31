@@ -5,6 +5,7 @@ import re
 import time
 from dataclasses import asdict, dataclass
 
+from ghost import keys
 from ghost.paths import StatePaths
 
 MIN_EVERY = 30
@@ -51,7 +52,7 @@ def add(  # noqa: PLR0913
             raise ValueError(msg) from error
     now = time.time()
     wait = Wait(
-        id=str(time.time_ns()),
+        id=keys.new(),
         project=project,
         check=check,
         say=say,
