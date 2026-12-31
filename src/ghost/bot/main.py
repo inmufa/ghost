@@ -49,6 +49,10 @@ COMMANDS = [
     BotCommand(command=name, description=t(f"command.{name}")) for name in COMMAND_NAMES
 ]
 
+DEFAULTS = DefaultBotProperties(
+    parse_mode=ParseMode.HTML, link_preview_is_disabled=True
+)
+
 
 def keep_awake() -> None:
     """A Mac does not fall asleep by itself while the bot runs, on battery too."""
@@ -70,7 +74,7 @@ async def run() -> None:
     registry = ProjectRegistry(settings.projects_file)
     bot = Bot(
         settings.BOT_TOKEN.get_secret_value(),
-        default=DefaultBotProperties(parse_mode=ParseMode.HTML),
+        default=DEFAULTS,
     )
     bot.session.middleware(BoldMiddleware())
     dispatcher = Dispatcher(settings=settings, paths=paths, registry=registry)
