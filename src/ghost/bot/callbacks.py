@@ -66,6 +66,10 @@ class AdoptCb(CallbackData, prefix="adp"):
     session: str
 
 
+class PadCb(CallbackData, prefix="pad"):
+    key: str
+
+
 class SessionCb(CallbackData, prefix="ses"):
     action: str
     slot: str

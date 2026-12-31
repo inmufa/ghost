@@ -59,4 +59,23 @@ TEXTS = {
     "venice.busy": "Venice is limiting requests right now. Try again in a minute.",
     "venice.empty": "Venice returned an empty answer. Try again.",
     "venice.failed": "Venice did not answer. Try again in a minute.",
+    "command.login": "Sign Ghost's browser in to a site",
+    "button.back": "⌫",
+    "login.usage": "Usage: <code>/login hh</code>",
+    "login.no_email": (
+        "Set <code>SIGN_IN_EMAIL</code> in <code>~/.config/ghost/bot.env</code> first."
+    ),
+    "login.asking": "Asking hh.uz to email a code. About 15 seconds.",
+    "login.code": "Tap the code from the hh.uz email.\n\n{dots}",
+    "login.checking": "Signing in.",
+    "login.done": "Signed in to hh.uz. Tasks can use it now.",
+    "login.already": "Already signed in to hh.uz.",
+    "login.wrong": "hh.uz did not accept the code. Send <code>/login hh</code> again.",
+    "login.cancelled": "Sign-in stopped. Nothing changed.",
+    "login.busy": "The browser is busy with another job. Try again in a minute.",
+    "login.old": "This sign-in is over. Send /login hh again.",
+    "login.changed": (
+        "hh.uz showed a different page than usual, maybe a check. Run "
+        "<code>ghost web login hh</code> on the computer."
+    ),
 }

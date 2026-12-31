@@ -42,6 +42,7 @@ COMMAND_NAMES = (
     "remind",
     "intent",
     "venice",
+    "login",
     "doctor",
     "help",
 )

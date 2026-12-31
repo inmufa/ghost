@@ -21,6 +21,7 @@ TEXTS = {
         "/chats name - find chat IDs by name\n"
         "/remind in 30m text - reminder, /intent - keyword watches\n"
         "/venice question - ask an uncensored model, /venice new - start over\n"
+        "/login hh - sign Ghost's browser in to hh.uz\n"
         "/doctor - health check"
     ),
     "unknown": "Send text, a voice note or a file. /help lists the rest.",

@@ -12,6 +12,7 @@ from ghost.bot.callbacks import (
     EffortCb,
     FollowCb,
     ModelCb,
+    PadCb,
     PlanCb,
     PushCb,
     QueueCb,
@@ -31,6 +32,17 @@ def approval_keyboard(key: str) -> InlineKeyboardMarkup:
         text=t("button.cancel"), callback_data=ApprovalCb(action="cancel", key=key)
     )
     builder.adjust(2)
+    return builder.as_markup()
+
+
+def pad_keyboard() -> InlineKeyboardMarkup:
+    builder = InlineKeyboardBuilder()
+    for digit in "123456789":
+        builder.button(text=digit, callback_data=PadCb(key=digit))
+    builder.button(text=t("button.cancel"), callback_data=PadCb(key="cancel"))
+    builder.button(text="0", callback_data=PadCb(key="0"))
+    builder.button(text=t("button.back"), callback_data=PadCb(key="back"))
+    builder.adjust(3)
     return builder.as_markup()
 
 
