@@ -393,6 +393,26 @@ def cmd_venice(app: App, _args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_web(app: App, args: argparse.Namespace) -> int:
+    from ghost import web  # noqa: PLC0415 - loading the browser slows other commands
+
+    profile, folder = app.settings.WEB_PROFILE, app.settings.WEB_SCRIPTS
+    folder.mkdir(parents=True, exist_ok=True)
+    try:
+        if args.action == "login":
+            web.sign_in(profile, args.target)
+            print("saved; the sign-in stays in Ghost's own browser")
+        elif args.action == "read":
+            print(web.read(profile, args.target, links=args.links))
+        elif args.action == "run":
+            print(web.run(profile, folder, args.target, args.args))
+        else:
+            print("\n".join([f"scripts in {folder}", *web.scripts(folder)]))
+    except web.BrowserError as error:
+        raise CliError(str(error).splitlines()[0]) from error
+    return 0
+
+
 def cmd_install(_app: App, _args: argparse.Namespace) -> int:
     print(service.install())
     return 0
@@ -456,10 +476,26 @@ def _task_commands(sub: argparse._SubParsersAction) -> None:
         command.add_argument("task")
 
 
+def _web_commands(sub: argparse._SubParsersAction) -> None:
+    root = sub.add_parser("web", help="hidden browser with your sign-ins")
+    root.set_defaults(func=cmd_web)
+    actions = root.add_subparsers(dest="action", required=True)
+    login = actions.add_parser("login", help="sign in once in a visible window")
+    login.add_argument("target", help="hh, uzum or a web address")
+    read = actions.add_parser("read", help="print the text of a page")
+    read.add_argument("target")
+    read.add_argument("--links", action="store_true", help="add the page's links")
+    run = actions.add_parser("run", help="run a saved script")
+    run.add_argument("target")
+    run.add_argument("args", nargs="*")
+    actions.add_parser("ls", help="list saved scripts")
+
+
 def parser() -> argparse.ArgumentParser:
     root = argparse.ArgumentParser(prog="ghost", description=__doc__)
     sub = root.add_subparsers(dest="cmd")
     _task_commands(sub)
+    _web_commands(sub)
     listing = sub.add_parser("ls", help="list tasks")
     listing.set_defaults(func=cmd_ls)
     listing.add_argument("--all", action="store_true")

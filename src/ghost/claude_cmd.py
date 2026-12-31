@@ -9,6 +9,7 @@ MCP_KEEP = ("exa", "synapsse")
 DEFAULT_JSON = Path.home() / ".claude.json"
 ROUTER_TOOLS = "Bash,Read"
 ROUTER_ALLOWED = "Bash(ghost *),Read"
+ROUTER_DENIED = "Bash(ghost web *)"
 READ_TOOLS = "Bash,Read,ToolSearch"
 READ_ONLY_TOOLS = (
     "Read Grep Glob Bash(git log:*) Bash(git diff:*) Bash(git status:*) "
@@ -76,6 +77,8 @@ def flags(
             ROUTER_TOOLS,
             "--allowedTools",
             ROUTER_ALLOWED,
+            "--disallowedTools",
+            ROUTER_DENIED,
         ]
     return [
         "--permission-mode",

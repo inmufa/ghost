@@ -77,6 +77,7 @@ make start        # asks for the bot token, then runs the bot from every login
 ```
 
 - `~/.config/ghost/bot.env` (mode 600) holds `BOT_TOKEN` from @BotFather; `ghost setup` writes it
+- `ghost web login hh` (or `uzum`, or any address) opens a window to sign in once; tasks then use that site in a hidden Chrome. The sign-ins stay in `~/.config/ghost/browser`, saved scripts in `~/.local/share/ghost/web`
 - `~/.config/telegram/` holds the Telethon API credentials and session, for the watcher only
 - On Linux run `loginctl enable-linger "$USER"` so the bot starts without a login, and `bash systemd/install.sh watcher` to add the watcher
 
