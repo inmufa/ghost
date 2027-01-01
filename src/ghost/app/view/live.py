@@ -17,6 +17,7 @@ from ghost import accounts
 from ghost.app.context import CONTEXT, Context
 from ghost.app.guard import DEVICE
 from ghost.app.view.snapshot import Event, Look, Reader, changes
+from ghost.bot.alerts.buttons import page_version
 
 log = logging.getLogger(__name__)
 routes = web.RouteTableDef()
@@ -96,7 +97,12 @@ class Hub:
     async def state(self, device: str) -> dict:
         now = await self.look()
         self._refresh_limits()
-        return {**now.as_json(), "limits": self.limits, "thisDevice": device}
+        return {
+            **now.as_json(),
+            "limits": self.limits,
+            "thisDevice": device,
+            "page": page_version(self.context.settings),
+        }
 
     async def join(self, device: str) -> tuple[Listener, dict]:
         state = await self.state(device)

@@ -1,5 +1,6 @@
 import asyncio
 import json
+import os
 import subprocess
 
 import pytest
@@ -52,6 +53,16 @@ async def test_state_lists_the_chat_first_then_the_tasks(inside, paths, trip):
     assert (last["text"], last["details"]) == ("Booked.", "Room 4")
     assert state["tasks"][1]["folder"] == "site"
     assert state["thisDevice"] == state["devices"][0]["id"]
+
+
+async def test_the_state_names_the_build_of_the_page(inside, context, tmp_path):
+    context.settings.APP_PAGES = tmp_path / "dist"
+    assert (await (await inside.get("/api/state")).json())["page"] == ""
+    context.settings.APP_PAGES.mkdir(exist_ok=True)
+    page = context.settings.APP_PAGES / "index.html"
+    page.write_text("x")
+    os.utime(page, (5, 5))
+    assert (await (await inside.get("/api/state")).json())["page"] == "5"
 
 
 async def test_an_archived_task_is_not_shown(inside, paths, trip):

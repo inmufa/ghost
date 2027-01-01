@@ -4,9 +4,9 @@ import pytest
 
 from ghost import (
     files,
+    gitinfo,
     offers,
     pending,
-    pushes,
     questions,
     runner,
     saved,
@@ -59,10 +59,9 @@ def settle(inside):
 @pytest.fixture
 def branch(paths, trip, monkeypatch):
     """Commits of the task that only wait for a yes."""
-    files.write_json(paths.pushes / "trip.json", [])
     found = {"repo": "/nowhere", "branch": "feat/a", "head": "abc"}
-    monkeypatch.setattr(pushes, "waiting", lambda _paths, _slug: [found])
-    monkeypatch.setattr(pushes, "approve", lambda *_: {"text": "p", "source": "bot"})
+    files.write_json(paths.pushes / "trip.json", [found])
+    monkeypatch.setattr(gitinfo, "head", lambda _repo: "abc")
 
 
 def draft(paths, text="We start on Monday."):
@@ -163,10 +162,14 @@ async def test_a_step_replaced_by_another_is_not_allowed(
 
 
 @pytest.mark.parametrize("is_yes", [True, False])
-async def test_a_push(paths, branch, waiting, settle, started, is_yes):
-    assert (await settle(waiting("push"), is_yes=is_yes)).status == 204
-    assert len(started) == int(is_yes)
-    assert (paths.pushes / "trip.json").exists() == is_yes
+async def test_a_push_waits_no_more(inside, branch, waiting, settle, started, is_yes):
+    need = waiting("push")
+    before = await (await inside.get("/api/state")).json()
+    assert [one["id"] for one in before["needs"]] == [need["id"]]
+    assert (await settle(need, is_yes=is_yes)).status == 204
+    assert [run["allow_push"] for run in payloads(started)] == [True] * is_yes
+    after = await (await inside.get("/api/state")).json()
+    assert after["needs"] == []
 
 
 @pytest.mark.parametrize("is_yes", [True, False])

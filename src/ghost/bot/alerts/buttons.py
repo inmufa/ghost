@@ -8,10 +8,16 @@ from ghost.locales import t
 from ghost.settings import Settings
 
 
+def page_version(settings: Settings) -> str:
+    """Changes with every build of the page, empty without one."""
+    page = settings.APP_PAGES / "index.html"
+    return str(int(page.stat().st_mtime)) if page.exists() else ""
+
+
 def entry_url(settings: Settings, task: str = "") -> str:
     """Telegram keeps old pages by address, so each build gets its own."""
-    page = settings.APP_PAGES / "index.html"
-    query = {"v": str(int(page.stat().st_mtime))} if page.exists() else {}
+    version = page_version(settings)
+    query = {"v": version} if version else {}
     if task:
         query["task"] = task
     url = settings.APP_URL.rstrip("/") + "/"

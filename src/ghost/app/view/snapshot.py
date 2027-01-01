@@ -3,7 +3,7 @@
 import time
 from dataclasses import dataclass, field
 
-from ghost import talk
+from ghost import files, talk
 from ghost.app.access import devices
 from ghost.app.context import Context
 from ghost.app.view import messages, needs, tasks
@@ -39,7 +39,9 @@ class Reader:
 
     context: Context
     _last: dict[str, tuple[int, dict | None]] = field(default_factory=dict)
-    _pushes: tuple[float, list[dict]] = (0.0, [])
+    _pushes: list[dict] = field(default_factory=list)
+    _pushes_at: float = 0.0
+    _pushes_stamp: list[tuple[str, int]] | None = None
 
     @property
     def paths(self) -> StatePaths:
@@ -53,11 +55,13 @@ class Reader:
         return self._last[slot][1]
 
     def _waiting_pushes(self) -> list[dict]:
-        at, found = self._pushes
-        if time.monotonic() - at > PUSHES_EVERY or not at:
-            found = needs.pushes_waiting(self.paths)
-            self._pushes = (time.monotonic(), found)
-        return found
+        stamp = files.stamps(self.paths.pushes, "*.json")
+        is_old = time.monotonic() - self._pushes_at > PUSHES_EVERY
+        if is_old or stamp != self._pushes_stamp:
+            self._pushes = needs.pushes_waiting(self.paths)
+            self._pushes_at = time.monotonic()
+            self._pushes_stamp = stamp
+        return self._pushes
 
     def look(self) -> Look:
         projects = self.context.registry.get()
