@@ -46,7 +46,7 @@ async def body_of(request: web.Request) -> dict[str, Any]:
         raise AppError(INVALID)
     try:
         body = json.loads(await request.read())
-    except ValueError as error:
+    except (ValueError, RecursionError) as error:
         raise AppError(INVALID) from error
     if not isinstance(body, dict):
         raise AppError(INVALID)
@@ -59,4 +59,8 @@ def text_of(body: dict[str, Any], name: str, limit: int, *, needed: bool = True)
         raise AppError(INVALID)
     if needed and not value.strip():
         raise AppError(INVALID)
+    try:
+        value.encode()
+    except UnicodeEncodeError as error:
+        raise AppError(INVALID) from error
     return value

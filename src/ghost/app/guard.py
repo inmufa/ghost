@@ -85,7 +85,7 @@ async def explain(request: web.Request, handler: Handler) -> web.StreamResponse:
         return answer(AppError(BY_STATUS.get(error.status, INVALID)))
     except Exception:
         number = secrets.token_hex(4)
-        log.exception("request %s to %s failed", number, request.path)
+        log.exception("request %s to %r failed", number, request.path)
         response = answer(AppError(BROKEN))
         response.headers["X-Request-ID"] = number
         return response

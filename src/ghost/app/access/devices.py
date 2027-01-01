@@ -149,15 +149,25 @@ def settle(paths: StatePaths, knock_id: str, *, is_allowed: bool) -> bool:
     return False
 
 
-def enter(paths: StatePaths, token: str) -> tuple[Answer, str]:
-    """(answer, session token): an allowed knock becomes a session exactly once."""
+def _knock_of(book: _Book, token: str) -> Knock | None:
     wanted = _hash(token)
+    return next((one for one in book.knocks if one.hash == wanted), None)
+
+
+def enter(paths: StatePaths, token: str) -> tuple[Answer, str]:
+    """(answer, session token): an allowed knock becomes a session exactly once.
+
+    Anybody may ask this, so nothing is locked or written before there is an answer.
+    """
+    asked = _knock_of(_read(_file(paths)), token)
+    if asked is None:
+        return "refused", ""
+    if asked.answer == "waiting":
+        return "waiting", ""
     with _changing(paths) as book:
-        found = next((one for one in book.knocks if one.hash == wanted), None)
+        found = _knock_of(book, token)
         if found is None:
             return "refused", ""
-        if found.answer == "waiting":
-            return "waiting", ""
         book.knocks.remove(found)
         if found.answer == "refused":
             return "refused", ""
