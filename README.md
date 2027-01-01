@@ -6,7 +6,7 @@
 
 One permanent Claude Code session per task, driven from Telegram or the terminal. Write "find me a flat" or "kigo, fix the login bug" to the bot: Ghost picks or creates the task, its session does the work, and only the result comes back. The next message about it goes to the same session, so nothing is explained twice.
 
-Built for one owner. Runs on macOS and Linux, with no public URL.
+Built for one owner. Runs on macOS and Linux, and needs no public URL unless you turn the app on.
 
 ## How you use it
 
@@ -24,6 +24,8 @@ Built for one owner. Runs on macOS and Linux, with no public URL.
 | `ghost.cli` | The `ghost` command, used by you and by the main chat |
 | `ghost.watcher` | Optional Telethon client: reads the mapped team chats, sends messages you approved |
 | `ghost.asr` | Local speech to text: mlx-whisper on a Mac, faster-whisper on Linux |
+| `ghost.app` | The app's web server, inside the bot process, when `APP_URL` is set |
+| `mini-app/` | The app itself: a Telegram Mini App on the phone, three columns on a computer |
 
 They share small files in `~/.local/state/ghost`. Model and effort follow the task level and the usage limits (`policy.py`); standing rules per kind of task are in `workers/rules/`, the main chat's rules in `main/CLAUDE.md`.
 
@@ -81,6 +83,10 @@ make start        # asks for the bot token, then runs the bot from every login
 - `ghost web login hh` (or `uzum`, or any address) opens a window to sign in once; tasks then use that site in a hidden Chrome. The sign-ins stay in `~/.config/ghost/browser`, saved scripts in `~/.local/share/ghost/web`
 - `~/.config/telegram/` holds the Telethon API credentials and session, for the watcher only
 - On Linux run `loginctl enable-linger "$USER"` so the bot starts without a login, and `bash systemd/install.sh watcher` to add the watcher
+
+### The app
+
+The same tasks as a Telegram Mini App and a web page. How it works and how to switch to it: `docs/mini-app.md`.
 
 Open the bot in Telegram and press Start once so it can message you.
 

@@ -27,9 +27,28 @@ jobs:
       - run: uv run ruff format --check .
       - run: uv run pytest
 
+  app:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: mini-app
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: mini-app/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build
+
   ci-ok:
     if: always()
-    needs: [check]
+    needs: [check, app]
     runs-on: ubuntu-24.04
     timeout-minutes: 2
     steps:

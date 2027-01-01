@@ -2,13 +2,16 @@
 export UV_PROJECT_ENVIRONMENT := $(HOME)/.local/share/ghost/venv
 
 .DEFAULT_GOAL := help
-.PHONY: help install bot watcher test lint format check start logs
+.PHONY: help install app bot watcher test lint format check start logs
 
 help: ## Show this help
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-16s\033[0m %s\n", $$1, $$2}'
 
 install: ## Create the venv outside the repo and install everything
 	uv sync
+
+app: ## Build the pages of the app; an open app takes the new build by itself
+	cd mini-app && npm ci && npm run build
 
 bot: ## Run the Telegram bot in the foreground
 	uv run python -m ghost.bot

@@ -1,11 +1,13 @@
 [Unit]
-Description=Ghost Telegram bot
+Description=Ghost: the bot, the tasks and the app's web server
 
 [Service]
 ExecStart=%h/.local/share/ghost/venv/bin/python -m ghost.bot
 Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
 Restart=always
 RestartSec=5
+TimeoutStopSec=20
+# Running tasks live on when the bot restarts.
 KillMode=process
 
 [Install]
