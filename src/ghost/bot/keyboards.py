@@ -8,17 +8,12 @@ from aiogram.utils.keyboard import InlineKeyboardBuilder
 from ghost import models
 from ghost.bot.callbacks import (
     AccountCb,
-    AllowCb,
-    ApprovalCb,
-    AskCb,
     ControlCb,
     EffortCb,
     FollowCb,
     ModelCb,
     PadCb,
     PlanCb,
-    PushCb,
-    SuggestCb,
 )
 from ghost.locales import t
 
@@ -41,17 +36,6 @@ def side_by_side(buttons: Iterable[InlineKeyboardButton]) -> InlineKeyboardMarku
         width = _in_a_row([button.text for button in same]) if is_short else 1
         rows += [same[i : i + width] for i in range(0, len(same), width)]
     return InlineKeyboardMarkup(inline_keyboard=rows)
-
-
-def approval_keyboard(key: str) -> InlineKeyboardMarkup:
-    builder = InlineKeyboardBuilder()
-    builder.button(
-        text=t("button.send"), callback_data=ApprovalCb(action="send", key=key)
-    )
-    builder.button(
-        text=t("button.cancel"), callback_data=ApprovalCb(action="cancel", key=key)
-    )
-    return side_by_side(builder.buttons)
 
 
 def pad_keyboard() -> InlineKeyboardMarkup:
@@ -83,13 +67,6 @@ def control_keyboard(*, paused: bool) -> InlineKeyboardMarkup:
     return side_by_side(builder.buttons)
 
 
-def question_keyboard(key: str, options: list[str]) -> InlineKeyboardMarkup:
-    builder = InlineKeyboardBuilder()
-    for index, option in enumerate(options):
-        builder.button(text=option[:60], callback_data=AskCb(key=key, index=index))
-    return side_by_side(builder.buttons)
-
-
 def model_keyboard() -> InlineKeyboardMarkup:
     builder = InlineKeyboardBuilder()
     for name in models.CHOICES:
@@ -118,34 +95,5 @@ def followup_keyboard(name: str) -> InlineKeyboardMarkup:
         builder.button(
             text=t(f"followup.{action}"),
             callback_data=FollowCb(action=action, name=name),
-        )
-    return side_by_side(builder.buttons)
-
-
-def push_keyboard(slot: str, waiting: list[dict]) -> InlineKeyboardMarkup:
-    builder = InlineKeyboardBuilder()
-    names = ", ".join(dict.fromkeys(item["branch"] for item in waiting))
-    builder.button(
-        text=t("button.push", branch=names)[:60], callback_data=PushCb(slot=slot)
-    )
-    return side_by_side(builder.buttons)
-
-
-def suggestion_keyboard(task: str, key: str) -> InlineKeyboardMarkup:
-    builder = InlineKeyboardBuilder()
-    for action in ("start", "skip"):
-        builder.button(
-            text=t(f"suggest.{action}"),
-            callback_data=SuggestCb(action=action, task=task, key=key),
-        )
-    return side_by_side(builder.buttons)
-
-
-def allow_keyboard(task: str, key: str) -> InlineKeyboardMarkup:
-    builder = InlineKeyboardBuilder()
-    for action in ("yes", "no"):
-        builder.button(
-            text=t(f"allow.{action}"),
-            callback_data=AllowCb(action=action, task=task, key=key),
         )
     return side_by_side(builder.buttons)

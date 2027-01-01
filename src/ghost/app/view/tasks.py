@@ -5,7 +5,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 from ghost import control, models, saved, slots
-from ghost.bot.progress import activity_of
+from ghost.activity import activity_of
 from ghost.paths import StatePaths
 from ghost.projects import Project
 

@@ -8,7 +8,6 @@ from aiogram import Bot
 from aiogram.exceptions import TelegramAPIError
 
 from ghost import digest, outbox, reminders
-from ghost.bot import delivery
 from ghost.bot.alerts import steps as alerts
 from ghost.bot.supervise import alert
 from ghost.locales import t
@@ -28,14 +27,13 @@ def fire_timers(paths: StatePaths) -> None:
 
 
 async def delivery_loop(bot: Bot, settings: Settings, paths: StatePaths) -> None:
-    steps = delivery.STEPS if settings.has_chat else alerts.STEPS
     while True:
         delay = IDLE_SECONDS
         try:
             fire_timers(paths)
         except OSError:
             log.exception("timers failed")
-        for step in steps:
+        for step in alerts.STEPS:
             try:
                 await step(bot, settings, paths)
             except (TelegramAPIError, OSError) as error:

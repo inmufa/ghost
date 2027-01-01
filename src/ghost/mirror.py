@@ -1,7 +1,7 @@
-"""What the owner does in an open window, for its topic.
+"""What the owner does in an open window, for the task's chat.
 
 The ghost-link add-on describes the current turn in `turn.json`; `shown.json` beside it
-keeps which turn the topic already shows, so a restart of the bot goes on from there.
+keeps which turn the chat already has, so a restart of the bot goes on from there.
 """
 
 import json

@@ -1,8 +1,6 @@
 import pytest
 
 from ghost import policy, saved
-from ghost.projects import load_projects
-from ghost.settings import Settings
 
 
 @pytest.fixture(autouse=True)
@@ -31,16 +29,6 @@ def test_reserved_and_unreadable_names_are_refused(paths):
     for name in ("general", "квартира"):
         with pytest.raises(ValueError, match=r"general|Latin"):
             saved.create(paths, name)
-
-
-def test_projects_become_tasks_once_and_topics_find_them(paths):
-    projects = load_projects(Settings(_env_file=None).projects_file)
-    saved.ensure(paths, projects["kigo"])
-    saved.update(paths, "kigo", topic=7)
-    saved.ensure(paths, projects["kigo"])
-    assert saved.by_topic(paths, 7) == "kigo"
-    assert saved.by_topic(paths, None) == ""
-    assert saved.get(paths, "kigo.team").topic == 7
 
 
 def _usage(five, week, resets_at=10_000):

@@ -26,9 +26,9 @@ from ghost import (
     transcripts,
     waits,
 )
+from ghost.activity import activity_of
 from ghost.app.view import needs
 from ghost.app.view.tasks import slot_of
-from ghost.bot.progress import activity_of
 from ghost.paths import StatePaths
 from ghost.settings import Settings
 from ghost.transcripts import Words

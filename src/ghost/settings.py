@@ -31,7 +31,6 @@ class Settings(BaseSettings):
     MIN_FREE_MB_FOR_ASR: int = 2000
     MAX_VOICE_SECONDS: int = 120
 
-    CHAT_IN_BOT: bool = True
     APP_URL: str = ""
     APP_PORT: int = 8907
     APP_FILE: Path = CONFIG_DIR / "app.json"
@@ -40,11 +39,6 @@ class Settings(BaseSettings):
 
     TG_ENV_FILE: Path = Path.home() / ".config" / "telegram" / ".env"
     TG_SESSION: Path = Path.home() / ".config" / "telegram" / "session"
-
-    @property
-    def has_chat(self) -> bool:
-        """Without the app there is no other place to talk."""
-        return self.CHAT_IN_BOT or not self.APP_URL
 
     @property
     def projects_file(self) -> Path:

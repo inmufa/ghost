@@ -23,6 +23,6 @@ def take(paths: StatePaths, task: str, key: str = "") -> dict | None:
 
 
 def absorb(paths: StatePaths, task: str, text: str) -> str:
-    """The owner answered in the topic instead: their words come with the brief."""
+    """The owner answered in the chat instead: their words come with the brief."""
     payload = take(paths, task)
     return f"{NOTE}\n{payload['text']}\n\nThe owner says:\n{text}" if payload else text

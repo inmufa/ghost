@@ -39,7 +39,6 @@ from ghost import (
     venice,
 )
 from ghost.app.access import web_login
-from ghost.bot.topics import link
 from ghost.paths import StatePaths
 from ghost.projects import load_projects
 from ghost.settings import CONFIG_DIR, BotSettings, Settings
@@ -174,7 +173,7 @@ def cmd_run(app: App, args: argparse.Namespace) -> int:
         if allow_push:
             payload["allow_push"] = True
         key = runner.launch(app.paths, payload, item.slug).stem
-        print(f"started: {item.slug} {link(app.paths, item.slug)}".strip())
+        print(f"started: {item.slug}")
     talk.add(app.paths, item.slug, "me", text)
     return _wait(app, key) if args.wait else 0
 
@@ -192,7 +191,7 @@ def cmd_suggest(app: App, args: argparse.Namespace) -> int:
         payload["allow_push"] = True
     saved.reopen(app.paths, item.slug)
     suggestions.put(app.paths, item.slug, payload)
-    print(f"suggested: {item.slug} {link(app.paths, item.slug)}".strip())
+    print(f"suggested: {item.slug}")
     return 0
 
 
@@ -242,7 +241,7 @@ def cmd_archive(app: App, args: argparse.Namespace) -> int:
         print("restored")
     else:
         closing.close(app.paths, item.slug)
-        print("archived; its topic is removed, the session itself is kept")
+        print("archived; the session itself is kept")
     return 0
 
 
@@ -475,7 +474,7 @@ def _task_commands(sub: argparse._SubParsersAction) -> None:
     suggest.add_argument("--level", choices=policy.LEVELS)
     suggest.add_argument("--allow-push", action="store_true", help="the owner said yes")
 
-    rename = sub.add_parser("rename", help="change a task's title and its topic")
+    rename = sub.add_parser("rename", help="change a task's title")
     rename.set_defaults(func=cmd_rename)
     rename.add_argument("task")
     rename.add_argument("title", nargs="+")
@@ -491,9 +490,7 @@ def _task_commands(sub: argparse._SubParsersAction) -> None:
     opening.add_argument("task")
     opening.add_argument("--phone", action="store_true", help="in the Claude app")
 
-    archive = sub.add_parser(
-        "archive", help="hide a finished task and remove its topic"
-    )
+    archive = sub.add_parser("archive", help="hide a finished task")
     archive.set_defaults(func=cmd_archive)
     archive.add_argument("task")
     archive.add_argument("--undo", action="store_true")

@@ -167,17 +167,8 @@ class StatePaths:
         return self.root / "started"
 
     @property
-    def topics_off(self) -> Path:
-        """Set while the app is the chat: old topics stay and are not written to."""
-        return self.root / "topics_off"
-
-    @property
     def bot_name(self) -> Path:
         return self.root / "bot_name"
-
-    @property
-    def topics_on(self) -> Path:
-        return self.root / "topics_on"
 
     @property
     def parallel(self) -> Path:
@@ -222,10 +213,6 @@ class StatePaths:
     @property
     def limited(self) -> Path:
         return self.root / "limited"
-
-    @property
-    def stack_notice(self) -> Path:
-        return self._scoped / "stack_notice.json"
 
     @property
     def watches(self) -> Path:

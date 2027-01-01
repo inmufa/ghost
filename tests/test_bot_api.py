@@ -32,5 +32,5 @@ def test_bot_call_exists(method: str, names: tuple[str, ...]) -> None:
     assert set(names) <= set(parameters)
 
 
-def test_topic_calls_are_checked() -> None:
-    assert "set_my_settings" in {method for method, _ in bot_calls()}
+def test_calls_on_the_bot_are_found() -> None:
+    assert "delete_my_commands" in {method for method, _ in bot_calls()}

@@ -64,26 +64,7 @@ def _side(file: Path, suffix: str) -> str:
     return side.read_text().strip() if side.exists() else ""
 
 
-def run_of(file: Path) -> str:
-    """The run this answer belongs to, empty for other notices."""
-    return _side(file, ".run")
-
-
-def sent_parts(file: Path) -> int:
-    """How many parts already went out before a failed delivery."""
-    return int(_side(file, ".parts") or 0)
-
-
-def mark_sent(file: Path, count: int) -> None:
-    file.with_suffix(".parts").write_text(str(count))
-
-
 def drop(file: Path) -> None:
     file.unlink()
     for suffix in SIDES:
         file.with_suffix(suffix).unlink(missing_ok=True)
-
-
-def reply_of(file: Path) -> int | None:
-    value = _side(file, ".reply")
-    return int(value) if value.isdigit() else None

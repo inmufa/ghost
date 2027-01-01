@@ -1,4 +1,4 @@
-"""Saved sessions: one permanent Claude Code session per task, with its folder and topic."""
+"""Saved sessions: one permanent Claude Code session per task, with its folder."""
 
 import difflib
 import json
@@ -150,13 +150,7 @@ def update(paths: StatePaths, slug: str, **fields: object) -> None:
 
 
 def reopen(paths: StatePaths, slug: str | None) -> None:
-    """A closed task that gets new work is open again, with a new topic."""
+    """A closed task that gets new work is open again."""
     item = get(paths, slug) if slug else None
     if item and item.archived:
         update(paths, item.slug, archived=False)
-
-
-def by_topic(paths: StatePaths, topic: int | None) -> str:
-    if not topic:
-        return ""
-    return next((i.slug for i in load(paths).values() if i.topic == topic), "")

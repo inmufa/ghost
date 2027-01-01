@@ -124,7 +124,7 @@ def test_worker_hands_unfed_messages_back_to_the_stack(paths):
     inbox.open_live(paths, "k1", "kigo")
     inbox.offer(paths, {"text": "later", "project": "kigo"})
     worker.hand_back(paths)
-    assert [e["text"] for e in control.peek_stack(paths)] == ["later"]
+    assert [e["text"] for e in control.take_stack(paths)] == ["later"]
 
 
 def test_limit_results_are_recognised():
@@ -205,7 +205,7 @@ async def test_finished_wait_reports_and_continues(paths, settings_for, tmp_path
     await waitloop.tick(settings_for(paths), paths)
     assert waits.active(paths) == []
     assert "pipeline success" in next(paths.outbox.glob("*.txt")).read_text()
-    [entry] = control.peek_stack(paths.at("kigo"))
+    [entry] = control.take_stack(paths.at("kigo"))
     assert "check health" in entry["text"]
 
 

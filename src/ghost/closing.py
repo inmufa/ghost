@@ -1,4 +1,4 @@
-"""Close a finished task: its topic goes away, its session stays."""
+"""Close a finished task: it is archived, its session stays."""
 
 from ghost import control, runner, saved, slots
 from ghost.paths import StatePaths

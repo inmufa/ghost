@@ -39,8 +39,8 @@ def run(settings: BotSettings, paths: StatePaths, *, delete: bool) -> str:
             f"{len(items)} topics would go, with every message in them:\\n{listed}\\n"
             "nothing was deleted; add --delete once the owner said the app works"
         )
-    if settings.has_chat:
-        msg = "switch the clean chat on first: CHAT_IN_BOT=false and APP_URL"
+    if not settings.APP_URL:
+        msg = "set APP_URL first: without the app the topics are the only copy"
         raise ValueError(msg)
     failed = asyncio.run(_delete(settings, paths, items))
     done = f"{len(items) - len(failed)} of {len(items)} topics deleted"

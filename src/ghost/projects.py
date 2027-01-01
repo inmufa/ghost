@@ -67,23 +67,6 @@ def chat_projects(projects: dict[str, Project]) -> dict[int, str]:
     }
 
 
-def all_aliases(projects: dict[str, Project]) -> list[str]:
-    return sorted({alias for project in projects.values() for alias in project.aliases})
-
-
-def route(text: str, projects: dict[str, Project]) -> tuple[str | None, str]:
-    head, _, rest = text.strip().partition(" ")
-    key = head.lower().strip(":,-")
-    owners = {
-        alias.lower(): project.name
-        for project in projects.values()
-        for alias in project.aliases
-    }
-    if key in owners and rest.strip():
-        return owners[key], rest.strip()
-    return None, text.strip()
-
-
 def chat_names(path: Path) -> dict[int, tuple[str, str]]:
     """{chat: (its name, its project)} as written in the projects file."""
     try:

@@ -27,7 +27,7 @@ async def alert(bot: Bot, settings: Settings, name: str, error: BaseException) -
     _alerted[name] = now
     text = t("loop.crashed", name=esc(name), error=esc(repr(error)[:300]))
     try:
-        keyboard = None if settings.has_chat else open_keyboard(settings)
+        keyboard = open_keyboard(settings)
         await bot.send_message(settings.REPORT_CHAT_ID, text, reply_markup=keyboard)
     except (TelegramAPIError, OSError):
         log.warning("could not alert the owner about %s", name)

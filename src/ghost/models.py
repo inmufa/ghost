@@ -1,4 +1,3 @@
-import json
 import re
 from pathlib import Path
 
@@ -43,25 +42,8 @@ def active(paths: StatePaths, fallback: str = "") -> str:
     return chosen(paths) or fallback
 
 
-def claude_default(settings_file: Path = CLAUDE_SETTINGS) -> str:
-    """The model Claude Code uses when no --model flag is passed."""
-    try:
-        return str(json.loads(settings_file.read_text()).get("model") or "")
-    except (OSError, ValueError, AttributeError):
-        return ""
-
-
 DISPLAY = {"opus": "Opus", "sonnet": "Sonnet", "haiku": "Haiku"}
 _ID = re.compile(r"claude-([a-z]+)-(\d+)(?:-(\d{1,2}))?(?:-\d{8})?")
-
-
-def display(name: str) -> str:
-    """Title-case name for a model alias or ID; unknown names pass through."""
-    key = name.removesuffix("[1m]")
-    if found := _ID.fullmatch(key):
-        family, *version = found.groups()
-        return f"{family.title()} {'.'.join(part for part in version if part)}"
-    return DISPLAY.get(key) or name
 
 
 EFFORTS = ("low", "medium", "high")

@@ -77,7 +77,3 @@ def link(paths: StatePaths, message_id: int | None, slot: str) -> None:
     data[str(message_id)] = slot
     kept = dict(list(data.items())[-MAP_LIMIT:])
     files.write_json(paths.root / "msg_slots.json", kept)
-
-
-def of_message(paths: StatePaths, message_id: int | None) -> str:
-    return _map(paths).get(str(message_id), "") if message_id else ""

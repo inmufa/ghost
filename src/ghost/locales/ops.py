@@ -1,7 +1,4 @@
 TEXTS = {
-    "command.doctor": "Check Ghost's own health",
-    "command.usage": "Limits, tokens and last runs",
-    "usage.none": "No usage recorded yet.",
     "usage.head": "**Usage** (runs / tokens in / out / cached / cost)\n{lines}",
     "usage.line": "- {label}: {runs} / {tin} / {tout} / {cached} / ${cost}",
     "limits.head": "**Claude limits**\n{lines}",
@@ -16,7 +13,6 @@ TEXTS = {
     "limits.none": "Claude limits: no data yet (no active window).",
     "usage.today": "last 24h",
     "usage.week": "last 7 days",
-    "command.tasks": "Task ledger",
     "doctor.head": "**Doctor**: {failed} problem(s)\n{lines}",
     "doctor.line": "{mark} {label} {detail}",
     "doctor.pass": "ok",
@@ -53,7 +49,6 @@ TEXTS = {
     "outcome.empty": "no output",
     "outcome.crashed": "crashed",
     "outcome.plan": "plan ready",
-    "command.venice": "Ask an uncensored model on Venice AI",
     "venice.usage": (
         "Usage: <code>/venice your question</code>. It remembers the last messages; "
         "<code>/venice new</code> starts over."
@@ -71,7 +66,6 @@ TEXTS = {
     "venice.busy": "Venice is limiting requests right now. Try again in a minute.",
     "venice.empty": "Venice returned an empty answer. Try again.",
     "venice.failed": "Venice did not answer. Try again in a minute.",
-    "command.login": "Sign Ghost's browser in to a site",
     "button.back": "⌫",
     "login.usage": "Usage: <code>/login hh</code>",
     "login.no_email": (

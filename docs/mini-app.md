@@ -39,17 +39,15 @@ Ghost stays on the owner's Mac, next to the projects and sessions. An SSH tunnel
 ## The switch
 1. `make app` builds the pages into `mini-app/dist`; the server reads them from there.
 2. Copy `nginx/` to the server and run `sudo nginx/install.sh` there. Back: `sudo nginx/install.sh undo`.
-3. `APP_URL=https://ghost.inmufa.com` and `CHAT_IN_BOT=true` in `~/.config/ghost/bot.env`, then restart the bot. Back: remove `APP_URL`, restart.
+3. `APP_URL=https://ghost.inmufa.com` in `~/.config/ghost/bot.env`, then restart the bot. Back: remove `APP_URL`, restart.
 4. `ghost tunnel on`. Back: `ghost tunnel off`.
 5. `ghost menu app` sets the bot's menu button to the app. Back: `ghost menu reset`.
 6. Open Ghost in Telegram and choose the password.
 
-`CHAT_IN_BOT=true` keeps the old chat working until the owner says the app is right.
+## The bot
+The bot is not a chat: it sends only short results and what needs the owner (a limit with its reset, a question, a failure, a yes to give), each with a button that opens that chat in the app; the whole text is in the app.
 
-## The clean chat
-`CHAT_IN_BOT=false` and a restart: no topics, the bot sends only short results and what needs the owner (a limit with its reset, a question, a failure, a yes to give), each with a button that opens that chat in the app; the whole text is in the app. Nothing is deleted. Back: `CHAT_IN_BOT=true`, restart.
-
-Once the owner says the app works, `ghost topics` lists the old topics and `ghost topics --delete` deletes them with their messages.
+`ghost topics` lists the topics left from before and `ghost topics --delete` deletes them with their messages, only when the owner says so.
 
 ## Bot commands
 Telegram's command list is empty. `/start` answers with the button that opens the app, and so does any message the bot has no use for. The buttons under alerts stay.

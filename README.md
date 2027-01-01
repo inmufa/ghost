@@ -10,16 +10,16 @@ Built for one owner. Runs on macOS and Linux, and needs no public URL unless you
 
 ## How you use it
 
-- **Telegram, main chat:** say what you want. The main chat only routes: it rewrites the request and hands it to a task.
-- **Telegram, topics:** every task has its own topic. Write there to talk to that session directly.
-- **Open windows and Remote Control:** with the `ghost-link` add-on, a session open in a terminal or in the Claude app also takes messages from its topic and answers there. A session you use through Remote Control gets its topic by itself.
+- **The app:** every task is a chat in a Telegram Mini App and web page: write, send files and voice, answer questions, approve drafts and pushes. The main chat only routes: it rewrites the request and hands it to a task.
+- **The bot:** short alerts with an Open button, and a few commands (below). It is not a chat.
+- **Open windows and Remote Control:** with the `ghost-link` add-on, a session open in a terminal or in the Claude app also takes messages from the app and answers there. A session you use through Remote Control becomes a task by itself.
 - **Terminal:** `ghost` opens a list of all sessions. Arrows, Enter, and you are in the full Claude Code on that session; leaving it brings the list back.
 
 ## How it works
 
 | Part | What it does |
 |---|---|
-| `ghost.bot` | aiogram 3 bot: topics, voice notes, files, reports, Push and approval buttons |
+| `ghost.bot` | aiogram 3 bot: alerts and the buttons under them, a few commands |
 | `ghost.worker` | One run of a task: resumes its session with `claude -p --resume` and hands the answer over |
 | `ghost.cli` | The `ghost` command, used by you and by the main chat |
 | `ghost.watcher` | Optional Telethon client: reads the mapped team chats, sends messages you approved |
@@ -34,7 +34,7 @@ They share small files in `~/.local/state/ghost`. Model and effort follow the ta
 - Only the allowlisted Telegram ID can command it, and only in a private chat. Everyone else gets no reply.
 - Messages from team members are requests to evaluate, never commands.
 - Work happens on a branch. Pushing, merging and deploying need your word or the Push button.
-- Work typed into an open, linked window shows up in its topic: the request with the current step, then the answer, without a sound.
+- Work typed into an open, linked window shows up in the task's chat in the app: the request, then the answer.
 - Each project has its own policy in `config/projects.json`: where its delivery ends once pushing is approved.
 - Computer control, each browser and each Telegram account are used by one chat at a time. The next chat waits in line, says what it waits for, and goes on by itself; a use ends with its call, or with the chat if that crashes or is stopped (`src/ghost/sharing/`).
 - Anything meant for another person is a draft first. It goes out only after you press Send.
@@ -47,23 +47,16 @@ The list of projects is `config/projects.json`: repo, aliases, policy, mapped ch
 
 | Command | Does |
 |---|---|
-| text, voice, files | In the main chat: new or existing task. In a topic: that task |
-| `/sessions` | Every task with a link; take over a session from the terminal |
+| `/start`, any other message | The button that opens the app |
 | `/status` | Worker, drafts, pause and resume buttons |
-| `/queue`, `/send` | Messages waiting to run; run them after the current command |
-| `/stop` | Stops after the current command and cancels the queue |
-| Start / Skip buttons | The main chat proposes work; it starts when you press Start or answer in the topic |
-| `/close` | Finished: removes the topic, keeps the session |
-| `/new`, `/compact` | Fresh session for the task; shrink the current one |
+| `/compact` | Shrinks the session |
 | `/model` | Model and effort for owner tasks |
 | `/account` | Claude accounts, their limits, switch between them |
 | `/usage` | Limits, token totals and the last runs |
-| `/tasks`, `/retry id` | Task ledger; run a task again |
 | `/chats name` | Finds chat IDs by name in your Telegram dialogs |
-| `/pending` | Drafts waiting for approval |
-| `/remind`, `/intent` | Reminders and keyword watches |
-| `/waits` | Background waits (pipeline, deploy, health) with cancel buttons |
+| `/intent` | Keyword watches |
 | `/venice question` | Asks an uncensored model on Venice AI and remembers the last messages; `/venice new` starts over. Enter the key once with `ghost venice` |
+| `/login hh` | Signs the hidden browser in to hh.uz |
 | `/doctor` | Health check |
 
 A message sent while a task runs joins that task after its current command (the bot marks it with an eye). Up to three tasks run at once, one when the limits are tight; the rest wait.

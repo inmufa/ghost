@@ -74,15 +74,6 @@ def owner_busy(paths: StatePaths) -> bool:
     return any(_kind_of(file) in INTERRUPTIBLE for file in files)
 
 
-def interrupt_active(paths: StatePaths) -> bool:
-    """Stop the running job at its next safe point so the stack can go next."""
-    try:
-        kind = json.loads(paths.active_file.read_text()).get("kind") or "owner"
-    except (OSError, ValueError):
-        return False
-    return kind in INTERRUPTIBLE and request_interrupt(paths)
-
-
 def stacked(paths: StatePaths) -> list[Path]:
     return sorted(paths.stacked.glob("*.json"))
 
@@ -94,10 +85,6 @@ def stack(paths: StatePaths, entry: dict) -> int:
     staging.write_text(json.dumps(entry))
     staging.rename(target)
     return len(stacked(paths))
-
-
-def peek_stack(paths: StatePaths) -> list[dict]:
-    return [json.loads(file.read_text()) for file in stacked(paths)]
 
 
 def take_stack(paths: StatePaths) -> list[dict]:

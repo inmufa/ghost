@@ -204,10 +204,6 @@ def _on_result(live: _Live, event: dict, out: Outcome) -> None:
 def log_steps(activity_file: Path | None, event: dict) -> None:
     if not activity_file:
         return
-    entries = activity.entries_of(event)
-    if entries:
-        with activity_file.with_name(activity_file.name + ".log").open("a") as log:
-            log.writelines(json.dumps(entry) + "\n" for entry in entries)
     if label := activity.of_event(event):
         activity_file.write_text(label)
 

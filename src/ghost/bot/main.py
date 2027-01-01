@@ -10,11 +10,9 @@ from aiogram.enums import ParseMode
 
 from ghost.app.context import Context
 from ghost.app.server import serve
-from ghost.bot import progress, topics
 from ghost.bot.delivery_loop import delivery_loop
 from ghost.bot.handlers import build_router
 from ghost.bot.middlewares.allowlist import AllowlistMiddleware
-from ghost.bot.middlewares.app_only import AppOnlyMiddleware
 from ghost.bot.middlewares.markdown import BoldMiddleware
 from ghost.bot.mirroring import mirror_loop
 from ghost.bot.supervise import supervise
@@ -53,17 +51,15 @@ async def run() -> None:
     bot.session.middleware(BoldMiddleware())
     dispatcher = Dispatcher(settings=settings, paths=paths, registry=registry)
     dispatcher.update.outer_middleware(AllowlistMiddleware(settings.ALLOWED_IDS))
-    if not settings.has_chat:
-        dispatcher.message.outer_middleware(AppOnlyMiddleware(settings))
     dispatcher.include_router(build_router())
     await bot.delete_my_commands()
-    await topics.setup(bot, paths, wanted=settings.has_chat)
-    if settings.has_chat:
-        progress.resume(bot, paths)
+    me = await bot.get_me()
+    # The app links back to the bot by its name.
+    paths.bot_name.write_text(me.username or "")
     loops = {
         "delivery": lambda: delivery_loop(bot, settings, paths),
         "waits": lambda: wait_loop(bot, settings, paths),
-        "windows": lambda: mirror_loop(bot, settings, paths),
+        "windows": lambda: mirror_loop(paths),
     }
     if settings.APP_URL:
         context = Context(bot, settings, paths, registry)

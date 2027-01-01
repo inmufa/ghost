@@ -1,12 +1,11 @@
-from aiogram import Bot, F, Router
+from aiogram import F, Router
 from aiogram.filters import Command
 from aiogram.types import CallbackQuery, Message
 
 from ghost import chat, control, models, runner, slots
-from ghost.bot import sessions, topics
+from ghost.bot import sessions
 from ghost.bot.callbacks import ControlCb, EffortCb, ModelCb
 from ghost.bot.keyboards import control_keyboard, model_keyboard
-from ghost.bot.progress import track
 from ghost.locales import t
 from ghost.paths import StatePaths
 
@@ -44,7 +43,7 @@ async def press(
 
 
 @router.message(Command("compact"))
-async def compact_chat(message: Message, bot: Bot, paths: StatePaths) -> None:
+async def compact_chat(message: Message, paths: StatePaths) -> None:
     live = chat.threads(paths)
     if not live:
         await message.answer(t("compact.none"))
@@ -52,15 +51,13 @@ async def compact_chat(message: Message, bot: Bot, paths: StatePaths) -> None:
     words = (message.text or "").split(maxsplit=1)
     arg = words[1].strip() if len(words) > 1 else ""
     first, _, rest = arg.partition(" ")
-    here = topics.slug_of(paths, message) or slots.GENERAL
-    project, focus = (first, rest.strip()) if first in live else (here, arg)
-    run_file = runner.launch(
+    project, focus = (first, rest.strip()) if first in live else (slots.GENERAL, arg)
+    runner.launch(
         paths,
         {"source": "bot", "kind": "owner", "text": focus, "compact": True},
         slots.project_of(project),
     )
-    sent = await message.answer(t("compact.start", project=project))
-    track(bot, sent, slots.scoped(paths, project), run_file.stem)
+    await message.answer(t("compact.start", project=project))
 
 
 @router.message(Command("model"))

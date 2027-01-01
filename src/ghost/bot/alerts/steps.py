@@ -5,19 +5,31 @@ from pathlib import Path
 
 from aiogram import Bot
 
-from ghost import control, files, mirror, outbox, pushes, saved, slots, talk
+from ghost import (
+    chat,
+    control,
+    files,
+    live,
+    mirror,
+    outbox,
+    pushes,
+    saved,
+    slots,
+    talk,
+    transcripts,
+)
+from ghost.adopt import adopt
 from ghost.app.view import needs
 from ghost.app.view.tasks import id_of, slot_of
 from ghost.bot import layout
 from ghost.bot.alerts.buttons import open_keyboard
-from ghost.bot.delivery import (
+from ghost.bot.alerts.cards import (
     announce_followups,
     announce_limits,
     announce_plans,
     release_held,
 )
 from ghost.bot.formatting import esc, to_html
-from ghost.bot.topics import take_remote
 from ghost.locales import t
 from ghost.paths import StatePaths
 from ghost.projects import load_projects
@@ -42,6 +54,20 @@ def _name(paths: StatePaths, slot: str) -> str:
 async def _alert(bot: Bot, settings: Settings, task: str, text: str) -> None:
     keyboard = open_keyboard(settings, task)
     await bot.send_message(settings.REPORT_CHAT_ID, text, reply_markup=keyboard)
+
+
+async def take_remote(_bot: Bot, settings: Settings, paths: StatePaths) -> None:
+    """Sessions used through Remote Control become tasks."""
+    known = chat.session_ids(paths)
+    for session in live.remote_sessions(paths):
+        if session in known:
+            continue
+        for account, directory in settings.ACCOUNTS.items():
+            if transcripts.find(directory, session) and live.claim_remote(
+                paths, session
+            ):
+                adopt(paths, directory, account, session)
+                break
 
 
 async def keep_projects(_bot: Bot, settings: Settings, paths: StatePaths) -> None:

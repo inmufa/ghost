@@ -6,7 +6,7 @@ import time
 import pytest
 
 from ghost import chat, inbox, live, saved, slots, transcripts
-from ghost.bot import topics
+from ghost.bot.alerts import steps
 
 
 @pytest.fixture(autouse=True)
@@ -116,10 +116,10 @@ async def test_a_remote_control_session_becomes_a_task_once(
         "read",
         lambda file: transcripts.Transcript("s1", "Flat hunt", str(tmp_path), 0),
     )
-    await topics.take_remote(None, settings_for(paths), paths)
+    await steps.take_remote(None, settings_for(paths), paths)
     assert list(saved.load(paths)) == ["flat-hunt"]
     chat.drop(paths, "flat-hunt")
-    await topics.take_remote(None, settings_for(paths), paths)
+    await steps.take_remote(None, settings_for(paths), paths)
     assert list(saved.load(paths)) == ["flat-hunt"]
 
 

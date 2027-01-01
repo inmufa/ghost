@@ -11,10 +11,8 @@ from ghost import (
     questions,
     reminders,
     runner,
-    slots,
 )
 from ghost.activity import of_event, result_of
-from ghost.bot.progress import activity_of, orphaned, render
 from ghost.watcher.approvals import target_of
 
 
@@ -106,12 +104,6 @@ def test_reply_target_comes_from_the_draft_name():
     assert target_of("EXPERT-1", 5) == 5
 
 
-def test_activity_defaults_to_thinking_then_follows_the_worker(paths):
-    assert activity_of(paths, "k") == "thinking"
-    (paths.activity / "k").write_text("searching the web: x")
-    assert activity_of(paths, "k") == "searching the web: x"
-
-
 def test_activity_labels_from_stream_events():
     def tool(name, **args):
         block = {"type": "tool_use", "name": name, "input": args}
@@ -127,16 +119,6 @@ def test_activity_labels_from_stream_events():
     assert result_of("garbage") is None
 
 
-def test_orphaned_running_task_detected(paths, monkeypatch):
-    sp = slots.scoped(paths, "kigo")
-    monkeypatch.setattr(runner, "is_busy", lambda p: p.slot == "kigo")
-    assert orphaned(paths, "k")
-    sp.active_file.write_text('{"key": "k"}')
-    assert not orphaned(paths, "k")
-    sp.active_file.write_text('{"key": "other"}')
-    assert orphaned(paths, "k")
-
-
 def test_a_push_is_approved_only_by_the_owners_own_words():
     for text in ("push it", "ok merge MR 12", "deploy to dx", "open a PR"):
         assert intent.asks_push(text), text
@@ -147,18 +129,3 @@ def test_a_push_is_approved_only_by_the_owners_own_words():
         "add push notifications",
     ):
         assert not intent.asks_push(text), text
-
-
-def test_progress_shows_the_newest_step():
-    entries = [
-        {"kind": "text", "text": "hello"},
-        {"kind": "tool", "text": "running a command", "detail": "a < b"},
-        {"kind": "text", "text": "the final answer"},
-        {},
-    ]
-    shown = render(entries, 125)
-    assert shown.startswith("hello\n▸ running a command · 2m\n<blockquote")
-    assert "a &lt; b" in shown
-    assert "final answer" not in shown
-    assert render([], 0) == "thinking"
-    assert render(entries[2:], 0) == "thinking"
