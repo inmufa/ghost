@@ -1,3 +1,4 @@
+import time
 from pathlib import Path
 
 import pytest
@@ -124,3 +125,10 @@ def test_labels():
     assert needs.label(OWN) == "the browser"
     assert needs.label("telegram-main") == "Telegram"
     assert needs.label("computer") == "computer control"
+
+
+@pytest.mark.parametrize("piece", ["A", "python", "$", "(/", "; "])
+def test_a_very_long_command_is_read_at_once(piece):
+    started = time.monotonic()
+    bash("echo " + piece * (200_000 // len(piece)))
+    assert time.monotonic() - started < 1

@@ -15,13 +15,13 @@ KEEP = 60
 SCREEN_BROWSERS = ("chrome", "browser", "playwright", "puppeteer")
 _LABELS = {COMPUTER: "computer control", BROWSER: "the browser", TELEGRAM: "Telegram"}
 
-_START = r"(?:^|[;&|(\n]\s*)(?:\S*/)?"
+_START = r"(?:^|[;&|(\n]\s*)(?:[^\s;&|(]*/)?"
 _GHOST_WEB = re.compile(r"\bghost(?:\.cli)?\s+web\s+(?:read|run|login)\b")
 _COMPUTER = re.compile(
     rf"{_START}(?:cliclick|xdotool|ydotool)\b"
     rf"|{_START}osascript\b[\s\S]*(?:System Events|keystroke|key code)"
 )
-_RUNNER = r"(?:\S*python[\d.]*|\buv run|\$\{?\w+\}?)[\"']?\s+(?:-[a-zA-Z]\s+)*"
+_RUNNER = r"(?:(?<!\S)\S*python[\d.]*|\buv run|\$\{?\w+\}?)[\"']?\s+(?:-[a-zA-Z]\s+)*"
 _SCRIPT = re.compile(rf"{_RUNNER}[\"']?([^\s\"';|&]+\.py)\b")
 _INLINE = re.compile(r"python[\d.]*[\"']?\s+(?:-c\b|-\s|-?\s*<<)")
 _FOLDER = re.compile(r"\bcd\s+[\"']?([^\s\"';|&]+)")
