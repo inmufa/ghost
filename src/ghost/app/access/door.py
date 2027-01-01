@@ -4,13 +4,14 @@ import asyncio
 import logging
 
 from aiogram.exceptions import TelegramAPIError
-from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup, WebAppInfo
+from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 from aiohttp import web
 
 from ghost.app.access import cookies, devices, init_data, names, password
 from ghost.app.access.lockout import network_of
 from ghost.app.context import CONTEXT, Context, body_of, text_of
 from ghost.app.errors import LOCKED, OLD_TELEGRAM, WRONG_KEYS, AppError
+from ghost.bot.alerts.buttons import open_button
 from ghost.bot.callbacks import KnockCb
 from ghost.bot.formatting import esc
 from ghost.locales import t
@@ -22,12 +23,6 @@ routes = web.RouteTableDef()
 def address_of(request: web.Request) -> str:
     """Only nginx can reach this port, and it always sets the real address itself."""
     return request.headers.get("X-Real-IP") or request.remote or ""
-
-
-def open_button(context: Context) -> InlineKeyboardButton:
-    return InlineKeyboardButton(
-        text=t("app.open"), web_app=WebAppInfo(url=context.settings.APP_URL)
-    )
 
 
 async def tell(context: Context, text: str, *buttons: InlineKeyboardButton) -> None:
@@ -71,7 +66,7 @@ async def _check_password(
         is_locked = context.lockout.wait(address, is_owner_telegram=is_telegram)
     if is_locked:
         text = t("app.locked", address=esc(network_of(address)))
-        await tell(context, text, open_button(context))
+        await tell(context, text, open_button(context.settings))
     raise AppError(WRONG_KEYS)
 
 
@@ -79,7 +74,7 @@ async def _announce(context: Context, knock: devices.Knock) -> None:
     """The first device is allowed in Telegram, later ones on a signed-in device."""
     if devices.signed_in(context.paths):
         text = t("app.knock.next", name=esc(knock.name), code=knock.code)
-        await tell(context, text, open_button(context))
+        await tell(context, text, open_button(context.settings))
         return
     text = t("app.knock.first", name=esc(knock.name), code=knock.code)
     await tell(

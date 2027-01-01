@@ -36,6 +36,10 @@ def put(
     return target
 
 
+def text_of(file: Path) -> str:
+    return file.read_text().strip()
+
+
 def slot_of(file: Path) -> str:
     return _side(file, ".slot")
 

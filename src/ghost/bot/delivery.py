@@ -1,14 +1,13 @@
-import asyncio
 import json
 import logging
+from pathlib import Path
 
 from aiogram import Bot
-from aiogram.exceptions import TelegramAPIError, TelegramBadRequest
+from aiogram.exceptions import TelegramBadRequest
 from aiogram.types import InlineKeyboardMarkup
 
 from ghost import (
     accounts,
-    digest,
     files,
     followups,
     hold,
@@ -20,7 +19,6 @@ from ghost import (
     plans,
     pushes,
     questions,
-    reminders,
     slots,
     suggestions,
 )
@@ -40,7 +38,6 @@ from ghost.bot.layout import Part
 from ghost.bot.limitline import footer
 from ghost.bot.progress import FINAL, clear, track
 from ghost.bot.stack import flush_if_idle
-from ghost.bot.supervise import alert
 from ghost.locales import t
 from ghost.paths import StatePaths
 from ghost.settings import Settings
@@ -79,41 +76,46 @@ async def send_report(  # noqa: PLR0913
     return sent.message_id
 
 
+async def deliver(bot: Bot, settings: Settings, paths: StatePaths, file: Path) -> None:
+    """One answer, part by part; a failed delivery goes on where it broke."""
+    text = outbox.text_of(file)
+    reply_to = outbox.reply_of(file)
+    slot = outbox.slot_of(file)
+    parts = layout.parts(text) if text else []
+    done = outbox.sent_parts(file)
+    notes = []
+    if run := outbox.run_of(file):
+        await clear(bot, paths, run)
+        notes = heard.of(paths, run)
+    merged = heard.quoted(parts[0], notes) if parts and not done else None
+    if merged:
+        parts[0] = merged
+    branches = pushes.waiting(paths, slot) if slot else []
+    for index, part in enumerate(parts):
+        if index < done:
+            continue
+        last = index == len(parts) - 1
+        sent = await send_report(
+            bot,
+            paths,
+            settings.REPORT_CHAT_ID,
+            slot,
+            part,
+            reply_to=reply_to if index == 0 else None,
+            closing=last,
+            markup=push_keyboard(slot, branches) if last and branches else None,
+        )
+        if slot:
+            slots.link(paths, sent, slot)
+        outbox.mark_sent(file, index + 1)
+    if merged:
+        await heard.clear(bot, paths, run, notes)
+    outbox.drop(file)
+
+
 async def deliver_outbox(bot: Bot, settings: Settings, paths: StatePaths) -> None:
     for file in outbox.waiting(paths):
-        text = file.read_text().strip()
-        reply_to = outbox.reply_of(file)
-        slot = outbox.slot_of(file)
-        parts = layout.parts(text) if text else []
-        done = outbox.sent_parts(file)
-        notes = []
-        if run := outbox.run_of(file):
-            await clear(bot, paths, run)
-            notes = heard.of(paths, run)
-        merged = heard.quoted(parts[0], notes) if parts and not done else None
-        if merged:
-            parts[0] = merged
-        branches = pushes.waiting(paths, slot) if slot else []
-        for index, part in enumerate(parts):
-            if index < done:
-                continue
-            last = index == len(parts) - 1
-            sent = await send_report(
-                bot,
-                paths,
-                settings.REPORT_CHAT_ID,
-                slot,
-                part,
-                reply_to=reply_to if index == 0 else None,
-                closing=last,
-                markup=push_keyboard(slot, branches) if last and branches else None,
-            )
-            if slot:
-                slots.link(paths, sent, slot)
-            outbox.mark_sent(file, index + 1)
-        if merged:
-            await heard.clear(bot, paths, run, notes)
-        outbox.drop(file)
+        await deliver(bot, settings, paths, file)
 
 
 async def announce_started(bot: Bot, settings: Settings, paths: StatePaths) -> None:
@@ -261,12 +263,6 @@ async def announce_followups(bot: Bot, settings: Settings, paths: StatePaths) ->
         followups.mark_announced(paths, name)
 
 
-def fire_timers(paths: StatePaths) -> None:
-    for row in reminders.pop_due(paths):
-        outbox.put(paths, t("reminder.fire", text=row["text"]))
-    digest.tick(paths)
-
-
 async def _flush(bot: Bot, _settings: Settings, paths: StatePaths) -> None:
     await flush_if_idle(bot, paths)
 
@@ -286,22 +282,3 @@ STEPS = (
     announce_limits,
     announce_followups,
 )
-
-
-async def delivery_loop(bot: Bot, settings: Settings, paths: StatePaths) -> None:
-    while True:
-        delay = IDLE_SECONDS
-        try:
-            fire_timers(paths)
-        except OSError:
-            log.exception("timers failed")
-        for step in STEPS:
-            try:
-                await step(bot, settings, paths)
-            except (TelegramAPIError, OSError) as error:
-                log.warning("delivery failed, retrying: %s", error)
-                delay = RETRY_SECONDS
-            except Exception as error:  # noqa: BLE001
-                await alert(bot, settings, step.__name__, error)
-                delay = RETRY_SECONDS
-        await asyncio.sleep(delay)

@@ -4,10 +4,11 @@ from aiogram import Bot
 
 from ghost import chat, control, inbox, saved, slots
 from ghost.bot import topics
-from ghost.bot.stack import busy, flush
+from ghost.bot.stack import flush
 from ghost.locales import t
 from ghost.paths import StatePaths
 from ghost.projects import Project
+from ghost.sending import busy
 
 
 def targets(paths: StatePaths, project: str) -> list[StatePaths]:

@@ -9,7 +9,7 @@ from dataclasses import dataclass, field
 from aiogram import Bot
 from aiogram.exceptions import TelegramAPIError
 
-from ghost import activity, mirror, slots, transcripts
+from ghost import activity, mirror, slots, talk, transcripts
 from ghost.bot import layout, topics
 from ghost.bot.delivery import send_report
 from ghost.bot.formatting import esc
@@ -122,9 +122,26 @@ async def follow(
         await _edit(bot, chat_id, shown.message, text)
 
 
+def note(paths: StatePaths, slug: str, session: str) -> None:
+    """The same turns, only written into the chat of the app."""
+    turn, shown = mirror.turn_of(paths, session), mirror.shown_of(paths, session)
+    is_known = shown is not None and shown.turn == turn.id if turn else True
+    if turn is None or (is_known and shown.done):
+        return
+    if not turn.from_ghost and not is_known:
+        talk.add(paths, slug, "me", mirror.redact(turn.text.strip()))
+    if turn.done and not turn.from_ghost:
+        talk.add(paths, slug, "ghost", turn.answer.strip())
+    is_over = turn.done or turn.from_ghost
+    mirror.remember(paths, session, mirror.Shown(turn.id, done=is_over))
+
+
 async def mirror_loop(bot: Bot, settings: Settings, paths: StatePaths) -> None:
     while True:
         for slug, account, session in mirror.linked_tasks(paths):
+            if not settings.has_chat:
+                note(paths, slug, session)
+                continue
             if account not in settings.ACCOUNTS or not topics.of(paths, slug):
                 continue
             try:

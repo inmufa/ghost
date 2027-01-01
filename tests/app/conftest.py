@@ -12,6 +12,7 @@ from ghost.app.access import cookies, devices, password
 from ghost.app.context import Context
 from ghost.app.server import build
 from ghost.projects import ProjectRegistry
+from ghost.settings import Settings
 
 OWNER = 1120883710
 TOKEN = "42:made-up-token-for-tests"
@@ -84,14 +85,16 @@ def cheap_scrypt(monkeypatch):
 
 
 @pytest.fixture
-def context(paths, settings_for, tmp_path, cheap_scrypt):
+def context(paths, settings_for, tmp_path, cheap_scrypt, monkeypatch):
+    projects = tmp_path / "projects.json"
+    projects.write_text("{}")
+    # The real list belongs to the running bot; a test must not reach it.
+    monkeypatch.setattr(Settings, "projects_file", projects)
     settings = settings_for(paths)
     settings.APP_URL = ORIGIN
     settings.APP_FILE = tmp_path / "config" / "app.json"
     settings.APP_PAGES = tmp_path / "pages"
     password.save(settings.APP_FILE, LOGIN, PASSWORD)
-    projects = tmp_path / "projects.json"
-    projects.write_text("{}")
     return Context(FakeBot(), settings, paths, ProjectRegistry(projects))
 
 

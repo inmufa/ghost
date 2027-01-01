@@ -25,6 +25,7 @@ class Context:
     registry: ProjectRegistry
     lockout: Lockout = field(default_factory=Lockout)
     password_turn: asyncio.Lock = field(default_factory=asyncio.Lock)
+    voice_turn: asyncio.Lock = field(default_factory=asyncio.Lock)
 
     @property
     def origin(self) -> str:

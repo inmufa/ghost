@@ -33,6 +33,11 @@ def waiting(paths: StatePaths, slug: str) -> list[dict]:
         return []
 
 
+def forget(paths: StatePaths, slug: str) -> None:
+    """Not now: the branch stays as it is until the task changes something again."""
+    (paths.pushes / f"{slug}.json").unlink(missing_ok=True)
+
+
 def approve(paths: StatePaths, slug: str) -> dict | None:
     """The run payload for an approved push; None when a branch moved meanwhile."""
     found = waiting(paths, slug)

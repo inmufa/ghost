@@ -3,9 +3,10 @@ from aiogram.types import CallbackQuery, Message
 
 from ghost import control, followups, slots
 from ghost.bot.callbacks import FollowCb
-from ghost.bot.stack import busy, flush
+from ghost.bot.stack import flush
 from ghost.locales import t
 from ghost.paths import StatePaths
+from ghost.sending import busy
 
 router = Router(name="followups")
 

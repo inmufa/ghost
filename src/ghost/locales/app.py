@@ -11,7 +11,7 @@ TEXTS = {
     "app.error.2004": "Close Ghost and open it from Telegram again.",
     "app.error.2005": "No password is set yet. Run ghost web-login on the computer.",
     "app.error.3000": "This is already handled.",
-    "app.error.3001": "This task still has unfinished work.",
+    "app.error.3001": "It is still finishing its last step. Try again in a minute.",
     "app.error.3002": "No words were heard. Try again.",
     "app.error.3003": "Not enough free memory to listen right now. Write it instead.",
     "app.error.3004": "This recording is too long. 2 minutes is the most.",
@@ -30,6 +30,16 @@ TEXTS = {
     "app.knock.refused": "Refused.",
     "app.knock.old": "This request is over.",
     "app.open": "Open Ghost",
+    "app.only": "Ghost lives in the app now.",
+    "alert.answer": "<b>{task}</b>\n{text}",
+    "alert.push": "\n\nReady to push.",
+    "alert.question": "<b>{task}</b> asks:\n{title}",
+    "alert.suggestion": "<b>{task}</b> has an idea:\n{title}",
+    "alert.allow": "<b>{task}</b> needs your yes for a step.",
+    "alert.draft": "<b>{task}</b> wrote a draft: {title}",
+    "app.said.suggestion": "Start: {title}",
+    "app.said.allow": "Yes, do it.\n\n{details}",
+    "app.said.push": "Yes, push it.",
     "app.locked": (
         "Sign-in to Ghost is locked for 15 minutes: too many wrong tries"
         " from {address}. Devices that are signed in keep working."

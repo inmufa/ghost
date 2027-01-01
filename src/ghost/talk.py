@@ -63,6 +63,15 @@ def add(
     return row
 
 
+def clear(paths: StatePaths, slot: str) -> None:
+    """Start an empty page; the old one stays on the disk."""
+    file = _file(paths, slot)
+    with filelock.held(file):
+        if file.exists():
+            file.rename(file.with_suffix(f".{keys.new()}.old"))
+        file.touch()
+
+
 def _tail(file: Path) -> list[str]:
     with file.open("rb") as source:
         size = source.seek(0, 2)

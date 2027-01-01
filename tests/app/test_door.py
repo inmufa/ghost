@@ -89,7 +89,7 @@ async def test_next_browser_gets_no_allow_button_in_telegram(inside, client, con
     await Page(client).keys()
     buttons = context.bot.sent[0]["reply_markup"].inline_keyboard[0]
     assert [one.callback_data for one in buttons] == [None]
-    assert buttons[0].web_app.url == context.settings.APP_URL
+    assert buttons[0].web_app.url == context.settings.APP_URL + "/"
 
 
 async def test_refused_and_late_knocks_stay_out(page, paths, monkeypatch):

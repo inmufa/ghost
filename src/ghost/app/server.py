@@ -6,12 +6,14 @@ from aiohttp import web
 
 from ghost.app import guard, pages
 from ghost.app.access import door
+from ghost.app.actions import send, settle, sign_out, tasks, uploads
 from ghost.app.context import CONTEXT, Context
 from ghost.app.view import live, messages
 
 HOST = "127.0.0.1"
 MAX_BODY = 256 * 1024
 GOODBYE_SECONDS = 2
+ACTIONS = (send, uploads, settle, tasks, sign_out)
 
 
 def build(context: Context) -> web.Application:
@@ -21,7 +23,7 @@ def build(context: Context) -> web.Application:
     app[CONTEXT] = context
     app.on_response_prepare.append(guard.add_headers)
     live.attach(app)
-    for part in (door, messages, live, pages):
+    for part in (door, messages, live, *ACTIONS, pages):
         app.add_routes(part.routes)
     return app
 

@@ -169,5 +169,6 @@ def newest_first(found: list[dict]) -> list[dict]:
 
 def find(paths: StatePaths, projects_file: Path, need_id: str) -> dict | None:
     """The need the owner tapped, only while it still is what they saw."""
-    found = [*quick(paths, projects_file), *pushes_waiting(paths)]
+    is_push = need_id.startswith("push:")
+    found = pushes_waiting(paths) if is_push else quick(paths, projects_file)
     return next((need for need in found if need["id"] == need_id), None)

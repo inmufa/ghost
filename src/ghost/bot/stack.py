@@ -7,13 +7,14 @@ from aiogram import Bot
 from aiogram.exceptions import TelegramAPIError
 from aiogram.types import Message, ReactionTypeEmoji
 
-from ghost import control, files, inbox, intent, runner, slots, suggestions, talk
+from ghost import control, files, inbox, intent, slots, talk
 from ghost.bot import heard, topics
 from ghost.bot.formatting import esc
 from ghost.bot.progress import tag, track
 from ghost.locales import t
 from ghost.paths import StatePaths
 from ghost.projects import Project, route
+from ghost.sending import busy, start_stack
 
 log = logging.getLogger(__name__)
 QUOTE_LIMIT = 4000
@@ -69,41 +70,25 @@ async def _update_notice(bot: Bot, message: Message, paths: StatePaths) -> None:
 
 
 async def flush(bot: Bot, paths: StatePaths) -> int:
-    """Run every stacked message as one combined command."""
-    entries = control.take_stack(paths)
+    """Start what is stacked and show its progress; returns how many messages it was."""
+    started = start_stack(paths)
     await drop_notice(bot, paths)
-    if not entries:
+    if started is None:
         return 0
-    last = entries[-1]
-    project = next((e["project"] for e in reversed(entries) if e.get("project")), None)
-    text = control.combine([e["text"] for e in entries])
-    payload = {
-        "source": "bot",
-        "kind": "owner",
-        "text": suggestions.absorb(paths, project or "", text),
-        "reply_to": last.get("reply_to"),
-    }
-    if any(e.get("allow_push") for e in entries):
-        payload["allow_push"] = True
-    run_file = runner.launch(paths, payload, project)
-    heard.keep(paths, run_file.stem, entries)
+    run, entries = started.run_file.stem, started.entries
+    heard.keep(paths, run, entries)
     sent = await topics.post(
         bot,
         paths,
-        last["chat_id"],
+        entries[-1]["chat_id"],
         paths.slot,
-        t("ack", tag=tag(project or "")),
-        reply_parameters=topics.anchor(last.get("reply_to")),
+        t("ack", tag=tag(started.project or "")),
+        reply_parameters=topics.anchor(entries[-1].get("reply_to")),
         disable_notification=True,
     )
     slots.link(paths, sent.message_id, paths.slot)
-    track(bot, sent, paths, run_file.stem)
+    track(bot, sent, paths, run)
     return len(entries)
-
-
-def busy(paths: StatePaths) -> bool:
-    queued = bool(control.queued_runs(paths))
-    return queued or control.owner_busy(paths) or runner.is_busy(paths)
 
 
 async def flush_if_idle(bot: Bot, paths: StatePaths) -> None:

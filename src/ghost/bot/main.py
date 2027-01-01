@@ -12,9 +12,10 @@ from aiogram.types import BotCommand
 from ghost.app.context import Context
 from ghost.app.server import serve
 from ghost.bot import progress, topics
-from ghost.bot.delivery import delivery_loop
+from ghost.bot.delivery_loop import delivery_loop
 from ghost.bot.handlers import build_router
 from ghost.bot.middlewares.allowlist import AllowlistMiddleware
+from ghost.bot.middlewares.app_only import AppOnlyMiddleware
 from ghost.bot.middlewares.markdown import BoldMiddleware
 from ghost.bot.mirroring import mirror_loop
 from ghost.bot.supervise import supervise
@@ -82,6 +83,8 @@ async def run() -> None:
     bot.session.middleware(BoldMiddleware())
     dispatcher = Dispatcher(settings=settings, paths=paths, registry=registry)
     dispatcher.update.outer_middleware(AllowlistMiddleware(settings.ALLOWED_IDS))
+    if not settings.has_chat:
+        dispatcher.message.outer_middleware(AppOnlyMiddleware(settings))
     dispatcher.include_router(build_router())
     await bot.set_my_commands(COMMANDS)
     await topics.setup(bot, paths)
