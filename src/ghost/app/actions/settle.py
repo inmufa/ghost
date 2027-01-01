@@ -30,7 +30,8 @@ from ghost.locales import t
 
 routes = web.RouteTableDef()
 MAX_ID = 200
-MAX_ANSWER = 4000
+# The longest message Telegram takes, so the longest draft fits.
+MAX_ANSWER = 4096
 
 
 class Answer(NamedTuple):
@@ -102,11 +103,12 @@ def _draft(context: Context, need: dict, answer: Answer) -> None:
     paths, key = context.paths, needs.key_of(need)
     if not answer.is_yes:
         is_done = pending.cancel(paths, key)
+    elif not answer.text:
+        raise AppError(INVALID)
     else:
-        text = answer.text or need["text"]
-        if text != need["text"]:
-            files.write(paths.pending / f"{key}.txt", text)
-        pending.mark_announced(paths, key, text)
+        if answer.text != need["text"]:
+            files.write(paths.pending / f"{key}.txt", answer.text)
+        pending.mark_announced(paths, key, answer.text)
         is_done = pending.approve(paths, key)
     if not is_done:
         raise AppError(GONE)

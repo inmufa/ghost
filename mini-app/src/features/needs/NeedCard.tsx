@@ -50,13 +50,14 @@ interface Pair {
   answer: Answer;
   /** What the yes does first, when it is not sent right away. */
   onYes?: () => void;
+  canSayYes?: boolean;
 }
-const Buttons = ({ no, yes, answer, onYes }: Pair) => (
+const Buttons = ({ no, yes, answer, onYes, canSayYes = true }: Pair) => (
   <div className="pair">
     <button className="go in" onClick={() => void answer(false)}>
       {no}
     </button>
-    <button className="go" onClick={onYes ?? (() => void answer(true))}>
+    <button className="go" disabled={!canSayYes} onClick={onYes ?? (() => void answer(true))}>
       {yes}
     </button>
   </div>
@@ -115,7 +116,7 @@ function Draft({ need, answer }: Of<"draft">) {
           onChange={(e) => setText(e.target.value)}
         />
       </div>
-      <Buttons no="Drop" yes="Send" answer={answer} onYes={ask} />
+      <Buttons no="Drop" yes="Send" answer={answer} onYes={ask} canSayYes={!!text.trim()} />
     </>
   );
 }

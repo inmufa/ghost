@@ -74,7 +74,8 @@ def payloads(started):
 
 async def test_a_draft_goes_out_as_shown(paths, waiting, settle):
     draft(paths)
-    assert (await settle(waiting("draft"), is_yes=True)).status == 204
+    need = waiting("draft")
+    assert (await settle(need, is_yes=True, text=need["text"])).status == 204
     sent = list(paths.approved.glob("*"))
     assert [file.read_text() for file in sent if file.suffix == ".txt"] == [
         "We start on Monday."
@@ -88,6 +89,17 @@ async def test_an_edited_draft_goes_out_with_the_edit(paths, waiting, settle):
     assert (await settle(need, is_yes=True, text="We start on Tuesday.")).status == 204
     sent = [file.read_text() for file in paths.approved.glob("*.txt")]
     assert sent == ["We start on Tuesday."]
+
+
+@pytest.mark.parametrize("text", ["", "  \n "])
+async def test_an_emptied_draft_is_not_sent_in_its_old_words(
+    paths, waiting, settle, text
+):
+    draft(paths)
+    response = await settle(waiting("draft"), is_yes=True, text=text)
+    assert await code_of(response) == 1001
+    assert list(paths.approved.glob("*")) == []
+    assert pending.drafts(paths)[0].text == "We start on Monday."
 
 
 async def test_a_draft_that_changed_since_is_not_sent(paths, waiting, settle):
