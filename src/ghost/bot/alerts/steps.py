@@ -25,7 +25,7 @@ from ghost.sending import busy, start_stack
 from ghost.settings import Settings
 
 HEAD = 200
-TOLD_ON_ITS_OWN = "device"
+TOLD_ON_ITS_OWN = frozenset({"device", "plan", "followup", "limit"})
 
 
 def _head(text: str) -> str:
@@ -82,7 +82,7 @@ async def alert_needs(bot: Bot, settings: Settings, paths: StatePaths) -> None:
     found = [
         need
         for need in needs.quick(paths, settings.projects_file)
-        if need["kind"] != TOLD_ON_ITS_OWN
+        if need["kind"] not in TOLD_ON_ITS_OWN
     ]
     before = _told(paths)
     told = [need["id"] for need in found if need["id"] in before]

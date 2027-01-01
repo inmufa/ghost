@@ -10,6 +10,7 @@ from typing import NamedTuple
 from aiohttp import web
 
 from ghost import (
+    accounts,
     decisions,
     files,
     offers,
@@ -32,6 +33,8 @@ routes = web.RouteTableDef()
 MAX_ID = 200
 # The longest message Telegram takes, so the longest draft fits.
 MAX_ANSWER = 4096
+# A yes with this word asks to talk the plan over before anything runs.
+DISCUSS = "discuss"
 
 
 class Answer(NamedTuple):
@@ -109,6 +112,46 @@ def _draft(context: Context, need: dict, answer: Answer) -> None:
         raise AppError(GONE)
 
 
+def _said(context: Context, need: dict, who: str, key: str) -> None:
+    talk.add(context.paths, slot_of(need["task"]), who, t(key))
+
+
+def _plan(context: Context, need: dict, answer: Answer) -> None:
+    paths, key = context.paths, needs.key_of(need)
+    if not answer.is_yes:
+        done = decisions.skip_plan(paths, key)
+    elif answer.text == DISCUSS:
+        done = decisions.discuss_plan(paths, key)
+    else:
+        done = decisions.start_plan(paths, context.registry.get(), key, allow_push=True)
+    if done.said == "approval.handled":
+        raise AppError(GONE)
+    _said(context, need, "ghost", done.said)
+
+
+def _followup(context: Context, need: dict, answer: Answer) -> None:
+    paths, name = context.paths, needs.key_of(need)
+    decide = decisions.continue_followup if answer.is_yes else decisions.ignore_followup
+    done = decide(paths, name)
+    if done.said == "followup.gone":
+        raise AppError(GONE)
+    _said(context, need, "ghost", done.said)
+
+
+def _limit(context: Context, need: dict, answer: Answer) -> None:
+    """A yes runs it again, on the account named in `text` if one is."""
+    paths, key = context.paths, needs.key_of(need)
+    if not answer.is_yes:
+        (paths.limited / f"{key}.json").unlink(missing_ok=True)
+        return
+    if answer.text:
+        if answer.text not in need["options"]:
+            raise AppError(INVALID)
+        accounts.choose(paths, answer.text)
+    if decisions.retry_limited(paths, key) is None:
+        raise AppError(GONE)
+
+
 def _device(context: Context, need: dict, answer: Answer) -> None:
     knock = needs.key_of(need)
     if not devices.settle(context.paths, knock, is_allowed=answer.is_yes):
@@ -122,6 +165,9 @@ SETTLE: dict[str, Callable[[Context, dict, Answer], None]] = {
     "push": _push,
     "draft": _draft,
     "device": _device,
+    "plan": _plan,
+    "followup": _followup,
+    "limit": _limit,
 }
 
 
@@ -132,7 +178,8 @@ async def settle(request: web.Request) -> web.Response:
     text = text_of(body, "text", MAX_ANSWER, needed=False).strip()
     if not isinstance(is_yes, bool):
         raise AppError(INVALID)
-    need = needs.find(context.paths, context.settings.projects_file, need_id)
+    known = context.settings.ACCOUNTS
+    need = needs.find(context.paths, context.settings.projects_file, need_id, known)
     if need is None:
         raise AppError(GONE)
     SETTLE[need["kind"]](context, need, Answer(is_yes=is_yes, text=text))

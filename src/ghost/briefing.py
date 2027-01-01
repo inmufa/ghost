@@ -230,10 +230,12 @@ def _need(world: World, need: dict) -> str:
 def _needs(world: World) -> list[str]:
     paths = world.paths
     found = [
-        *needs.quick(paths, world.settings.projects_file),
+        *needs.quick(paths, world.settings.projects_file, world.settings.ACCOUNTS),
         *needs.pushes_waiting(paths),
     ]
-    lines = [_need(world, need) for need in needs.newest_first(found)[:MAX_ITEMS]]
+    # Plans and follow-ups are listed below, by the names they are answered with.
+    own = [n for n in found if n["kind"] not in ("plan", "followup")]
+    lines = [_need(world, need) for need in needs.newest_first(own)[:MAX_ITEMS]]
     lines += [
         f"- plan {plan.key}, task {plan.project}: {_short(plan.text, TITLE)}"
         for plan in plans.waiting(paths)[:MAX_ITEMS]

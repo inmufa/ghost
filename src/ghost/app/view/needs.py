@@ -6,9 +6,21 @@ changes too, so a tap can only ever settle what the owner really saw.
 
 import hashlib
 import json
+import time
 from pathlib import Path
 
-from ghost import gitinfo, mirror, offers, pending, pushes, questions, saved
+from ghost import (
+    accounts,
+    followups,
+    gitinfo,
+    mirror,
+    offers,
+    pending,
+    plans,
+    pushes,
+    questions,
+    saved,
+)
 from ghost.app.access import devices
 from ghost.app.view.tasks import GHOST, id_of
 from ghost.paths import StatePaths
@@ -17,6 +29,8 @@ from ghost.projects import chat_names
 MILLISECONDS = 1000
 MAX_CHANGES = 20
 TITLE = 160
+# A stopped run is offered again for this long.
+LIMIT_SECONDS = 24 * 3600
 
 
 def _id(kind: str, key: str, *seen: str) -> str:
@@ -92,6 +106,62 @@ def _refused(paths: StatePaths) -> list[dict]:
     return found
 
 
+def _said(items: list[dict]) -> str:
+    return "\n".join(f"- {i.get('from', '')}: {i.get('text', '')}" for i in items)
+
+
+def _plans(paths: StatePaths) -> list[dict]:
+    return [
+        {
+            "id": _id("plan", one.key, one.text, json.dumps(one.items)),
+            "kind": "plan",
+            "task": id_of(one.project),
+            "at": _at(paths.plans / f"{one.key}.json"),
+            "title": "Start this plan?",
+            "details": f"{_said(one.items)}\n\n{one.text}".strip(),
+        }
+        for one in plans.waiting(paths)
+    ]
+
+
+def _followups(paths: StatePaths) -> list[dict]:
+    return [
+        {
+            "id": _id("followup", name, json.dumps(data["items"])),
+            "kind": "followup",
+            "task": id_of(data["project"]),
+            "at": _at(paths.followups / f"{name}.json"),
+            "title": "The team wrote about this task",
+            "details": _said(data["items"]),
+        }
+        for name, data in followups.waiting(paths)
+    ]
+
+
+def _limited(paths: StatePaths, known: dict[str, Path]) -> list[dict]:
+    """Runs the usage limit stopped. `options` are the other accounts to go on with."""
+    current = accounts.active(paths, known) if known else ""
+    others = [name for name in known if name != current]
+    found = []
+    for file in sorted(paths.limited.glob("*.json")):
+        at = _at(file)
+        if time.time() - at / MILLISECONDS > LIMIT_SECONDS:
+            continue
+        hit = json.loads(file.read_text())
+        found.append(
+            {
+                "id": _id("limit", file.stem, hit["text"], *others),
+                "kind": "limit",
+                "task": id_of(hit.get("project") or saved.GENERAL),
+                "at": at,
+                "title": "Stopped by the usage limit",
+                "details": hit["text"][:500],
+                "options": others,
+            }
+        )
+    return found
+
+
 def pushes_waiting(paths: StatePaths) -> list[dict]:
     found = []
     for file in sorted(paths.pushes.glob("*.json")):
@@ -152,7 +222,9 @@ def _knocks(paths: StatePaths) -> list[dict]:
     ]
 
 
-def quick(paths: StatePaths, projects_file: Path) -> list[dict]:
+def quick(
+    paths: StatePaths, projects_file: Path, known: dict[str, Path] | None = None
+) -> list[dict]:
     """All but the pushes, which have to ask git."""
     return [
         *_knocks(paths),
@@ -160,6 +232,9 @@ def quick(paths: StatePaths, projects_file: Path) -> list[dict]:
         *_suggestions(paths),
         *_refused(paths),
         *_drafts(paths, projects_file),
+        *_plans(paths),
+        *_followups(paths),
+        *_limited(paths, known or {}),
     ]
 
 
@@ -167,8 +242,13 @@ def newest_first(found: list[dict]) -> list[dict]:
     return sorted(found, key=lambda need: -need["at"])
 
 
-def find(paths: StatePaths, projects_file: Path, need_id: str) -> dict | None:
+def find(
+    paths: StatePaths,
+    projects_file: Path,
+    need_id: str,
+    known: dict[str, Path] | None = None,
+) -> dict | None:
     """The need the owner tapped, only while it still is what they saw."""
     is_push = need_id.startswith("push:")
-    found = pushes_waiting(paths) if is_push else quick(paths, projects_file)
+    found = pushes_waiting(paths) if is_push else quick(paths, projects_file, known)
     return next((need for need in found if need["id"] == need_id), None)

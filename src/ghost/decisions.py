@@ -1,5 +1,6 @@
 """What the owner decides about things that wait, the same for the bot, app and chat."""
 
+import json
 from pathlib import Path
 from typing import NamedTuple
 
@@ -66,6 +67,17 @@ def continue_followup(paths: StatePaths, name: str) -> Done:
 def ignore_followup(paths: StatePaths, name: str) -> Done:
     gone = followups.take(paths, name) is None
     return Done("followup.gone" if gone else "followup.ignored")
+
+
+def retry_limited(paths: StatePaths, key: str) -> Path | None:
+    """Run again what the usage limit stopped; the thread digest carries its context."""
+    hit = paths.limited / f"{key}.json"
+    done = paths.runs_done / f"{key}.json"
+    if not hit.exists() or not done.exists():
+        return None
+    payload = {**json.loads(done.read_text()), "continued": True}
+    hit.unlink(missing_ok=True)
+    return runner.launch(paths, payload, payload.get("project"))
 
 
 def answer(paths: StatePaths, key: str, text: str) -> Done:

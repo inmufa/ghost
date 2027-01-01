@@ -3,10 +3,13 @@ import json
 import pytest
 
 from ghost import (
+    accounts,
     files,
+    followups,
     gitinfo,
     offers,
     pending,
+    plans,
     questions,
     runner,
     saved,
@@ -14,6 +17,7 @@ from ghost import (
     talk,
 )
 from ghost.app.access import cookies, devices
+from ghost.app.errors import GONE, INVALID
 from ghost.app.view import needs
 
 from .conftest import Page, code_of
@@ -218,3 +222,78 @@ async def test_sign_out_one_then_all(inside, client, paths):
     assert (await inside.post("/api/devices/sign-out-all")).status == 204
     assert inside.cookies[cookies.SESSION] == ""
     assert devices.signed_in(paths) == []
+
+
+@pytest.fixture
+def plan(paths, trip):
+    items = [{"from": "Sam", "text": "Move the start to Monday"}]
+    plans.save(paths, "7", "trip", "Change the date.", items)
+
+
+async def test_a_plan_starts_with_a_yes(waiting, settle, plan, started, paths):
+    need = waiting("plan")
+    assert "Move the start" in need["details"]
+    assert (await settle(need, is_yes=True)).status == 204
+    assert len(started) == 1
+    assert plans.waiting(paths) == []
+    assert await code_of(await settle(need, is_yes=True)) == GONE
+
+
+async def test_a_skipped_plan_runs_nothing(waiting, settle, plan, started, paths):
+    assert (await settle(waiting("plan"), is_yes=False)).status == 204
+    assert started == []
+    assert plans.waiting(paths) == []
+
+
+async def test_a_plan_talked_over_stays(waiting, settle, plan, started, paths):
+    assert (await settle(waiting("plan"), is_yes=True, text="discuss")).status == 204
+    assert len(started) == 1
+    assert [one.key for one in plans.waiting(paths)] == ["7"]
+
+
+@pytest.mark.parametrize(("is_yes", "runs"), [(True, 1), (False, 0)])
+async def test_a_follow_up_goes_on_or_is_dropped(
+    waiting, settle, started, paths, is_yes, runs
+):
+    watch = {"key": "5", "project": "trip", "ask": "the date"}
+    followups.park(paths, watch, [{"from": "Sam", "text": "!3 is wrong"}])
+    assert (await settle(waiting("followup"), is_yes=is_yes)).status == 204
+    assert len(started) == runs
+    assert followups.waiting(paths) == []
+
+
+@pytest.fixture
+def stopped(context, paths, trip, tmp_path):
+    context.settings.ACCOUNTS = {"one": tmp_path / "one", "two": tmp_path / "two"}
+    files.write_json(paths.runs_done / "9.json", {"project": "trip", "text": "go"})
+    hit = {"key": "9", "project": "trip", "text": "resets 9pm", "kind": "owner"}
+    files.write_json(paths.limited / "9.json", hit)
+
+
+@pytest.fixture
+def stop_need(context, paths):
+    def find():
+        settings = context.settings
+        found = needs.quick(paths, settings.projects_file, settings.ACCOUNTS)
+        return next(one for one in found if one["kind"] == "limit")
+
+    return find
+
+
+async def test_a_stopped_run_goes_on_with_another_account(
+    stop_need, stopped, settle, started, paths, context
+):
+    need = stop_need()
+    assert need["options"] == ["two"]
+    refused = await settle(need, is_yes=True, text="three")
+    assert await code_of(refused) == INVALID
+    assert started == []
+    assert (await settle(need, is_yes=True, text="two")).status == 204
+    assert accounts.active(paths, context.settings.ACCOUNTS) == "two"
+    assert len(started) == 1
+
+
+async def test_a_stopped_run_can_be_dropped(stop_need, stopped, settle, started, paths):
+    assert (await settle(stop_need(), is_yes=False)).status == 204
+    assert started == []
+    assert not list(paths.limited.glob("*.json"))

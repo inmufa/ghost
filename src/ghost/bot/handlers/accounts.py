@@ -1,11 +1,10 @@
-import json
 import time
 
 from aiogram import Router
 from aiogram.filters import Command
 from aiogram.types import CallbackQuery, Message
 
-from ghost import accounts, runner
+from ghost import accounts, decisions
 from ghost.bot.callbacks import AccountCb
 from ghost.bot.keyboards import account_keyboard
 from ghost.locales import t
@@ -55,18 +54,6 @@ async def show_accounts(
     )
 
 
-def _relaunch(paths: StatePaths, key: str) -> bool:
-    """Run a task that hit the limit again; the thread digest carries its context."""
-    hit = paths.limited / f"{key}.json"
-    done = paths.runs_done / f"{key}.json"
-    if not hit.exists() or not done.exists():
-        return False
-    payload = {**json.loads(done.read_text()), "continued": True}
-    hit.unlink(missing_ok=True)
-    runner.launch(paths, payload, payload.get("project"))
-    return True
-
-
 @router.callback_query(AccountCb.filter())
 async def switch(
     query: CallbackQuery,
@@ -80,7 +67,7 @@ async def switch(
     accounts.choose(paths, callback_data.name)
     text = t("account.switched", name=callback_data.name)
     if callback_data.key:
-        resumed = _relaunch(paths, callback_data.key)
+        resumed = decisions.retry_limited(paths, callback_data.key)
         text = t(
             "account.resumed" if resumed else "account.gone", name=callback_data.name
         )

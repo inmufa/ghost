@@ -145,6 +145,45 @@ function Suggestion({ need, answer }: Of<"suggestion">) {
   );
 }
 
+function Plan({ need, answer }: Of<"plan">) {
+  return (
+    <>
+      {need.details && <p className="letter">{need.details}</p>}
+      <button className="pick" onClick={() => void answer(true, "discuss")}>
+        Talk it over first
+      </button>
+      <Buttons no="Skip" yes="Start" answer={answer} />
+    </>
+  );
+}
+
+function Followup({ need, answer }: Of<"followup">) {
+  return (
+    <>
+      {need.details && <p className="letter">{need.details}</p>}
+      <Buttons no="Ignore" yes="Continue" answer={answer} />
+    </>
+  );
+}
+
+function Stopped({ need, answer }: Of<"limit">) {
+  return (
+    <>
+      {need.details && <p className="letter">{need.details}</p>}
+      {need.options.length > 0 && (
+        <div className="choices">
+          {need.options.map((name) => (
+            <button key={name} className="go in" onClick={() => void answer(true, name)}>
+              Run on {name}
+            </button>
+          ))}
+        </div>
+      )}
+      <Buttons no="Drop" yes="Run again" answer={answer} />
+    </>
+  );
+}
+
 function Newcomer({ need, answer }: Of<"device">) {
   return (
     <>
@@ -169,6 +208,12 @@ function Body({ need, answer }: { need: Need; answer: Answer }) {
       return <Suggestion need={need} answer={answer} />;
     case "device":
       return <Newcomer need={need} answer={answer} />;
+    case "plan":
+      return <Plan need={need} answer={answer} />;
+    case "followup":
+      return <Followup need={need} answer={answer} />;
+    case "limit":
+      return <Stopped need={need} answer={answer} />;
   }
 }
 
@@ -186,6 +231,9 @@ const KIND: Record<Need["kind"], string> = {
   push: "is ready",
   draft: "wrote",
   device: "asks",
+  plan: "has a plan",
+  followup: "has news",
+  limit: "stopped",
 };
 
 export function NeedCard({ need, hasName }: { need: Need; hasName: boolean }) {

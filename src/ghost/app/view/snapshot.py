@@ -70,7 +70,10 @@ class Reader:
         return Look(
             tasks={card["id"]: card for card in cards},
             needs=needs.newest_first(
-                [*needs.quick(self.paths, file), *self._waiting_pushes()]
+                [
+                    *needs.quick(self.paths, file, self.context.settings.ACCOUNTS),
+                    *self._waiting_pushes(),
+                ]
             ),
             devices=[
                 {"id": one.id, "name": one.name, "seen": int(one.seen * MILLISECONDS)}

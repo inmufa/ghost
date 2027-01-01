@@ -52,6 +52,9 @@ export type Need = NeedBase &
     | { kind: "push"; changes: string[] }
     | { kind: "draft"; to: string; text: string }
     | { kind: "device"; code: string }
+    | { kind: "plan"; details?: string }
+    | { kind: "followup"; details?: string }
+    | { kind: "limit"; details?: string; options: string[] }
   );
 
 export interface Device {
