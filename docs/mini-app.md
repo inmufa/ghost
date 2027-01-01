@@ -41,7 +41,8 @@ Ghost stays on the owner's Mac, next to the projects and sessions. An SSH tunnel
 2. Copy `nginx/` to the server and run `sudo nginx/install.sh` there. Back: `sudo nginx/install.sh undo`.
 3. `APP_URL=https://ghost.inmufa.com` and `CHAT_IN_BOT=true` in `~/.config/ghost/bot.env`, then restart the bot. Back: remove `APP_URL`, restart.
 4. `ghost tunnel on`. Back: `ghost tunnel off`.
-5. Open Ghost in Telegram and choose the password.
+5. `ghost menu app` sets the bot's menu button to the app. Back: `ghost menu reset`.
+6. Open Ghost in Telegram and choose the password.
 
 `CHAT_IN_BOT=true` keeps the old chat working until the owner says the app is right.
 

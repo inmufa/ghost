@@ -21,6 +21,7 @@ from ghost import (
     control,
     inbox,
     ledger,
+    menu,
     picker,
     policy,
     private,
@@ -40,7 +41,7 @@ from ghost.app.access import web_login
 from ghost.bot.topics import link
 from ghost.paths import StatePaths
 from ghost.projects import load_projects
-from ghost.settings import CONFIG_DIR, Settings
+from ghost.settings import CONFIG_DIR, BotSettings, Settings
 
 HOME = str(Path.home())
 POLL = 1.0
@@ -438,6 +439,11 @@ def cmd_tunnel(_app: App, args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_menu(_app: App, args: argparse.Namespace) -> int:
+    print(menu.switch(BotSettings(), is_app=args.action == "app"))
+    return 0
+
+
 def _task_commands(sub: argparse._SubParsersAction) -> None:
     new = sub.add_parser("new", help="create a task with its own session")
     new.set_defaults(func=cmd_new)
@@ -531,6 +537,9 @@ def parser() -> argparse.ArgumentParser:
     way = sub.add_parser("tunnel", help="the way from the server to the app")
     way.set_defaults(func=cmd_tunnel)
     way.add_argument("action", choices=("on", "off"))
+    button = sub.add_parser("menu", help="what the bot's menu button opens")
+    button.set_defaults(func=cmd_menu)
+    button.add_argument("action", choices=("app", "reset"))
     for name, func, text in (
         ("limits", cmd_limits, "usage limits and what they allow"),
         ("setup", cmd_setup, "enter the Telegram bot token"),
