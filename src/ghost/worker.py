@@ -45,7 +45,7 @@ from ghost.reminders import TZ
 from ghost.settings import Settings
 
 NOT_WORK = "NOT_WORK"
-ROUTER_MODEL = ("sonnet", "low")
+ROUTER_MODEL = ("opus", "medium")
 PLAN_EFFORT = "medium"
 SLOT_POLL = 2.0
 
