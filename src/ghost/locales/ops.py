@@ -33,6 +33,18 @@ TEXTS = {
     "doctor.binary.glab": "glab binary",
     "doctor.binary.gh": "gh binary",
     "doctor.binary.git": "git binary",
+    "tunnel.port_taken": (
+        "ghost.inmufa.com cannot reach this Mac: another program on the server uses "
+        "the port. I keep trying."
+    ),
+    "tunnel.refused": (
+        "ghost.inmufa.com cannot reach this Mac: the server refused this Mac's key. "
+        "I keep trying."
+    ),
+    "tunnel.stranger": (
+        "ghost.inmufa.com cannot reach this Mac: the server shows another identity "
+        "than before, so I do not connect to it."
+    ),
     "log.none": "No runs recorded yet.",
     "log.head": "**Last runs**\n{lines}",
     "log.line": "- {when} **{project}** {kind}, {seconds}s, {tokens} tokens, {outcome}",

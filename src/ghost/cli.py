@@ -426,6 +426,11 @@ def cmd_install(_app: App, _args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_tunnel(_app: App, args: argparse.Namespace) -> int:
+    print(service.tunnel_on() if args.action == "on" else service.tunnel_off())
+    return 0
+
+
 def _task_commands(sub: argparse._SubParsersAction) -> None:
     new = sub.add_parser("new", help="create a task with its own session")
     new.set_defaults(func=cmd_new)
@@ -513,6 +518,9 @@ def parser() -> argparse.ArgumentParser:
     account = sub.add_parser("account", help="show or switch the Claude account")
     account.set_defaults(func=cmd_account)
     account.add_argument("name", nargs="?")
+    way = sub.add_parser("tunnel", help="the way from the server to the app")
+    way.set_defaults(func=cmd_tunnel)
+    way.add_argument("action", choices=("on", "off"))
     for name, func, text in (
         ("limits", cmd_limits, "usage limits and what they allow"),
         ("setup", cmd_setup, "enter the Telegram bot token"),

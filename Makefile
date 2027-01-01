@@ -2,7 +2,7 @@
 export UV_PROJECT_ENVIRONMENT := $(HOME)/.local/share/ghost/venv
 
 .DEFAULT_GOAL := help
-.PHONY: help install app bot watcher test lint format check start logs
+.PHONY: help install app bot watcher test lint format check start tunnel logs
 
 help: ## Show this help
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-16s\033[0m %s\n", $$1, $$2}'
@@ -32,6 +32,9 @@ check: lint test ## Everything CI runs
 
 start: ## Enter the bot token and run the bot from every login
 	uv run ghost setup && uv run ghost install
+
+tunnel: ## Open the way from the server to the app on this Mac, from every login
+	uv run ghost tunnel on
 
 logs: ## Follow the bot log
 	@test -f ~/.local/state/ghost/bot.log && tail -f -n 50 ~/.local/state/ghost/bot.log || journalctl --user -u ghost-bot -f -n 50

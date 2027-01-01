@@ -36,6 +36,7 @@ class Settings(BaseSettings):
     APP_PORT: int = 8765
     APP_FILE: Path = CONFIG_DIR / "app.json"
     APP_PAGES: Path = ROOT / "mini-app" / "dist"
+    TUNNEL_SERVER: str = "ghost@144.91.81.209"
 
     TG_ENV_FILE: Path = Path.home() / ".config" / "telegram" / ".env"
     TG_SESSION: Path = Path.home() / ".config" / "telegram" / "session"
