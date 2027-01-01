@@ -4,7 +4,7 @@ from pathlib import Path
 from aiogram import Bot, F, Router
 from aiogram.types import Message
 
-from ghost.asr.client import LowMemoryError, transcribe
+from ghost.asr.client import LowMemoryError, NoSpeechError, transcribe
 from ghost.bot.formatting import esc
 from ghost.bot.progress import tag
 from ghost.bot.stack import address, submit
@@ -35,6 +35,9 @@ async def voice_command(
         await bot.download(media, destination=target)
         try:
             heard = await transcribe(settings, target, "auto")
+        except NoSpeechError:
+            await message.answer(t("voice.not_here"))
+            return
         except LowMemoryError:
             await message.answer(t("voice.low_memory"))
             return

@@ -101,6 +101,7 @@ TEXTS = {
     "chat.none": "There was no thread to drop.",
     "command.help": "How to command Ghost",
     "voice.too_long": "That voice note is too long. Keep it under 2 minutes.",
+    "voice.not_here": "Speech recognition is not set up on this computer. Send text.",
     "voice.low_memory": "Not enough free memory to transcribe. Send text.",
     "voice.empty": "I could not make out any words. Try again or send text.",
     "voice.heard": "<blockquote expandable>{heard}</blockquote>{tag}",
@@ -127,6 +128,10 @@ TEXTS = {
     "seen.more": "- and {count} more",
     "worker.failed": "**Worker crashed** on {name}: {error}",
     "worker.timeout": "The worker ran out of time (3 hours) and was stopped.",
+    "worker.no_folder": (
+        "This task's folder is not on this computer: {folder}. "
+        "Nothing was run. Copy the project here, or run the task where it is."
+    ),
     "worker.empty": "The worker returned no output.",
     "report.line": "{report}",
     "approver.sent": "Sent {key} to the approver.",

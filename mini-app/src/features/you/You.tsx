@@ -85,6 +85,7 @@ function Devices() {
 /** Limits, models, look and devices. A tab on the phone, a window on a computer. */
 export function You() {
   const limits = useData((s) => s.limits);
+  const away = useData((s) => s.away);
   const ghost = useTask("ghost");
   const isDark = useTheme((s) => s.isDark);
   return (
@@ -112,6 +113,16 @@ export function You() {
           onFlip={() => setTheme(isDark ? "light" : "dark")}
         />
       </div>
+      {away.length > 0 && (
+        <>
+          <h2 className="part">Not on this computer</h2>
+          <div className="lines meters">
+            {away.map((text) => (
+              <small key={text}>{text}</small>
+            ))}
+          </div>
+        </>
+      )}
       <h2 className="part">Signed in</h2>
       <Devices />
     </>

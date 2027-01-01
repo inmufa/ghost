@@ -78,6 +78,8 @@ export interface Snapshot {
   projects: string[];
   limits: Limit[];
   thisDevice: string;
+  /** What this computer cannot do; empty on the Mac. */
+  away: string[];
   /** Changes with every new build of the app. */
   page: string;
 }

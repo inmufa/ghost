@@ -22,9 +22,10 @@ interface Data {
   limits: Limit[];
   devices: Device[];
   thisDevice: string;
+  away: string[];
   projects: string[];
 }
-const NOTHING = { tasks: [], needs: [], limits: [], devices: [], thisDevice: "", projects: [] };
+const NOTHING = { tasks: [], needs: [], limits: [], devices: [], thisDevice: "", projects: [], away: [] };
 export const useData = create<Data>(() => ({ phase: "starting", isLive: true, ...NOTHING }));
 const { setState } = useData;
 
@@ -82,13 +83,14 @@ export const fillTalk = (id: string, talk: Message[]) =>
     return { messages: [...talk, ...later], talk: "ready" };
   });
 
-export const showAll = ({ tasks: cards, needs, devices, projects, limits, thisDevice }: Snapshot) =>
+export const showAll = ({ tasks: cards, needs, devices, projects, limits, thisDevice, away }: Snapshot) =>
   setState(({ tasks }) => ({
     needs,
     devices,
     projects,
     limits,
     thisDevice,
+    away,
     tasks: cards.map((card) => {
       const before = tasks.find((t) => t.id === card.id);
       const task = taskOf(card, before);

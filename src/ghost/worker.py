@@ -308,6 +308,8 @@ def _informed(job: Job, prompt: str) -> str:
 
 
 def work(job: Job) -> tuple[str, str, dict]:
+    if not job.is_router and not Path(job.item.repo).is_dir():
+        return t("worker.no_folder", folder=job.item.repo), "failed", {}
     if job.is_plan:
         return _plan(job)
     slug, account = job.item.slug, job.account

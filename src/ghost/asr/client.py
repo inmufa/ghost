@@ -15,6 +15,10 @@ class LowMemoryError(RuntimeError):
     pass
 
 
+class NoSpeechError(RuntimeError):
+    """Speech recognition is not set up on this computer."""
+
+
 def mem_available_mb() -> int:
     for line in Path("/proc/meminfo").read_text().splitlines():
         if line.startswith("MemAvailable"):
@@ -23,13 +27,11 @@ def mem_available_mb() -> int:
 
 
 def command(settings: Settings, audio: Path, lang: str) -> list[str]:
-    """`auto` detects the language on a Mac; the small Linux model knows English."""
     if IS_MAC:
         script = str(HERE / "transcribe_mac.py")
         return ["uv", "run", "--quiet", "--script", script, str(audio), lang]
     python = str(settings.ASR_HOME / "bin" / "python")
-    spoken = "en" if lang == "auto" else lang
-    return [python, str(HERE / "transcribe.py"), str(audio), spoken]
+    return [python, str(HERE / "transcribe.py"), str(audio), lang]
 
 
 def _run(settings: Settings, audio: Path, lang: str) -> str:
@@ -52,4 +54,6 @@ def _run(settings: Settings, audio: Path, lang: str) -> str:
 async def transcribe(settings: Settings, audio: Path, lang: str) -> str:
     if not IS_MAC and mem_available_mb() < settings.MIN_FREE_MB_FOR_ASR:
         raise LowMemoryError
+    if not IS_MAC and not (settings.ASR_HOME / "bin" / "python").exists():
+        raise NoSpeechError
     return await asyncio.to_thread(_run, settings, audio, lang)

@@ -8,6 +8,7 @@ import asyncio
 import contextlib
 import json
 import logging
+import sys
 import time
 from dataclasses import dataclass, field
 
@@ -18,6 +19,7 @@ from ghost.app.context import CONTEXT, Context
 from ghost.app.guard import DEVICE
 from ghost.app.view.snapshot import Event, Look, Reader, changes
 from ghost.bot.alerts.buttons import page_version
+from ghost.locales import t
 
 log = logging.getLogger(__name__)
 routes = web.RouteTableDef()
@@ -30,6 +32,13 @@ OUT: Event = ("out", "")
 LATE: Event = ("late", "")
 LAST = (OUT, LATE)
 LIMITS = (("five_hour", "5 hours"), ("seven_day", "Week"))
+
+
+def not_here() -> list[str]:
+    """What the Mac could do and this computer cannot, said plainly."""
+    if sys.platform == "darwin":
+        return []
+    return [t(f"app.away.{name}") for name in ("screen", "chrome", "telegram", "files")]
 
 
 def _limits(context: Context) -> list[dict]:
@@ -101,6 +110,7 @@ class Hub:
             **now.as_json(),
             "limits": self.limits,
             "thisDevice": device,
+            "away": not_here(),
             "page": page_version(self.context.settings),
         }
 

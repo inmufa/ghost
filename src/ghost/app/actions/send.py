@@ -9,10 +9,17 @@ from aiohttp import web
 from ghost import control, inbox, intent, saved, slots, talk
 from ghost.app.actions.uploads import attached, receive
 from ghost.app.context import CONTEXT, Context, body_of, text_of
-from ghost.app.errors import INVALID, NO_MEMORY, NOT_HEARD, TOO_LONG, AppError
+from ghost.app.errors import (
+    INVALID,
+    NO_MEMORY,
+    NO_SPEECH,
+    NOT_HEARD,
+    TOO_LONG,
+    AppError,
+)
 from ghost.app.view.live import HUB
 from ghost.app.view.messages import task_of
-from ghost.asr.client import LowMemoryError, transcribe
+from ghost.asr.client import LowMemoryError, NoSpeechError, transcribe
 from ghost.locales import t
 from ghost.paths import StatePaths
 from ghost.sending import busy, start_stack
@@ -64,6 +71,8 @@ async def _heard(request: web.Request) -> str:
         async with context.voice_turn:
             try:
                 return await transcribe(context.settings, target, "auto")
+            except NoSpeechError as error:
+                raise AppError(NO_SPEECH) from error
             except LowMemoryError as error:
                 raise AppError(NO_MEMORY) from error
 

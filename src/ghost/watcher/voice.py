@@ -4,7 +4,7 @@ from pathlib import Path
 from telethon import TelegramClient
 from telethon.tl.custom import Message
 
-from ghost.asr.client import LowMemoryError, transcribe
+from ghost.asr.client import LowMemoryError, NoSpeechError, transcribe
 from ghost.locales import t
 from ghost.settings import Settings
 
@@ -19,6 +19,8 @@ async def voice_text(
         path = await client.download_media(message, file=str(Path(folder) / "note"))
         try:
             heard = await transcribe(settings, Path(str(path)), "uz")
+        except NoSpeechError:
+            return t("item.voice_failed")
         except LowMemoryError:
             return t("item.voice_low_memory")
     return t("item.voice_uzbek", text=heard) if heard else t("item.voice_failed")

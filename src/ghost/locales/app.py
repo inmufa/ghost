@@ -14,6 +14,11 @@ TEXTS = {
     "app.error.3000": "This is already handled.",
     "app.error.3001": "It is still finishing its last step. Try again in a minute.",
     "app.error.3002": "No words were heard. Try again.",
+    "app.away.screen": "Controlling the Mac's screen and apps: not on this server.",
+    "app.away.chrome": "Your Chrome and its sign-ins: not here. Sites need a new sign-in on the server.",
+    "app.away.telegram": "Your Telegram accounts and the team-chat watcher: they stay on the Mac.",
+    "app.away.files": "Files and projects that were not copied: tasks there will say so.",
+    "app.error.3005": "Speech recognition is not set up on this computer. Write it instead.",
     "app.error.3003": "Not enough free memory to listen right now. Write it instead.",
     "app.error.3004": "This recording is too long. 2 minutes is the most.",
     "app.knock.first": (

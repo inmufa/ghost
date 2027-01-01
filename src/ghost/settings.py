@@ -28,7 +28,7 @@ class Settings(BaseSettings):
     SIGN_IN_EMAIL: str = ""
     WEB_SCRIPTS: Path = Path.home() / ".local" / "share" / "ghost" / "web"
     TOKENS_DIR: Path = CONFIG_DIR / "tokens"
-    MIN_FREE_MB_FOR_ASR: int = 900
+    MIN_FREE_MB_FOR_ASR: int = 2000
     MAX_VOICE_SECONDS: int = 120
 
     CHAT_IN_BOT: bool = True
