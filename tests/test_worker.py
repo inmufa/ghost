@@ -205,6 +205,15 @@ def test_keys_of_two_processes_differ(monkeypatch):
     assert first < keys.new()
 
 
+def test_the_gate_stands_before_the_tools_of_a_task_only(paths, ghost):
+    saved.create(paths, "flat")
+    _, calls = ghost("flat", text="go")
+    settings = json.loads(_after(calls[-1]["args"], "--settings"))
+    assert "ghost.sharing.gate" in json.dumps(settings["hooks"]["PreToolUse"])
+    _, calls = ghost(None, text="hello")
+    assert "--settings" not in calls[-1]["args"]
+
+
 def test_the_approval_lasts_one_run(paths, ghost, monkeypatch):
     saved.create(paths, "flat")
     denied = {"tool_name": "Bash", "tool_input": {"command": "rm a, b"}}
@@ -215,8 +224,8 @@ def test_the_approval_lasts_one_run(paths, ghost, monkeypatch):
     monkeypatch.setenv("FAKE_DENIED", "[]")
     _, calls = ghost("flat", **payload)
     allowed = json.loads(_after(calls[-1]["args"], "--settings"))
-    assert allowed == {"permissions": {"allow": ["Bash(rm a, b)"]}}
+    assert allowed["permissions"] == {"allow": ["Bash(rm a, b)"]}
     assert calls[-1]["text"].endswith("rm a, b")
     _, calls = ghost("flat", text="more")
-    assert "--settings" not in calls[-1]["args"]
+    assert "permissions" not in json.loads(_after(calls[-1]["args"], "--settings"))
     assert not offers.unannounced(paths.refused)

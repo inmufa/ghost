@@ -36,6 +36,7 @@ They share small files in `~/.local/state/ghost`. Model and effort follow the ta
 - Work happens on a branch. Pushing, merging and deploying need your word or the Push button.
 - Work typed into an open, linked window shows up in its topic: the request with the current step, then the answer, without a sound.
 - Each project has its own policy in `config/projects.json`: where its delivery ends once pushing is approved.
+- Computer control, each browser and each Telegram account are used by one chat at a time. The next chat waits in line, says what it waits for, and goes on by itself; a use ends with its call, or with the chat if that crashes or is stopped (`src/ghost/sharing/`).
 - Anything meant for another person is a draft first. It goes out only after you press Send.
 
 ## Projects are data

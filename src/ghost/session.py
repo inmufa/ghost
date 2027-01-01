@@ -14,6 +14,7 @@ from pathlib import Path
 
 from ghost import activity, inbox
 from ghost.paths import StatePaths
+from ghost.sharing import line, needs
 
 TIMEOUT_SECONDS = 3 * 60 * 60
 POLL_SECONDS = 1.0
@@ -79,6 +80,14 @@ class _Live:
                     return
 
 
+def _is_in_line(live: _Live) -> bool:
+    """Every open call waits for a shared tool; the wait is not the tool's own time."""
+    waiting = line.waiting(live.paths.line) & set(live.tools)
+    for tool in waiting:
+        live.tools[tool] = time.time()
+    return bool(waiting) and len(waiting) == len(live.tools)
+
+
 def _interrupt_due(live: _Live) -> bool:
     flag = live.paths.interrupt_flag
     if not flag.exists():
@@ -87,7 +96,7 @@ def _interrupt_due(live: _Live) -> bool:
         waited = time.time() - flag.stat().st_mtime
     except OSError:
         return False
-    return not live.tools or waited > INTERRUPT_GRACE
+    return not live.tools or _is_in_line(live) or waited > INTERRUPT_GRACE
 
 
 def _children(pid: int) -> dict[int, str]:
@@ -99,8 +108,8 @@ def _children(pid: int) -> dict[int, str]:
         check=False,
     )
     found = {}
-    for line in listed.stdout.splitlines():
-        child, parent, command = (*line.split(maxsplit=2), "")[:3]
+    for row in listed.stdout.splitlines():
+        child, parent, command = (*row.split(maxsplit=2), "")[:3]
         if parent == str(pid):
             found[int(child)] = command
     return found
@@ -126,6 +135,8 @@ def _feed(live: _Live) -> None:
             live.paths.interrupt_flag.unlink(missing_ok=True)
             os.kill(live.proc.pid, signal.SIGTERM)
             return
+        if live.tools:
+            _is_in_line(live)
         _cut_stuck_tool(live)
         if live.live and not live.closed and not live.tools:
             for entry in inbox.take(live.paths):
@@ -144,6 +155,7 @@ def _track_tools(live: _Live, event: dict) -> None:
             live.tools[block.get("id")] = time.time()
         elif block.get("type") == "tool_result":
             live.tools.pop(block.get("tool_use_id"), None)
+            line.end(live.paths.line, str(block.get("tool_use_id")), keep=needs.keep)
 
 
 def _ack(live: _Live, event: dict) -> None:
@@ -283,8 +295,8 @@ def run(  # noqa: PLR0913
 
 
 def _read(state: _Live, out: Outcome, activity_file: Path | None) -> None:
-    for line in state.proc.stdout:
-        event = _event(line)
+    for raw in state.proc.stdout:
+        event = _event(raw)
         if event.get("type") == "result":
             _on_result(state, event, out)
             continue

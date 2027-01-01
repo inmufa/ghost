@@ -28,6 +28,7 @@ code that breaks them is sent back. Rules in this file override the playbook.
 - Secrets live in `~/.config/ghost/` (mode 600) and the Telethon session in `~/.config/telegram/`; never in the repo, logs or commit messages.
 - A task never changes its session: runs resume it, and a failed run is reported instead of starting a new one. Only `/new` or another Claude account starts a fresh one.
 - Workers run in auto permission mode with push, MR and merge commands denied. They are allowed only in a run the owner approved (`allow_push`: their own words or the Push button).
+- A shared tool (computer control, a browser, a Telegram account) is used only after `sharing/line.py` gave the turn: the gate asks for it before a chat's tool call, `sharing/turn.py` for a program that uses the tool itself. A new way to reach such a tool is added to `sharing/needs.py` with a test.
 - The text of `workers/rules/` must stay the same between runs of a task, or the prompt cache is lost.
 
 ## Never

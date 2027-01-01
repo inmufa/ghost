@@ -11,6 +11,10 @@ from urllib.parse import urlsplit
 from playwright.sync_api import Error as BrowserError
 from playwright.sync_api import Page, sync_playwright
 
+from ghost.paths import StatePaths
+from ghost.settings import get_settings
+from ghost.sharing import needs, turn
+
 SITES = {
     "hh": "https://hh.uz/account/login",
     "uzum": "https://uzum.uz/",
@@ -41,7 +45,7 @@ def address(site: str) -> str:
 
 @contextmanager
 def _alone(profile: Path) -> Iterator[None]:
-    """Chrome allows one process per profile."""
+    """Chrome allows one process per profile; the last guard behind the line."""
     profile.mkdir(parents=True, exist_ok=True)
     profile.chmod(PRIVATE)
     with profile.with_name(profile.name + ".lock").open("a") as lock:
@@ -55,7 +59,10 @@ def _alone(profile: Path) -> Iterator[None]:
 
 @contextmanager
 def opened(profile: Path, *, visible: bool = False) -> Iterator[Page]:
-    with _alone(profile), sync_playwright() as driver:
+    """A page in this Chrome profile, once the chats before us are done with it."""
+    state = StatePaths(get_settings().STATE_DIR)
+    mine = turn.held(state, needs.hidden_browser(profile))
+    with mine, _alone(profile), sync_playwright() as driver:
         context = driver.chromium.launch_persistent_context(
             profile, channel="chrome", headless=not visible, no_viewport=visible
         )

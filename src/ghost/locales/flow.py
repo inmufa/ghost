@@ -119,6 +119,15 @@ TEXTS = {
     "wait.done": "**Done**: {say}\n```\n{output}\n```",
     "wait.failed": "**Failed**: {say}\n```\n{output}\n```",
     "wait.timeout": "**Timed out** after {tries} checks: {say}\n```\n{output}\n```",
+    "share.waiting": "waiting for {tool}, {name} is using it",
+    "share.still_busy": "{tool} is still busy. Nothing was run. Tell the owner, or "
+    "go on with something else and try again later.",
+    "share.background": "This uses {tool}, which only one chat may use at a time. "
+    "Run it in the foreground, so that it keeps its turn.",
+    "share.broken": "Ghost could not check whether {tool} is free, so nothing was "
+    "run: {error}",
+    "share.window": "an open window",
+    "share.terminal": "the terminal",
     "outcome.limit": "limit reached",
     "outcome.failed": "failed",
     "outcome.cancelled": "stopped",

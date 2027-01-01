@@ -256,12 +256,18 @@ class StatePaths:
         """Steps that wait for the owner's tap on Allow."""
         return self.root / "refused"
 
+    @property
+    def line(self) -> Path:
+        """Who uses each shared tool now and who waits for it."""
+        return self.root / "line"
+
     def ensure(self) -> None:
         for folder in (
             self.slots,
             self.live,
             self.suggested,
             self.refused,
+            self.line,
             self.waits,
             self.inbox,
             self.followups,

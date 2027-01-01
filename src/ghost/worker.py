@@ -43,6 +43,7 @@ from ghost.projects import Project, load_projects
 from ghost.prompts import PLAN_KINDS
 from ghost.reminders import TZ
 from ghost.settings import Settings
+from ghost.sharing import chats, gate
 
 NOT_WORK = "NOT_WORK"
 ROUTER_MODEL = ("opus", "medium")
@@ -124,12 +125,23 @@ def environment(job: Job) -> dict[str, str]:
         ),
         **accounts.env(job.config_dir),
         tg_bridge.KIND_ENV: job.kind,
+        chats.TITLE: job.item.title,
+        chats.STEP: str(job.paths.activity / job.claimed.stem),
         "CLAUDE_CODE_DISABLE_BACKGROUND_TASKS": "1",
     }
     found.pop(pushes.ENV, None)
     if job.payload.get("allow_push"):
         found[pushes.ENV] = "1"
     return found
+
+
+def _run_settings(job: Job, *, is_bare: bool) -> dict:
+    """What a run adds to the owner's settings; a bare run has no shared tools."""
+    allow = refusals.rules(job.payload.get("allow") or [])
+    return {
+        **({} if is_bare else {"hooks": gate.hooks()}),
+        **({"permissions": {"allow": allow}} if allow else {}),
+    }
 
 
 def command_for(
@@ -159,7 +171,7 @@ def command_for(
             router=job.is_router,
             allow_push=bool(job.payload.get("allow_push")),
         ),
-        allow=refusals.rules(job.payload.get("allow") or []),
+        settings=_run_settings(job, is_bare=bare),
     )
 
 
