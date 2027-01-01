@@ -87,8 +87,9 @@ async def run() -> None:
         dispatcher.message.outer_middleware(AppOnlyMiddleware(settings))
     dispatcher.include_router(build_router())
     await bot.set_my_commands(COMMANDS)
-    await topics.setup(bot, paths)
-    progress.resume(bot, paths)
+    await topics.setup(bot, paths, wanted=settings.has_chat)
+    if settings.has_chat:
+        progress.resume(bot, paths)
     loops = {
         "delivery": lambda: delivery_loop(bot, settings, paths),
         "waits": lambda: wait_loop(bot, settings, paths),

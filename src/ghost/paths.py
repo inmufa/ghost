@@ -167,6 +167,11 @@ class StatePaths:
         return self.root / "started"
 
     @property
+    def topics_off(self) -> Path:
+        """Set while the app is the chat: old topics stay and are not written to."""
+        return self.root / "topics_off"
+
+    @property
     def bot_name(self) -> Path:
         return self.root / "bot_name"
 

@@ -29,5 +29,15 @@ def open_button(settings: Settings, task: str = "") -> InlineKeyboardButton:
     return InlineKeyboardButton(text=t("app.open"), web_app=web_app)
 
 
+def with_open(
+    settings: Settings, keyboard: InlineKeyboardMarkup, task: str
+) -> InlineKeyboardMarkup:
+    """Where the app is the chat, every alert also leads into it."""
+    if settings.has_chat:
+        return keyboard
+    rows = [*keyboard.inline_keyboard, [open_button(settings, task)]]
+    return InlineKeyboardMarkup(inline_keyboard=rows)
+
+
 def open_keyboard(settings: Settings, task: str = "") -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(inline_keyboard=[[open_button(settings, task)]])

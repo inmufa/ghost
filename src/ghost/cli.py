@@ -34,6 +34,7 @@ from ghost import (
     suggestions,
     talk,
     tg_bridge,
+    topic_cleanup,
     transcripts,
     venice,
 )
@@ -444,6 +445,11 @@ def cmd_menu(_app: App, args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_topics(app: App, args: argparse.Namespace) -> int:
+    print(topic_cleanup.run(BotSettings(), app.paths, delete=args.delete))
+    return 0
+
+
 def _task_commands(sub: argparse._SubParsersAction) -> None:
     new = sub.add_parser("new", help="create a task with its own session")
     new.set_defaults(func=cmd_new)
@@ -537,6 +543,9 @@ def parser() -> argparse.ArgumentParser:
     way = sub.add_parser("tunnel", help="the way from the server to the app")
     way.set_defaults(func=cmd_tunnel)
     way.add_argument("action", choices=("on", "off"))
+    old = sub.add_parser("topics", help="list the old topics, or delete them")
+    old.set_defaults(func=cmd_topics)
+    old.add_argument("--delete", action="store_true")
     button = sub.add_parser("menu", help="what the bot's menu button opens")
     button.set_defaults(func=cmd_menu)
     button.add_argument("action", choices=("app", "reset"))

@@ -5,7 +5,7 @@ from pathlib import Path
 
 from aiogram import Bot
 
-from ghost import control, files, mirror, outbox, pushes, saved, slots
+from ghost import control, files, mirror, outbox, pushes, saved, slots, talk
 from ghost.app.view import needs
 from ghost.app.view.tasks import id_of, slot_of
 from ghost.bot import layout
@@ -14,7 +14,6 @@ from ghost.bot.delivery import (
     announce_followups,
     announce_limits,
     announce_plans,
-    deliver,
     release_held,
 )
 from ghost.bot.formatting import esc, to_html
@@ -51,12 +50,12 @@ async def keep_projects(_bot: Bot, settings: Settings, paths: StatePaths) -> Non
 
 
 async def alert_answers(bot: Bot, settings: Settings, paths: StatePaths) -> None:
-    """An answer is read in the app; a notice of no task is only here, so in full."""
+    """An answer is read in the app; a notice of no task goes to the main chat there."""
     for file in outbox.waiting(paths):
         slot, text = outbox.slot_of(file), outbox.text_of(file)
-        if not slot:
-            await deliver(bot, settings, paths, file)
-            continue
+        if text and not slot:
+            slot = saved.GENERAL
+            talk.add(paths, slot, "ghost", text)
         if text:
             point = to_html(_head(layout.split(text)[0]))
             told = t("alert.answer", task=esc(_name(paths, slot)), text=point)

@@ -19,8 +19,18 @@ log = logging.getLogger(__name__)
 NAME_LIMIT = 120
 
 
-async def setup(bot: Bot, paths: StatePaths) -> None:
-    """Turn topics on; users may not create them, or clients hide the main input."""
+async def setup(bot: Bot, paths: StatePaths, *, wanted: bool = True) -> None:
+    """Turn topics on; users may not create them, or clients hide the main input.
+
+    When they are not wanted, the ones that exist are left alone and not written to.
+    """
+    me = await bot.get_me()
+    paths.bot_name.write_text(me.username or "")
+    paths.topics_on.unlink(missing_ok=True)
+    paths.topics_off.unlink(missing_ok=True)
+    if not wanted:
+        paths.topics_off.touch()
+        return
     try:
         await bot.set_my_settings(
             has_topics_enabled=True,
@@ -29,14 +39,13 @@ async def setup(bot: Bot, paths: StatePaths) -> None:
         )
     except TelegramAPIError as error:
         log.warning("topics are not available: %s", error)
-    me = await bot.get_me()
-    paths.bot_name.write_text(me.username or "")
-    paths.topics_on.unlink(missing_ok=True)
-    if me.has_topics_enabled:
+    if (await bot.get_me()).has_topics_enabled:
         paths.topics_on.touch()
 
 
 def of(paths: StatePaths, slot: str) -> int | None:
+    if paths.topics_off.exists():
+        return None
     item = saved.get(paths, slot) if slot else None
     return (item.topic or None) if item else None
 

@@ -46,6 +46,11 @@ Ghost stays on the owner's Mac, next to the projects and sessions. An SSH tunnel
 
 `CHAT_IN_BOT=true` keeps the old chat working until the owner says the app is right.
 
+## The clean chat
+`CHAT_IN_BOT=false` and a restart: no topics, the bot sends only short results and what needs the owner (a limit with its reset, a question, a failure, a yes to give), each with a button that opens that chat in the app; the whole text is in the app. Nothing is deleted. Back: `CHAT_IN_BOT=true`, restart.
+
+Once the owner says the app works, `ghost topics` lists the old topics and `ghost topics --delete` deletes them with their messages.
+
 ## Later
 - The hidden browser's screen, for signing in to sites from the phone.
 - Screens for what still needs the bot: plans, accounts, reminders, waits.

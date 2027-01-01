@@ -2,8 +2,18 @@ from types import SimpleNamespace
 
 import pytest
 
-from ghost import control, files, mirror, outbox, runner, saved, slots, talk
-from ghost.bot import mirroring
+from ghost import (
+    control,
+    files,
+    mirror,
+    outbox,
+    runner,
+    saved,
+    slots,
+    talk,
+    topic_cleanup,
+)
+from ghost.bot import mirroring, topics
 from ghost.bot.alerts import steps
 from ghost.bot.middlewares.app_only import AppOnlyMiddleware
 
@@ -38,6 +48,44 @@ async def test_a_long_answer_is_cut(alert, paths):
     (sent,) = await alert(steps.alert_answers)
     assert len(sent["text"]) < 230
     assert link_of(sent).endswith("?task=ghost")
+
+
+async def test_a_notice_of_no_task_is_short_and_kept_whole(alert, paths):
+    outbox.put(paths, "Reminder: " + "word " * 200)
+    (sent,) = await alert(steps.alert_answers)
+    assert len(sent["text"]) < 230
+    assert link_of(sent).endswith("?task=ghost")
+    assert len(talk.last(paths, "general", 1)[0]["text"]) > 900
+
+
+async def test_a_limit_is_told_with_its_reset_and_a_way_in(alert, context, paths):
+    context.settings.CHAT_IN_BOT = False
+    paths.topics_on.touch()
+    saved.update(paths, "trip", topic=7)
+    context.bot.get_me = _me
+    await topics.setup(context.bot, paths, wanted=False)
+    hit = {"key": "k1", "text": "Limit hit, resets 9pm", "project": "trip"}
+    files.write_json(paths.limited / "k1.json", hit)
+    (sent,) = await alert(steps.announce_limits)
+    assert "resets 9pm" in sent["text"]
+    assert "message_thread_id" not in sent
+    last = sent["reply_markup"].inline_keyboard[-1][0]
+    assert last.web_app.url == "https://ghost.example/?task=trip"
+
+
+async def _me():
+    return SimpleNamespace(username="some_bot", has_topics_enabled=True)
+
+
+def test_old_topics_are_only_listed_unless_told(context, paths):
+    saved.create(paths, "trip", title="Trip plan")
+    saved.update(paths, "trip", topic=7)
+    said = topic_cleanup.run(context.settings, paths, delete=False)
+    assert "Trip plan (trip)" in said
+    assert saved.get(paths, "trip").topic == 7
+    context.settings.CHAT_IN_BOT = True
+    with pytest.raises(ValueError, match="CHAT_IN_BOT"):
+        topic_cleanup.run(context.settings, paths, delete=True)
 
 
 async def test_each_need_is_told_once(alert, paths):

@@ -19,10 +19,14 @@ from ghost import (
     plans,
     pushes,
     questions,
+    saved,
     slots,
     suggestions,
+    talk,
 )
+from ghost.app.view.tasks import id_of
 from ghost.bot import heard, layout, topics
+from ghost.bot.alerts.buttons import with_open
 from ghost.bot.formatting import esc, to_html
 from ghost.bot.keyboards import (
     account_keyboard,
@@ -49,6 +53,12 @@ BUTTON_WIDTH = 32
 RETRY_SECONDS = 15
 PLAN_LIMIT = 3500
 TEAM = "team_batch"
+SHORT_LINE = 100
+SHORT_LINES = 3
+
+
+def _task(slot: str) -> str:
+    return id_of(slot.removesuffix(saved.TEAM_SUFFIX))
 
 
 async def send_report(  # noqa: PLR0913
@@ -184,17 +194,23 @@ async def announce_pending(bot: Bot, settings: Settings, paths: StatePaths) -> N
 
 async def announce_plans(bot: Bot, settings: Settings, paths: StatePaths) -> None:
     for plan in plans.unannounced(paths):
-        spotted = esc(notice.lines(plan.items))
+        spotted = notice.lines(plan.items)
+        if not settings.has_chat:
+            spotted = spotted[: PLAN_LIMIT // 10]
+        spotted = esc(spotted)
         head = t("plan.head", project=esc(plan.project), lines=spotted)
-        body = layout.fold(plan.text[:PLAN_LIMIT])
         slot = slots.name_of(plan.project)
+        if settings.has_chat:
+            head = f"{head}\n\n{layout.fold(plan.text[:PLAN_LIMIT])}"
+        else:
+            talk.add(paths, slot, "ghost", plan.text)
         sent = await topics.post(
             bot,
             paths,
             settings.REPORT_CHAT_ID,
             slot,
-            f"{head}\n\n{body}",
-            reply_markup=plan_keyboard(plan.key),
+            head,
+            reply_markup=with_open(settings, plan_keyboard(plan.key), _task(slot)),
         )
         slots.link(paths, sent.message_id, slot)
         plans.mark_announced(paths, plan.key)
@@ -235,30 +251,42 @@ async def announce_limits(bot: Bot, settings: Settings, paths: StatePaths) -> No
             files.write_json(file, {**hit, "announced": True})
             continue
         told.add(hit["text"])
+        slot = slots.name_of(hit.get("project"))
+        keyboard = account_keyboard(others, key=hit["key"])
         await topics.post(
             bot,
             paths,
             settings.REPORT_CHAT_ID,
-            slots.name_of(hit.get("project")),
+            slot,
             t("limit.hit", account=esc(current), text=esc(hit["text"][:500])),
-            reply_markup=account_keyboard(others, key=hit["key"]),
+            reply_markup=with_open(settings, keyboard, _task(slot)),
         )
         files.write_json(file, {**hit, "announced": True})
 
 
 async def announce_followups(bot: Bot, settings: Settings, paths: StatePaths) -> None:
     for name, data in followups.unannounced(paths):
+        slot, items = slots.name_of(data.get("project")), data["items"]
+        width = 300
+        if not settings.has_chat:
+            full = "\n".join(f"{i.get('from', '')}: {i['text']}" for i in items)
+            talk.add(paths, slot, "ghost", full)
+            items, width = items[-SHORT_LINES:], SHORT_LINE
         lines = "\n".join(
-            t("followup.line", sender=esc(i.get("from", "")), text=esc(i["text"][:300]))
-            for i in data["items"]
+            t(
+                "followup.line",
+                sender=esc(i.get("from", "")),
+                text=esc(i["text"][:width]),
+            )
+            for i in items
         )
         await topics.post(
             bot,
             paths,
             settings.REPORT_CHAT_ID,
-            slots.name_of(data.get("project")),
+            slot,
             t("followup.head", ask=esc(data["ask"][:120]), lines=lines),
-            reply_markup=followup_keyboard(name),
+            reply_markup=with_open(settings, followup_keyboard(name), _task(slot)),
         )
         followups.mark_announced(paths, name)
 
