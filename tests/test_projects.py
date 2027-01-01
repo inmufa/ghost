@@ -1,4 +1,5 @@
 import json
+import os
 
 from ghost.projects import (
     ProjectRegistry,
@@ -47,13 +48,19 @@ def test_chat_projects_maps_groups_and_dms(tmp_path):
     assert mapping == {-100: "kigo", 7: "kigo", 8: "e-expert"}
 
 
+def move_clock(file):
+    """A later mtime: two quick writes can share one on Linux."""
+    later = file.stat().st_mtime + 1
+    os.utime(file, (later, later))
+
+
 def test_registry_picks_up_a_new_project_without_restart(tmp_path):
     file = write(tmp_path, SAMPLE)
     registry = ProjectRegistry(file)
     assert "newone" not in registry.get()
     changed = {**SAMPLE, "newone": {"repo": "/r/n", "policy": "pr"}}
     file.write_text(json.dumps(changed))
-    file.touch()
+    move_clock(file)
     assert "newone" in registry.get()
 
 
@@ -62,5 +69,5 @@ def test_registry_keeps_the_old_list_while_the_file_is_broken(tmp_path):
     registry = ProjectRegistry(file)
     before = set(registry.get())
     file.write_text("{ not json")
-    file.touch()
+    move_clock(file)
     assert set(registry.get()) == before
