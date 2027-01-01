@@ -9,7 +9,8 @@ TEXTS = {
     "app.error.2002": "Too many wrong tries. Wait 15 minutes.",
     "app.error.2003": "Open Ghost from your own Telegram.",
     "app.error.2004": "Close Ghost and open it from Telegram again.",
-    "app.error.2005": "No password is set yet. Run ghost web-login on the computer.",
+    "app.error.2005": "No password is set yet. Open Ghost in Telegram to choose it.",
+    "app.error.2006": "A password is already set. Sign in.",
     "app.error.3000": "This is already handled.",
     "app.error.3001": "It is still finishing its last step. Try again in a minute.",
     "app.error.3002": "No words were heard. Try again.",
@@ -40,6 +41,11 @@ TEXTS = {
     "app.said.suggestion": "Start: {title}",
     "app.said.allow": "Yes, do it.\n\n{details}",
     "app.said.push": "Yes, push it.",
+    "app.first": (
+        "The password of Ghost is set, from <b>{name}</b>.\n"
+        "If it was not you, end the sessions you do not know in Telegram's settings"
+        " and write here."
+    ),
     "app.locked": (
         "Sign-in to Ghost is locked for 15 minutes: too many wrong tries"
         " from {address}. Devices that are signed in keep working."

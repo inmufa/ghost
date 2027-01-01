@@ -19,8 +19,10 @@ One app for the owner only, in two shapes: a Telegram Mini App on the phone and 
 - Pills and circles, every change animated, reduced motion respected, English.
 
 ## Access
-- The server (`src/ghost/app/`) runs inside the bot process, only when `APP_URL` is set, on 127.0.0.1:8765. nginx gives it the https address and is the only one that can say who is calling (`X-Real-IP`).
-- Login and password always, set with `ghost web-login`: a hidden prompt, at least 14 characters, kept as a scrypt hash in `~/.config/ghost/app.json` (mode 600). No password set means nobody gets in.
+- The server (`src/ghost/app/`) runs inside the bot process, only when `APP_URL` is set, on 127.0.0.1:8907. nginx gives it the https address and is the only one that can say who is calling (`X-Real-IP`).
+- Login and password always, at least 14 characters, kept as a scrypt hash in `~/.config/ghost/app.json` (mode 600). No password set means nobody gets in.
+- The first password is chosen in the app opened inside the owner's Telegram ("Choose your password"), and only while that file does not exist. A browser never gets this screen and is not told that the password is missing before it tries. A damaged file counts as set. The owner gets an alert when it happens.
+- Changing it later: `ghost web-login` on the computer, which signs every device out. Forgotten: delete `app.json` and open Ghost in Telegram.
 - Inside Telegram: also signed `initData` from an account in `ALLOWED_IDS`, at most an hour old. Telegram is the second proof, so this signs in at once.
 - In a browser: also a yes. When a device is signed in, it gives the yes and Telegram only shows an Open button. When none is, Telegram shows Allow and No. Both screens show the same two-digit number to compare.
 - 5 wrong tries from one address, or 20 from everywhere, pause sign-in for 15 minutes and alert the owner. Signed-in devices keep working, and the owner's own Telegram skips the overall limit.
@@ -31,15 +33,17 @@ One app for the owner only, in two shapes: a Telegram Mini App on the phone and 
 ## Live updates
 `/api/state` gives everything once, `/api/live` (SSE) only what changed after it. A dropped connection heals itself and starts from a fresh state. Chats show the newest 100 messages.
 
+## Where it runs
+Ghost stays on the owner's Mac, next to the projects and sessions. An SSH tunnel (`ghost tunnel on`, a launchd job) links port 8765 on the server to port 8907 on the Mac, and nginx on the server gives it the address. The Mac asleep or offline: the page says so and opens by itself later.
+
 ## The switch
 1. `make app` builds the pages into `mini-app/dist`; the server reads them from there.
-2. `sudo nginx/install.sh` on the server: the site, the certificate, the reload.
-3. `ghost web-login` on the server.
-4. `APP_URL=https://ghost.inmufa.com` and `CHAT_IN_BOT=false` in `~/.config/ghost/bot.env`, then restart the bot.
-5. The bot's menu button opens the same address (@BotFather or `setChatMenuButton`).
+2. Copy `nginx/` to the server and run `sudo nginx/install.sh` there. Back: `sudo nginx/install.sh undo`.
+3. `APP_URL=https://ghost.inmufa.com` and `CHAT_IN_BOT=true` in `~/.config/ghost/bot.env`, then restart the bot. Back: remove `APP_URL`, restart.
+4. `ghost tunnel on`. Back: `ghost tunnel off`.
+5. Open Ghost in Telegram and choose the password.
 
-To go back: `CHAT_IN_BOT=true` and restart. The chat code stays until the app has proved itself.
-After the switch the slash commands and the buttons for plans, limits and follow-ups still work in the bot, because the app has no screen for them yet. Old topics stay as they are.
+`CHAT_IN_BOT=true` keeps the old chat working until the owner says the app is right.
 
 ## Later
 - The hidden browser's screen, for signing in to sites from the phone.
@@ -50,5 +54,5 @@ After the switch the slash commands and the buttons for plans, limits and follow
 - One app, two layouts: under 1000 px the dock and sliding pages, from 1000 px three columns (tasks, chat, needs you).
 - Dependencies: react, react-dom, zustand. No Tailwind, no router, no markdown package.
 - Screens use only `features/data/store.ts` and `actions.ts`; `api.ts` and `live.ts` are the only files that talk to the server.
-- Work on it: `cd mini-app && npm run dev` with a Ghost that runs on `APP_URL=http://127.0.0.1:5190`; `/api` is passed on to port 8765.
+- Work on it: `cd mini-app && npm run dev` with a Ghost that runs on `APP_URL=http://127.0.0.1:5190`; `/api` is passed on to port 8907.
 - Red means "needs you" or "working", never a plain highlight. A task that works and waits at the same time shows that it waits.

@@ -1,13 +1,13 @@
-import { type SyntheticEvent, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Mark } from "@/features/brand/Mark";
 import { Word } from "@/features/brand/Word";
-import { isWrongKeys, signIn, waitForYes, wordsOf } from "@/features/data/door";
+import { isFree, isWrongKeys, MIN_LENGTH, signIn, waitForYes, wordsOf } from "@/features/data/door";
 import { connect } from "@/features/data/live";
-import { Fold } from "@/ui/Fold";
-import { Icon } from "@/ui/Icon";
-import { isCalm, useFadeOn } from "@/ui/motion";
+import { DoorForm } from "@/features/door/DoorForm";
+import { First } from "@/features/door/First";
+import { Secret } from "@/features/door/Secret";
+import { useFadeOn } from "@/ui/motion";
 
-const MIN_LENGTH = 14;
 const WRONG = "The login or the password is wrong";
 
 interface WaitingProps {
@@ -43,7 +43,11 @@ function Away() {
   return (
     <div className="wait" role="alert">
       <h1>{navigator.onLine ? "Ghost does not answer" : "No internet"}</h1>
-      <p>This page opens by itself as soon as it does.</p>
+      <p>
+        {navigator.onLine
+          ? "The Mac it runs on may be asleep. This page opens by itself when it is back."
+          : "This page opens by itself when you are online again."}
+      </p>
       <button className="go in wide" disabled={isTrying} onClick={() => void again()}>
         {isTrying ? "Trying" : "Try again"}
       </button>
@@ -57,71 +61,21 @@ interface KeysProps {
   onWait: (code: string) => void;
 }
 function Keys({ reason, onWait }: KeysProps) {
-  const [isSeen, setSeen] = useState(false);
-  const [error, setError] = useState(reason);
-  const [isBusy, setBusy] = useState(false);
-  const form = useRef<HTMLFormElement>(null);
-  function refuse(text: string, isWrong: boolean) {
-    setError(text);
-    if (!isWrong || isCalm()) return;
-    form.current?.animate(
-      [0, -9, 7, -5, 3, 0].map((x) => ({ transform: `translateX(${String(x)}px)` })),
-      { duration: 380 },
-    );
-  }
-  async function onSubmit(e: SyntheticEvent) {
-    e.preventDefault();
-    const data = new FormData(form.current!);
-    const [login, password] = [data.get("login") as string, data.get("password") as string];
-    if (!login || password.length < MIN_LENGTH) return refuse(WRONG, true);
-    setBusy(true);
+  async function send(typed: (name: string) => string) {
+    const [login, password] = [typed("login"), typed("password")];
+    if (!login || password.length < MIN_LENGTH) return WRONG;
     try {
       const code = await signIn(login, password);
       if (code) onWait(code);
     } catch (problem) {
-      refuse(wordsOf(problem), isWrongKeys(problem));
+      if (!isWrongKeys(problem)) throw problem;
+      return wordsOf(problem);
     }
-    setBusy(false);
   }
   return (
-    <form ref={form} onSubmit={(e) => void onSubmit(e)} onInput={() => setError("")}>
-      <input
-        className="field"
-        name="login"
-        placeholder="Login"
-        aria-label="Login"
-        autoComplete="username"
-        autoCapitalize="none"
-        spellCheck={false}
-      />
-      <div className="secret">
-        <input
-          className="field"
-          name="password"
-          type={isSeen ? "text" : "password"}
-          placeholder="Password"
-          aria-label="Password"
-          autoComplete="current-password"
-        />
-        <button
-          type="button"
-          className="tiny"
-          aria-pressed={isSeen}
-          onClick={() => setSeen(!isSeen)}
-        >
-          {isSeen ? "Hide" : "Show"}
-        </button>
-      </div>
-      <Fold isOpen={error !== ""}>
-        <p className="wrong" role="alert">
-          <Icon name="warning" size={17} />
-          {error || WRONG}
-        </p>
-      </Fold>
-      <button className="go wide" disabled={isBusy}>
-        {isBusy ? "Signing in" : "Sign in"}
-      </button>
-    </form>
+    <DoorForm reason={reason} action="Sign in" doing="Signing in" send={send}>
+      <Secret name="password" label="Password" autoComplete="current-password" />
+    </DoorForm>
   );
 }
 
@@ -129,10 +83,23 @@ function Keys({ reason, onWait }: KeysProps) {
 export function Door({ isAway, isLeaving }: { isAway: boolean; isLeaving: boolean }) {
   const [code, setCode] = useState("");
   const [reason, setReason] = useState("");
-  const view = isAway ? "away" : code ? "wait" : "keys";
+  // Nothing is drawn until it is known which form this is; only Telegram can have the first one.
+  const [form, setForm] = useState<"keys" | "first" | null>(null);
+  const view = isAway ? "away" : code ? "wait" : form;
+  useEffect(() => {
+    if (isAway) return;
+    isFree().then(
+      (isIt) => setForm(isIt ? "first" : "keys"),
+      (problem: unknown) => {
+        setReason(wordsOf(problem));
+        setForm("keys");
+      },
+    );
+  }, [isAway]);
   const body = useFadeOn<HTMLDivElement>(view, "translateY(14px)", 380);
   function backToKeys(why: string) {
     setReason(why);
+    setForm("keys");
     setCode("");
   }
   const light = isLeaving ? "needs" : view === "wait" ? "working" : "idle";
@@ -143,6 +110,7 @@ export function Door({ isAway, isLeaving }: { isAway: boolean; isLeaving: boolea
         <Word height={20} />
         <div className="doorbody" ref={body}>
           {view === "away" && <Away />}
+          {view === "first" && <First onSet={backToKeys} />}
           {view === "keys" && <Keys reason={reason} onWait={setCode} />}
           {view === "wait" && (
             <Waiting

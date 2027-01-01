@@ -10,7 +10,14 @@ from aiohttp import web
 from ghost.app.access import cookies, devices, init_data, names, password
 from ghost.app.access.lockout import network_of
 from ghost.app.context import CONTEXT, Context, body_of, text_of
-from ghost.app.errors import LOCKED, OLD_TELEGRAM, WRONG_KEYS, AppError
+from ghost.app.errors import (
+    INVALID,
+    LOCKED,
+    OLD_TELEGRAM,
+    PASSWORD_SET,
+    WRONG_KEYS,
+    AppError,
+)
 from ghost.bot.alerts.buttons import open_button
 from ghost.bot.callbacks import KnockCb
 from ghost.bot.formatting import esc
@@ -90,6 +97,15 @@ async def _announce(context: Context, knock: devices.Knock) -> None:
     )
 
 
+def _let_in(context: Context, request: web.Request, *, is_framed: bool) -> web.Response:
+    """Signs in the Telegram app this request came from."""
+    name = names.of(request.headers.get("User-Agent", ""), is_telegram=True)
+    response = web.json_response({"state": "allowed"})
+    token = devices.sign_in(context.paths, name)
+    cookies.give_session(response, token, is_framed=is_framed)
+    return response
+
+
 @routes.post("/api/door/keys")
 async def keys(request: web.Request) -> web.Response:
     context, body = request.app[CONTEXT], await body_of(request)
@@ -102,17 +118,39 @@ async def keys(request: web.Request) -> web.Response:
     if is_telegram:
         await _check_telegram(context, address, proof)
     await _check_password(context, address, login, secret, is_telegram=is_telegram)
-    name = names.of(request.headers.get("User-Agent", ""), is_telegram=is_telegram)
     if is_telegram:
-        response = web.json_response({"state": "allowed"})
-        token = devices.sign_in(context.paths, name)
-        is_framed = body.get("is_framed") is True
-        cookies.give_session(response, token, is_framed=is_framed)
-        return response
+        return _let_in(context, request, is_framed=body.get("is_framed") is True)
+    name = names.of(request.headers.get("User-Agent", ""), is_telegram=False)
     knock, token = devices.knock(context.paths, name)
     await _announce(context, knock)
     response = web.json_response({"state": "waiting", "code": knock.code})
     cookies.give_knock(response, token)
+    return response
+
+
+@routes.post("/api/door/first")
+async def first(request: web.Request) -> web.Response:
+    """The owner chooses the password, in their Telegram and only while none is set."""
+    context, body = request.app[CONTEXT], await body_of(request)
+    proof = text_of(body, "init_data", init_data.MAX_CHARS, needed=False)
+    address, file = address_of(request), context.settings.APP_FILE
+    if wait := context.lockout.wait(address, is_owner_telegram=bool(proof)):
+        raise AppError(LOCKED, retry_after=wait)
+    await _check_telegram(context, address, proof)
+    if "password" not in body:
+        return web.json_response({"is_free": not password.is_set(file)})
+    login = text_of(body, "login", password.MAX_LOGIN).strip()
+    secret = text_of(body, "password", password.MAX_LENGTH)
+    if password.problem(login, secret):
+        raise AppError(INVALID)
+    async with context.password_turn:
+        if password.is_set(file):
+            raise AppError(PASSWORD_SET)
+        await asyncio.to_thread(password.save_first, file, login, secret)
+    devices.sign_out(context.paths)
+    response = _let_in(context, request, is_framed=body.get("is_framed") is True)
+    name = names.of(request.headers.get("User-Agent", ""), is_telegram=True)
+    await tell(context, t("app.first", name=esc(name)), open_button(context.settings))
     return response
 
 

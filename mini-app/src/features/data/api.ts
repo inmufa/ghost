@@ -5,6 +5,7 @@ export const CODE = {
   BROKEN: 1000,
   SIGNED_OUT: 2000,
   WRONG_KEYS: 2001,
+  PASSWORD_SET: 2006,
   GONE: 3000,
   NO_MEMORY: 3003,
 };

@@ -3,16 +3,31 @@ import { connect } from "@/features/data/live";
 import { telegram } from "@/lib/telegram";
 
 const ASK_MS = 2000;
+export const MIN_LENGTH = 14;
 
 type Pass = { state: "allowed" } | { state: "waiting"; code: string };
+
+const proof = () => ({
+  init_data: telegram()?.initData ?? "",
+  is_framed: window.parent !== window,
+});
+
+/** True only inside the owner's Telegram while Ghost has no password yet. */
+export async function isFree() {
+  if (!telegram()) return false;
+  return (await post<{ is_free: boolean }>("/api/door/first", proof())).is_free;
+}
+export async function chooseFirst(login: string, password: string) {
+  await post<Pass>("/api/door/first", { login, password, ...proof() });
+  await connect();
+}
 
 /** The number to compare when another device has to say yes, or null when the way is open. */
 export async function signIn(login: string, password: string): Promise<string | null> {
   const pass = await post<Pass>("/api/door/keys", {
     login,
     password,
-    init_data: telegram()?.initData ?? "",
-    is_framed: window.parent !== window,
+    ...proof(),
   });
   if (pass.state === "waiting") return pass.code;
   await connect();
@@ -21,6 +36,8 @@ export async function signIn(login: string, password: string): Promise<string | 
 
 export const isWrongKeys = (error: unknown) =>
   error instanceof ApiError && error.code === CODE.WRONG_KEYS;
+export const isAlreadySet = (error: unknown) =>
+  error instanceof ApiError && error.code === CODE.PASSWORD_SET;
 export const wordsOf = (error: unknown) =>
   error instanceof ApiError ? error.message : "Something broke. Try again.";
 

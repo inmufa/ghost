@@ -4,10 +4,11 @@ import base64
 import hashlib
 import hmac
 import json
+import os
 import secrets
 from pathlib import Path
 
-from ghost.app.errors import NO_PASSWORD, AppError
+from ghost.app.errors import NO_PASSWORD, PASSWORD_SET, AppError
 
 MIN_LENGTH = 14
 MAX_LENGTH = 256
@@ -31,7 +32,12 @@ def problem(login: str, password: str) -> str:
     return ""
 
 
-def save(file: Path, login: str, password: str) -> None:
+def is_set(file: Path) -> bool:
+    """A file that cannot be read still counts: only a missing one is free to choose."""
+    return os.path.lexists(file)
+
+
+def _stage(file: Path, login: str, password: str) -> Path:
     salt = secrets.token_bytes(SALT_BYTES)
     body = {
         "login": login,
@@ -44,7 +50,22 @@ def save(file: Path, login: str, password: str) -> None:
     staging.unlink(missing_ok=True)
     staging.touch(mode=PRIVATE)
     staging.write_text(json.dumps(body))
-    staging.replace(file)
+    return staging
+
+
+def save(file: Path, login: str, password: str) -> None:
+    _stage(file, login, password).replace(file)
+
+
+def save_first(file: Path, login: str, password: str) -> None:
+    """Never writes over a password that is there, however it got there."""
+    staging = _stage(file, login, password)
+    try:
+        os.link(staging, file)
+    except FileExistsError as error:
+        raise AppError(PASSWORD_SET) from error
+    finally:
+        staging.unlink(missing_ok=True)
 
 
 def is_right(file: Path, login: str, password: str) -> bool:
