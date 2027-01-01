@@ -31,6 +31,11 @@ class Settings(BaseSettings):
     MIN_FREE_MB_FOR_ASR: int = 900
     MAX_VOICE_SECONDS: int = 120
 
+    APP_URL: str = ""
+    APP_PORT: int = 8765
+    APP_FILE: Path = CONFIG_DIR / "app.json"
+    APP_PAGES: Path = ROOT / "mini-app" / "dist"
+
     TG_ENV_FILE: Path = Path.home() / ".config" / "telegram" / ".env"
     TG_SESSION: Path = Path.home() / ".config" / "telegram" / "session"
 

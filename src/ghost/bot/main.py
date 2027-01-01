@@ -9,6 +9,8 @@ from aiogram.client.default import DefaultBotProperties
 from aiogram.enums import ParseMode
 from aiogram.types import BotCommand
 
+from ghost.app.context import Context
+from ghost.app.server import serve
 from ghost.bot import progress, topics
 from ghost.bot.delivery import delivery_loop
 from ghost.bot.handlers import build_router
@@ -84,23 +86,24 @@ async def run() -> None:
     await bot.set_my_commands(COMMANDS)
     await topics.setup(bot, paths)
     progress.resume(bot, paths)
-    delivery = asyncio.create_task(
-        supervise(
-            "delivery", lambda: delivery_loop(bot, settings, paths), bot, settings
-        )
-    )
-    waiting = asyncio.create_task(
-        supervise("waits", lambda: wait_loop(bot, settings, paths), bot, settings)
-    )
-    windows = asyncio.create_task(
-        supervise("windows", lambda: mirror_loop(bot, settings, paths), bot, settings)
-    )
+    loops = {
+        "delivery": lambda: delivery_loop(bot, settings, paths),
+        "waits": lambda: wait_loop(bot, settings, paths),
+        "windows": lambda: mirror_loop(bot, settings, paths),
+    }
+    if settings.APP_URL:
+        context = Context(bot, settings, paths, registry)
+        loops["app"] = lambda: serve(context)
+    running = [
+        asyncio.create_task(supervise(name, loop, bot, settings))
+        for name, loop in loops.items()
+    ]
     try:
         await dispatcher.start_polling(
             bot, allowed_updates=dispatcher.resolve_used_update_types()
         )
     finally:
-        delivery.cancel()
-        waiting.cancel()
-        windows.cancel()
+        for task in running:
+            task.cancel()
+        await asyncio.gather(*running, return_exceptions=True)
         await bot.session.close()

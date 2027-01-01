@@ -7,7 +7,7 @@ from aiogram import Bot
 from aiogram.exceptions import TelegramAPIError
 from aiogram.types import Message, ReactionTypeEmoji
 
-from ghost import control, files, inbox, intent, runner, slots, suggestions
+from ghost import control, files, inbox, intent, runner, slots, suggestions, talk
 from ghost.bot import heard, topics
 from ghost.bot.formatting import esc
 from ghost.bot.progress import tag, track
@@ -168,6 +168,7 @@ async def submit(
     same_place = topics.of_message(message) == topics.of(paths, slot)
     if not same_place:
         await _point_to_topic(message, paths, slot)
+    talk.add(paths, slot, "me", transcript["text"] if transcript else text)
     entry = {
         "text": control.stamp(with_quote(message, text), message.date.timestamp()),
         "project": project,

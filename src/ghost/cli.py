@@ -28,10 +28,12 @@ from ghost import (
     service,
     slots,
     suggestions,
+    talk,
     tg_bridge,
     transcripts,
     venice,
 )
+from ghost.app import web_login
 from ghost.bot.topics import link
 from ghost.paths import StatePaths
 from ghost.projects import load_projects
@@ -168,6 +170,7 @@ def cmd_run(app: App, args: argparse.Namespace) -> int:
             payload["allow_push"] = True
         key = runner.launch(app.paths, payload, item.slug).stem
         print(f"started: {item.slug} {link(app.paths, item.slug)}".strip())
+    talk.add(app.paths, item.slug, "me", text)
     return _wait(app, key) if args.wait else 0
 
 
@@ -376,6 +379,11 @@ def cmd_setup(_app: App, _args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_web_login(app: App, _args: argparse.Namespace) -> int:
+    print(web_login.ask(app.settings, app.paths))
+    return 0
+
+
 def cmd_venice(app: App, _args: argparse.Namespace) -> int:
     """Ask for the Venice key without showing it, check it, keep it private."""
     key = getpass.getpass("Venice API key (hidden): ").strip()
@@ -508,6 +516,7 @@ def parser() -> argparse.ArgumentParser:
     for name, func, text in (
         ("limits", cmd_limits, "usage limits and what they allow"),
         ("setup", cmd_setup, "enter the Telegram bot token"),
+        ("web-login", cmd_web_login, "set the login and password of the app"),
         ("venice", cmd_venice, "enter the Venice AI key for /venice"),
         ("install", cmd_install, "run the bot always, from login"),
     ):

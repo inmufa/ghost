@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from ghost import keys
+from ghost import keys, talk
 from ghost.paths import StatePaths
 
 NOISE_PREFIXES = ("Permission allow rule", "Warning: no stdin")
@@ -31,6 +31,8 @@ def put(
     staging = target.with_suffix(".tmp")
     staging.write_text(body)
     staging.rename(target)
+    if slot:
+        talk.add(paths, slot, "ghost", body)
     return target
 
 

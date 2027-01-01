@@ -1,0 +1,37 @@
+TEXTS = {
+    "app.error.1000": "Something broke. Try again.",
+    "app.error.1001": "This request is not right.",
+    "app.error.1002": "Not found.",
+    "app.error.1003": "Not allowed.",
+    "app.error.1004": "This is too big. 25 MB is the most.",
+    "app.error.2000": "Sign in again.",
+    "app.error.2001": "The login or the password is wrong.",
+    "app.error.2002": "Too many wrong tries. Wait 15 minutes.",
+    "app.error.2003": "Open Ghost from your own Telegram.",
+    "app.error.2004": "Close Ghost and open it from Telegram again.",
+    "app.error.2005": "No password is set yet. Run ghost web-login on the computer.",
+    "app.error.3000": "This is already handled.",
+    "app.error.3001": "This task still has unfinished work.",
+    "app.error.3002": "No words were heard. Try again.",
+    "app.error.3003": "Not enough free memory to listen right now. Write it instead.",
+    "app.error.3004": "This recording is too long. 2 minutes is the most.",
+    "app.knock.first": (
+        "<b>{name}</b> wants to sign in to Ghost.\n"
+        "Number on its screen: <b>{code}</b>\n"
+        "Allow it only if you see the same number there."
+    ),
+    "app.knock.next": (
+        "<b>{name}</b> wants to sign in to Ghost. Number on its screen: "
+        "<b>{code}</b>\nOpen Ghost to allow it."
+    ),
+    "app.knock.allow": "Allow",
+    "app.knock.refuse": "No",
+    "app.knock.allowed": "Allowed.",
+    "app.knock.refused": "Refused.",
+    "app.knock.old": "This request is over.",
+    "app.open": "Open Ghost",
+    "app.locked": (
+        "Sign-in to Ghost is locked for 15 minutes: too many wrong tries"
+        " from {address}. Devices that are signed in keep working."
+    ),
+}

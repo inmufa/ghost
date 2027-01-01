@@ -73,3 +73,8 @@ class PadCb(CallbackData, prefix="pad"):
 class SessionCb(CallbackData, prefix="ses"):
     action: str
     slot: str
+
+
+class KnockCb(CallbackData, prefix="knock"):
+    action: str
+    key: str

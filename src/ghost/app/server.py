@@ -1,0 +1,35 @@
+"""The web server of the app: on this machine only, nginx gives it its address."""
+
+import asyncio
+
+from aiohttp import web
+
+from ghost.app import door, guard, pages
+from ghost.app.context import CONTEXT, Context
+
+HOST = "127.0.0.1"
+MAX_BODY = 256 * 1024
+GOODBYE_SECONDS = 2
+
+
+def build(context: Context) -> web.Application:
+    app = web.Application(
+        middlewares=[guard.explain, guard.check], client_max_size=MAX_BODY
+    )
+    app[CONTEXT] = context
+    app.on_response_prepare.append(guard.add_headers)
+    for part in (door, pages):
+        app.add_routes(part.routes)
+    return app
+
+
+async def serve(context: Context) -> None:
+    runner = web.AppRunner(
+        build(context), access_log=None, shutdown_timeout=GOODBYE_SECONDS
+    )
+    await runner.setup()
+    try:
+        await web.TCPSite(runner, HOST, context.settings.APP_PORT).start()
+        await asyncio.Event().wait()
+    finally:
+        await runner.cleanup()
