@@ -4,7 +4,7 @@ import asyncio
 import logging
 
 from aiogram.exceptions import TelegramAPIError
-from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
+from aiogram.types import InlineKeyboardButton
 from aiohttp import web
 
 from ghost.app.access import cookies, devices, init_data, names, password
@@ -21,6 +21,7 @@ from ghost.app.errors import (
 from ghost.bot.alerts.buttons import open_button
 from ghost.bot.callbacks import KnockCb
 from ghost.bot.formatting import esc
+from ghost.bot.keyboards import side_by_side
 from ghost.locales import t
 
 log = logging.getLogger(__name__)
@@ -33,10 +34,9 @@ def address_of(request: web.Request) -> str:
 
 
 async def tell(context: Context, text: str, *buttons: InlineKeyboardButton) -> None:
-    keyboard = InlineKeyboardMarkup(inline_keyboard=[list(buttons)])
     try:
         await context.bot.send_message(
-            context.settings.REPORT_CHAT_ID, text, reply_markup=keyboard
+            context.settings.REPORT_CHAT_ID, text, reply_markup=side_by_side(buttons)
         )
     except (TelegramAPIError, OSError) as error:
         log.warning("the owner was not told: %s", type(error).__name__)

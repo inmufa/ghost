@@ -14,6 +14,12 @@ interface Of<K extends Need["kind"]> {
   answer: Answer;
 }
 
+/** Answers as short as a number stand in even rows, up to five in each. */
+function inRow(options: string[]) {
+  if (options.some((option) => option.length > 5)) return undefined;
+  return Math.ceil(options.length / Math.ceil(options.length / 5));
+}
+
 function Question({ need, answer }: Of<"question">) {
   const [text, setText] = useState("");
   function onSubmit(e: SyntheticEvent) {
@@ -22,7 +28,7 @@ function Question({ need, answer }: Of<"question">) {
   }
   return (
     <>
-      <div className="choices">
+      <div className="choices" data-row={inRow(need.options)}>
         {need.options.map((option) => (
           <button key={option} className="go in" onClick={() => void answer(true, option)}>
             {option}

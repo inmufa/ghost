@@ -87,6 +87,24 @@
   flex: 1 1 auto;
   padding: 8px 18px;
 }
+.choices[data-row] {
+  display: grid;
+}
+.choices[data-row="2"] {
+  grid-template-columns: repeat(2, 1fr);
+}
+.choices[data-row="3"] {
+  grid-template-columns: repeat(3, 1fr);
+}
+.choices[data-row="4"] {
+  grid-template-columns: repeat(4, 1fr);
+}
+.choices[data-row="5"] {
+  grid-template-columns: repeat(5, 1fr);
+}
+.choices[data-row] .go {
+  padding-inline: 4px;
+}
 .own {
   display: flex;
   height: 46px;
