@@ -1,0 +1,229 @@
+/* Tasks, the cards that wait for the owner, and the settings. */
+.rows {
+  margin-top: 10px;
+}
+.row {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  width: 100%;
+  min-height: 66px;
+  padding: 9px 14px 10px 12px;
+  border-radius: 33px;
+}
+.row span {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 1px;
+}
+.row b {
+  font-size: 16px;
+}
+:is(.row, .from) :is(b, small) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.row time {
+  align-self: flex-start;
+  margin-top: 4px;
+}
+.row:active {
+  background: var(--s2);
+}
+.row.on {
+  background: var(--s2);
+}
+.nothing {
+  padding: 34px 0;
+  text-align: center;
+  color: var(--t2);
+}
+.need {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  margin-bottom: 10px;
+  padding: 16px;
+  border-radius: 30px;
+  background: var(--sf);
+}
+.need h3 {
+  padding: 0 4px;
+  font-size: 16px;
+  line-height: 1.38;
+  overflow-wrap: anywhere;
+}
+.need .pick {
+  justify-self: start;
+}
+.from {
+  display: flex;
+  gap: 5px;
+  min-width: 0;
+  padding: 0 4px;
+  margin-bottom: -6px;
+  font-size: 14px;
+  color: var(--t2);
+  transition: color 0.2s;
+}
+.from b {
+  color: inherit;
+}
+.from time {
+  margin-left: auto;
+  flex: none;
+}
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.choices .go {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  flex: 1 1 auto;
+  padding: 8px 18px;
+}
+.own {
+  display: flex;
+  height: 46px;
+  padding: 4px;
+  border-radius: 23px;
+  background: var(--bg);
+}
+.own input {
+  flex: 1;
+  min-width: 0;
+  padding: 0 14px;
+  font-size: 16px;
+}
+.own .rnd {
+  width: 38px;
+  height: 38px;
+}
+.need .letter {
+  border-radius: 22px;
+  background: var(--bg);
+  font-size: 15px;
+}
+.need .grow:after,
+.need .grow textarea {
+  padding: 12px 16px;
+}
+.changes {
+  padding-bottom: 10px;
+}
+.changes li {
+  position: relative;
+  padding: 3px 4px 3px 24px;
+  color: var(--t2);
+}
+.changes li:before {
+  content: "";
+  position: absolute;
+  left: 7px;
+  top: 12px;
+  width: 8px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--t2);
+}
+
+.part {
+  margin: 20px 0 8px;
+  padding-left: 12px;
+  font-size: 14px;
+  color: var(--t2);
+}
+.title + .part {
+  margin-top: 0;
+}
+.lines {
+  padding: 5px;
+  border-radius: 31px;
+  background: var(--sf);
+}
+.lines > button,
+.lines li > button,
+.line {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 52px;
+  padding: 6px 12px 6px 14px;
+  border-radius: 26px;
+  font-size: 16px;
+}
+.lines > button:active {
+  background: var(--s2);
+}
+.lines span {
+  flex: 1;
+  min-width: 0;
+}
+.lines span small {
+  display: block;
+}
+.choice {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--t2);
+}
+.meters {
+  display: grid;
+  gap: 16px;
+  padding: 16px 18px 17px;
+}
+.meter {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px 12px;
+}
+.meter b {
+  font-size: 16px;
+}
+.track,
+.meter small {
+  grid-column: 1/-1;
+}
+.meter small {
+  margin-top: -2px;
+}
+.track {
+  height: 10px;
+  overflow: hidden;
+  border-radius: 5px;
+  background: var(--s3);
+}
+.track:before {
+  content: "";
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(180deg, var(--bone-a), var(--bone-b));
+  transform: translateX(calc((var(--left) - 1) * 100%));
+  animation: fill 0.8s var(--go);
+  transition: transform 0.6s var(--go);
+}
+.track.high:before {
+  background: var(--red);
+}
+@keyframes fill {
+  from {
+    transform: translateX(-100%);
+  }
+}
+@media (hover: hover) {
+  .row:not(.on):hover,
+  .lines > button:hover,
+  .lines li > button:hover {
+    background: color-mix(in srgb, var(--s2) 62%, transparent);
+  }
+  .from:hover {
+    color: var(--ink);
+  }
+}

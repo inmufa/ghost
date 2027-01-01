@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"
+    />
+    <script>
+      // Phones draw the app 12% larger. The layout itself needs at least 348px.
+      if (matchMedia("(pointer: coarse)").matches && screen.width < 500) {
+        const width = Math.min(screen.width, Math.max(348, Math.round(screen.width / 1.12)));
+        const scale = screen.width / width;
+        document.querySelector("meta[name=viewport]").content =
+          `width=${width}, initial-scale=${scale}, minimum-scale=${scale}, maximum-scale=${scale}, user-scalable=no, viewport-fit=cover`;
+      }
+    </script>
+    <title>Ghost</title>
+    <style>
+      #splash {
+        position: fixed;
+        inset: 0;
+        z-index: 100;
+        display: grid;
+        place-content: center;
+        background: #fff;
+        transition: opacity 0.42s;
+      }
+      body[data-theme="dark"] #splash {
+        background: #000;
+      }
+      #splash path {
+        fill: #000;
+      }
+      body[data-theme="dark"] #splash path {
+        fill: #e6e3dc;
+      }
+      #splash polygon {
+        fill: #ff4d2e;
+      }
+      #splash svg {
+        animation: arrive 0.6s cubic-bezier(0.23, 1, 0.32, 1) both;
+        transition: transform 0.5s cubic-bezier(0.23, 1, 0.32, 1);
+      }
+      /* The visor opens from its middle, like a light that is switched on. */
+      #splash .slit {
+        transform-origin: 60px 52px;
+        animation: slit 0.5s cubic-bezier(0.32, 0.72, 0, 1) 0.34s both;
+      }
+      #splash.out {
+        opacity: 0;
+        pointer-events: none;
+      }
+      #splash.out svg {
+        transform: scale(1.12);
+      }
+      @keyframes arrive {
+        from {
+          opacity: 0;
+          transform: translateY(10px);
+        }
+      }
+      @keyframes slit {
+        from {
+          transform: scaleX(0);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #splash * {
+          animation: none !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <script>
+      // Runs before the first paint, so a dark app never flashes white.
+      try {
+        var t = localStorage.getItem("ghost-theme");
+        var isDark =
+          t === null ||
+          t === "dark" ||
+          (t === "system" && matchMedia("(prefers-color-scheme:dark)").matches);
+        document.body.dataset.theme = isDark ? "dark" : "light";
+      } catch {}
+    </script>
+    <div id="splash" aria-hidden="true">
+      <svg width="120" height="120" viewBox="14 15 92 92">
+        <mask id="splash-cut" maskUnits="userSpaceOnUse" x="0" y="0" width="120" height="120">
+          <rect width="120" height="120" fill="#fff" />
+          <polygon points="42,48 78,48 82,52 78,56 42,56 38,52" style="fill: #000" />
+        </mask>
+        <path
+          mask="url(#splash-cut)"
+          d="M28 50A32 32 0 0 1 92 50L92 92L81.33 106L70.67 92L60 106L49.33 92L38.67 106L28 92Z"
+        />
+        <polygon class="slit" points="42,48 78,48 82,52 78,56 42,56 38,52" />
+      </svg>
+    </div>
+    <script>
+      // Telegram covers the page until it hears "ready".
+      try {
+        if (window.TelegramWebviewProxy)
+          window.TelegramWebviewProxy.postEvent("web_app_ready", "{}");
+        else if (window.parent !== window)
+          window.parent.postMessage(
+            JSON.stringify({ eventType: "web_app_ready", eventData: "" }),
+            "https://web.telegram.org",
+          );
+      } catch {}
+    </script>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

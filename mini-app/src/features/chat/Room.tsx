@@ -1,0 +1,158 @@
+import { Fragment, useLayoutEffect, useRef, useState } from "react";
+import { Mark, Visor } from "@/features/brand/Mark";
+import { Word } from "@/features/brand/Word";
+import { Composer } from "@/features/chat/Composer";
+import { RoomMenu } from "@/features/chat/RoomMenu";
+import { Said } from "@/features/chat/Said";
+import { Working } from "@/features/chat/Working";
+import { send, useLight, useTask } from "@/features/data/store";
+import type { Message, Task } from "@/features/data/types";
+import { Needs } from "@/features/needs/Needs";
+import { closePage } from "@/features/shell/app-store";
+import { useMenu } from "@/features/shell/useMenu";
+import { dayOf } from "@/lib/time";
+import { Icon } from "@/ui/Icon";
+import { isCalm, usePresence } from "@/ui/motion";
+import { useWide } from "@/ui/useWide";
+
+const NEAR = 120;
+const IDEAS = ["What is going on?", "What needs me?", "How much of the limit is left?"];
+
+/** Keeps the list at its end while the owner reads there, and leaves it alone otherwise. */
+function useEnd(last: Message | undefined) {
+  const list = useRef<HTMLDivElement>(null);
+  const isNear = useRef(true);
+  const [isAway, setAway] = useState(false);
+  const toEnd = (isSmooth = true) =>
+    list.current?.scrollTo({
+      top: list.current.scrollHeight,
+      behavior: isSmooth && !isCalm() ? "smooth" : "auto",
+    });
+  useLayoutEffect(() => {
+    const el = list.current;
+    if (!el) return;
+    toEnd(false);
+    // Folds and a growing field change the height little by little.
+    const sizes = new ResizeObserver(() => isNear.current && toEnd(false));
+    sizes.observe(el.firstElementChild!);
+    sizes.observe(el);
+    return () => sizes.disconnect();
+  }, []);
+  useLayoutEffect(() => {
+    if (last?.from === "me") isNear.current = true;
+    if (isNear.current) toEnd();
+  }, [last]);
+  function onScroll() {
+    const el = list.current!;
+    isNear.current = el.scrollHeight - el.scrollTop - el.clientHeight < NEAR;
+    setAway(!isNear.current);
+  }
+  return { list, isAway, toEnd, onScroll };
+}
+
+function Empty({ task }: { task: Task }) {
+  return (
+    <div className="empty">
+      <Mark light="idle" size={92} />
+      <h2>What should I do?</h2>
+      {task.id === "ghost" && (
+        <div className="ideas">
+          {IDEAS.map((idea) => (
+            <button key={idea} className="chip" onClick={() => send(task.id, idea)}>
+              {idea}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Head({ task, isPage }: { task: Task; isPage: boolean }) {
+  const menu = useMenu();
+  const light = useLight(task.id);
+  const isWideNow = useWide();
+  const dots = (
+    <button
+      className="rnd clear"
+      aria-label="More"
+      aria-haspopup="menu"
+      onClick={(e) => menu.open(e.currentTarget)}
+    >
+      <Icon name="dots" size={22} />
+    </button>
+  );
+  if (!isPage && !isWideNow) {
+    return (
+      <header className="crest">
+        <button aria-haspopup="menu" onClick={(e) => menu.open(e.currentTarget)}>
+          <Mark light={light} size={30} />
+          <Word height={13} />
+        </button>
+        <RoomMenu task={task} menu={menu} />
+      </header>
+    );
+  }
+  return (
+    <header className="rhead">
+      {isPage && (
+        <button className="rnd clear" aria-label="Back" onClick={closePage}>
+          <span className="turned">
+            <Icon name="down" size={22} />
+          </span>
+        </button>
+      )}
+      <div className="rname">
+        <h1>{task.id === "ghost" ? "Main chat" : task.name}</h1>
+        <small>
+          <Visor light={light} />
+          <span>{task.folder}</span>
+        </small>
+      </div>
+      {dots}
+      <RoomMenu task={task} menu={menu} />
+    </header>
+  );
+}
+
+/** The chat of one session: Ghost itself or a task. */
+export function Room({ id, isPage = false }: { id: string; isPage?: boolean }) {
+  const task = useTask(id);
+  const isWideNow = useWide();
+  const messages = task?.messages ?? [];
+  const { list, isAway, toEnd, onScroll } = useEnd(messages.at(-1));
+  // A closed task stays on the screen without its data while the page slides away.
+  const [shown] = usePresence(task ?? null, 600);
+  if (!shown) return null;
+  return (
+    <section className={isPage ? "room page" : "room"} data-lift aria-label={shown.name}>
+      <div className="talk" data-end ref={list} onScroll={onScroll}>
+        <div className="lane">
+          {shown.messages.length === 0 && !shown.isWorking && <Empty task={shown} />}
+          {shown.messages.map((m, i) => {
+            const day = dayOf(m.at);
+            const before = shown.messages[i - 1];
+            return (
+              <Fragment key={m.id}>
+                {(!before || dayOf(before.at) !== day) && <p className="day">{day}</p>}
+                <Said message={m} />
+              </Fragment>
+            );
+          })}
+          {!isWideNow && isPage && <Needs task={id} />}
+          <Working task={shown} />
+        </div>
+      </div>
+      <Head task={shown} isPage={isPage} />
+      <button
+        className={isAway ? "rnd clear toend on" : "rnd clear toend"}
+        aria-label="To the newest message"
+        inert={!isAway}
+        onClick={() => toEnd()}
+      >
+        <Icon name="down" size={22} />
+      </button>
+      <Composer key={id} id={id} name={shown.name} isWorking={shown.isWorking} />
+    </section>
+  );
+}

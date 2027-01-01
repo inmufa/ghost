@@ -36,4 +36,6 @@ One app for the owner only, in two shapes: a Telegram Mini App on the phone and 
 - `mini-app/` was started from `~/projects/rigmate/mini-app` (shell, ui, lib). Styles are rewritten as one small set for Ghost; only the tokens, the spring and the dock are kept from Rigmate.
 - One app, two layouts: under 1000 px the dock and sliding pages, from 1000 px three columns (tasks, chat, needs you).
 - Dependencies: react, react-dom, zustand. No Tailwind, no router, no markdown package.
-- Parts to write: `features/brand/Mark.tsx` (mark with the visor as state light), `features/chat/` (Room, Composer, Answer with a folded "Details", small markdown), `features/tasks/`, `features/needs/` (question, suggestion, allow, push, draft), `features/you/`, `features/door/` (login, then "Allow in Telegram"), `lib/sample.ts` until the API exists.
+- Status: step 1 (design) is built and runs on sample data only. `features/data/sample.ts` and the timers in `features/data/store.ts` are what the API replaces; the screens only use the store.
+- Preview: `cd mini-app && npm run dev`, then `http://127.0.0.1:5190/` (computer), `/phone.html` (iPhone frame), `/?door` (sign-in; any login with a password of 14+ characters passes in the sample).
+- Red means "needs you" or "working", never a plain highlight. A task that works and waits at the same time shows that it waits.

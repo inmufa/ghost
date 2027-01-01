@@ -1,0 +1,243 @@
+/* Buttons, pills and fields. Everything that can be pressed is round. */
+.clear {
+  background: var(--gfill);
+  -webkit-backdrop-filter: blur(18px) saturate(1.6);
+  backdrop-filter: blur(18px) saturate(1.6);
+  box-shadow:
+    inset 0 1px 0 var(--grim),
+    inset 0 0 0 0.5px var(--gedge),
+    0 8px 24px -10px var(--drop);
+}
+.rnd {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+}
+.rnd,
+.go,
+.chip,
+.pick,
+.tiny,
+.row,
+.lines button {
+  transition:
+    transform 0.18s var(--soft),
+    background 0.2s,
+    color 0.2s,
+    opacity 0.2s,
+    filter 0.2s;
+}
+:is(.rnd, .go, .chip, .pick, .tiny):active {
+  transform: scale(0.94);
+}
+.pop {
+  display: grid;
+  animation: pop 0.26s var(--spring);
+}
+/* The glossy one: bone in the dark, black in the light. */
+.go,
+.rnd.main.up,
+.rnd.main.stop {
+  background: linear-gradient(180deg, var(--bone-a), var(--bone-b));
+  color: var(--on);
+  box-shadow:
+    inset 0 1px 0 var(--gloss),
+    inset 0 -6px 12px -8px var(--gloss),
+    0 6px 16px -8px var(--drop);
+}
+.go {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 20px;
+  border-radius: 22px;
+  font-weight: 600;
+  text-align: center;
+}
+.go.wide {
+  width: 100%;
+  min-height: 52px;
+  border-radius: 26px;
+  font-size: 17px;
+}
+.go.in {
+  background: var(--s2);
+  color: var(--ink);
+  box-shadow: none;
+}
+.go.danger {
+  background: linear-gradient(180deg, #ff6a4f, #e5371a);
+  color: #000;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255/0.4),
+    0 6px 16px -8px var(--drop);
+}
+:is(.go, .rnd):disabled {
+  opacity: 0.35;
+}
+.chip {
+  position: relative;
+  height: 38px;
+  padding: 0 16px;
+  border-radius: 19px;
+  background: var(--s2);
+  font-weight: 600;
+  font-size: 14px;
+  white-space: nowrap;
+}
+.chip[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--bg);
+}
+.pick {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 32px;
+  padding: 0 11px 0 14px;
+  border-radius: 16px;
+  background: var(--s2);
+  font-size: 13px;
+  font-weight: 600;
+}
+.pick .ic {
+  transition: transform 0.3s var(--go);
+}
+.pick[aria-expanded="true"] .ic {
+  transform: rotate(180deg);
+}
+.tiny {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-width: 32px;
+  height: 32px;
+  border-radius: 16px;
+  color: var(--t2);
+}
+/* Small to look at, full size to touch. */
+:is(.chip, .pick, .tiny):after {
+  content: "";
+  position: absolute;
+  inset: -6px 0;
+}
+.field,
+.letter {
+  width: 100%;
+  border-radius: 26px;
+  background: var(--s2);
+  font-size: 16px;
+}
+.field {
+  height: 52px;
+  padding: 0 22px;
+}
+.field,
+.find,
+.letter,
+.own {
+  box-shadow: inset 0 0 0 1.5px transparent;
+  transition: box-shadow 0.2s;
+}
+:is(.find, .letter, .own):focus-within,
+.field:focus {
+  box-shadow: inset 0 0 0 1.5px var(--t2);
+}
+/* A field as tall as its text: a hidden copy of the text gives the height. */
+.grow {
+  display: grid;
+}
+.grow:after {
+  content: attr(data-text) " ";
+  visibility: hidden;
+  white-space: pre-wrap;
+}
+.grow:after,
+.grow textarea {
+  grid-area: 1/1;
+  padding: 14px 20px;
+  font: inherit;
+  line-height: 1.4;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.find {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 46px;
+  padding: 0 18px;
+  border-radius: 23px;
+  background: var(--sf);
+  color: var(--t2);
+  cursor: text;
+}
+.find input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  font-size: 16px;
+  color: var(--ink);
+}
+.flick {
+  flex: none;
+  width: 52px;
+  height: 32px;
+  border-radius: 16px;
+  background: var(--s3);
+  position: relative;
+  transition: background 0.26s;
+}
+.flick:after {
+  content: "";
+  position: absolute;
+  left: 3px;
+  top: 3px;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 2px 6px #0004;
+  transition:
+    transform 0.3s var(--spring),
+    background 0.26s;
+}
+[aria-checked="true"] .flick {
+  background: var(--ink);
+}
+[aria-checked="true"] .flick:after {
+  transform: translateX(20px);
+  background: var(--bg);
+}
+@media (hover: hover) {
+  :is(.go, .rnd.main.up, .rnd.main.stop):hover:not(:disabled) {
+    filter: brightness(1.12);
+  }
+  body[data-theme="light"] .go:not(.in, .danger):hover:not(:disabled) {
+    filter: brightness(1.5);
+  }
+  .go.in:hover,
+  .pick:hover,
+  .chip:not([aria-pressed="true"]):hover {
+    background: var(--s3);
+    filter: none;
+  }
+  .tiny:hover {
+    background: var(--s2);
+    color: var(--ink);
+  }
+  .rnd:not(.main, .clear):hover,
+  .rnd.main.mic:hover {
+    background: var(--s2);
+  }
+  .rnd.clear:hover {
+    background: var(--s2);
+  }
+}

@@ -1,0 +1,71 @@
+/* The mark. Its visor is the state light: still, sweeping, bright. */
+.ghost {
+  flex: none;
+  display: block;
+  overflow: visible;
+}
+.bone-a {
+  stop-color: var(--bone-a);
+}
+.bone-b {
+  stop-color: var(--bone-b);
+}
+.slit,
+.halo,
+.beam {
+  fill: var(--red);
+  transition:
+    opacity 0.4s,
+    fill 0.4s;
+}
+.slit {
+  opacity: 1;
+}
+.halo {
+  stroke: var(--red);
+  stroke-width: 7px;
+  stroke-linejoin: round;
+  opacity: 0;
+  filter: blur(4px);
+}
+.beam {
+  opacity: 0;
+}
+.ghost[data-light="working"] .slit {
+  opacity: 0.24;
+}
+.ghost[data-light="working"] .beam {
+  opacity: 1;
+  animation: sweep 1.05s cubic-bezier(0.5, 0, 0.5, 1) infinite alternate;
+}
+.ghost[data-light="needs"] .halo {
+  opacity: 0.6;
+}
+@keyframes sweep {
+  from {
+    transform: translateX(-15px);
+  }
+  to {
+    transform: translateX(15px);
+  }
+}
+.flat .halo {
+  display: none;
+}
+.visor {
+  width: 30px;
+  height: 10px;
+}
+.visor[data-light="idle"] .slit {
+  fill: var(--t2);
+  opacity: 0.4;
+}
+.word {
+  display: block;
+  width: auto;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ghost[data-light="working"] .slit {
+    opacity: 0.6;
+  }
+}
