@@ -50,6 +50,16 @@ def waiting(paths: StatePaths) -> list[dict]:
     return sorted(_load(paths), key=lambda row: row["due"])
 
 
+def forget(paths: StatePaths, number: int) -> dict | None:
+    """Drop one by its place in the list of `waiting`, counted from 1."""
+    rows = waiting(paths)
+    if not 1 <= number <= len(rows):
+        return None
+    gone = rows.pop(number - 1)
+    _save(paths, rows)
+    return gone
+
+
 def pop_due(paths: StatePaths, now: float | None = None) -> list[dict]:
     moment = time.time() if now is None else now
     rows = _load(paths)

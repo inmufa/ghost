@@ -10,11 +10,11 @@ from typing import NamedTuple
 from aiohttp import web
 
 from ghost import (
+    decisions,
     files,
     offers,
     pending,
     pushes,
-    questions,
     refusals,
     runner,
     suggestions,
@@ -56,14 +56,9 @@ def _launch(context: Context, need: dict, payload: dict | None) -> None:
 def _question(context: Context, need: dict, answer: Answer) -> None:
     if not answer.text:
         raise AppError(INVALID)
-    question = questions.close(context.paths, needs.key_of(need))
-    if question is None:
+    done = decisions.answer(context.paths, needs.key_of(need), answer.text)
+    if done.run is None:
         raise AppError(GONE)
-    slot = slot_of(need["task"])
-    talk.add(context.paths, slot, "ghost", question.text)
-    talk.add(context.paths, slot, "me", answer.text)
-    text = t("ask.followup", question=question.text, answer=answer.text)
-    runner.launch(context.paths, {"source": "bot", "text": text}, question.project)
 
 
 def _offer_key(need: dict, folder_items: list[dict]) -> str:

@@ -229,3 +229,24 @@ def test_the_approval_lasts_one_run(paths, ghost, monkeypatch):
     _, calls = ghost("flat", text="more")
     assert "permissions" not in json.loads(_after(calls[-1]["args"], "--settings"))
     assert not offers.unannounced(paths.refused)
+
+
+def test_only_the_main_chat_hears_what_goes_on(paths, ghost, monkeypatch):
+    monkeypatch.setattr(worker.briefing, "text", lambda *_: "NEWS")
+    saved.create(paths, "trip")
+    _, calls = ghost("trip", text="hi")
+    assert "NEWS" not in calls[-1]["text"]
+    _, calls = ghost("general", text="what's pending?")
+    assert calls[-1]["text"].startswith("NEWS")
+    assert calls[-1]["text"].endswith("what's pending?")
+
+
+def test_the_main_chat_answers_when_the_news_cannot_be_read(paths, ghost, monkeypatch):
+    def broken(*_):
+        msg = "bad file"
+        raise ValueError(msg)
+
+    monkeypatch.setattr(worker.briefing, "text", broken)
+    status, calls = ghost("general", text="what's pending?")
+    assert status == "ok"
+    assert "what's pending?" in calls[-1]["text"]

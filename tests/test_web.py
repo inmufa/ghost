@@ -51,9 +51,9 @@ def test_only_saved_scripts_run(tmp_path, name):
         web.run(tmp_path, tmp_path, name, [])
 
 
-def test_the_main_chat_has_no_browser():
-    flags = claude_cmd.flags(plan_mode=False, router=True)
-    assert flags[flags.index("--disallowedTools") + 1] == "Bash(ghost web *)"
+def test_the_main_chat_has_no_browser(tmp_path):
+    flags = claude_cmd.router_flags([tmp_path])
+    assert "ghost web" not in flags[flags.index("--allowedTools") + 1]
 
 
 def test_the_command_line():

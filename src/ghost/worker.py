@@ -2,6 +2,7 @@
 
 import fcntl
 import json
+import logging
 import os
 import sys
 import time
@@ -14,6 +15,7 @@ from pathlib import Path
 
 from ghost import (
     accounts,
+    briefing,
     chat,
     claude_cmd,
     control,
@@ -45,6 +47,7 @@ from ghost.reminders import TZ
 from ghost.settings import Settings
 from ghost.sharing import chats, gate
 
+log = logging.getLogger(__name__)
 NOT_WORK = "NOT_WORK"
 ROUTER_MODEL = ("opus", "medium")
 PLAN_EFFORT = "medium"
@@ -144,6 +147,13 @@ def _run_settings(job: Job, *, is_bare: bool) -> dict:
     }
 
 
+def _mode_flags(job: Job) -> list[str]:
+    if job.is_router:
+        return claude_cmd.router_flags([job.paths.attachments, job.paths.notes])
+    allow_push = bool(job.payload.get("allow_push"))
+    return claude_cmd.flags(plan_mode=job.is_plan, allow_push=allow_push)
+
+
 def command_for(
     job: Job, session_id: str, engine_: tuple[str, str], *, resume: bool
 ) -> list[str]:
@@ -166,11 +176,7 @@ def command_for(
         if bare
         else prompts.rules(job.settings, job.paths, job.item, job.project),
         mcp_file=mcp_file,
-        mode_flags=claude_cmd.flags(
-            plan_mode=job.is_plan,
-            router=job.is_router,
-            allow_push=bool(job.payload.get("allow_push")),
-        ),
+        mode_flags=_mode_flags(job),
         settings=_run_settings(job, is_bare=bare),
     )
 
@@ -262,7 +268,7 @@ def _in_window(job: Job, session_id: str) -> tuple[str, str, dict]:
         session_id,
         key=job.claimed.stem,
         project=slug,
-        prompt=prompts.message(job.payload),
+        prompt=_informed(job, prompts.message(job.payload)),
         on_waiting=lambda: outbox.put(job.paths, t("live.waiting"), slot=slug),
         on_poll=show_steps,
     )
@@ -289,6 +295,18 @@ def _hold(job: Job) -> None:
     outbox.put(job.paths, t("hold.on", until=clock))
 
 
+def _informed(job: Job, prompt: str) -> str:
+    """The main chat hears what goes on everywhere before the owner's words."""
+    if not job.is_router or job.payload.get("compact"):
+        return prompt
+    try:
+        news = briefing.text(job.settings, job.paths)
+    except (OSError, ValueError, KeyError):
+        log.exception("no briefing for the main chat")
+        return prompt
+    return f"{news}\n\n---\n\nThe owner's message:\n{prompt}"
+
+
 def work(job: Job) -> tuple[str, str, dict]:
     if job.is_plan:
         return _plan(job)
@@ -310,7 +328,7 @@ def work(job: Job) -> tuple[str, str, dict]:
     else:
         seed = chat.seed(job.paths, slug)
         prompt = prompts.opening(job.paths, slug, job.payload, seed)
-    out = execute(job, prompt, session_id, resume=exists)
+    out = execute(job, _informed(job, prompt), session_id, resume=exists)
     if not job.is_router:
         refusals.keep(job.paths, slug, out.denials)
     report, outcome = verdict(out)

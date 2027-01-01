@@ -1,13 +1,12 @@
 from aiogram import Bot, F, Router
 from aiogram.types import CallbackQuery, Message
 
-from ghost import gitinfo, plans, runner, slots
+from ghost import decisions, plans, slots
 from ghost.bot.callbacks import PlanCb
 from ghost.bot.progress import show, track
 from ghost.locales import t
 from ghost.paths import StatePaths
 from ghost.projects import ProjectRegistry
-from ghost.watcher import notice
 
 router = Router(name="plans")
 
@@ -26,28 +25,13 @@ async def run_plan(
     paths: StatePaths,
     registry: ProjectRegistry,
 ) -> None:
-    plan = plans.take(paths, callback_data.key, approved=True)
-    if plan is None:
-        await _settle(query, "approval.handled")
-        return
-    project = registry.get().get(plan.project)
-    if not plans.is_untouched(plan):
-        await _settle(query, "plan.tampered")
-        return
-    if plan.head and project and gitinfo.head(project.repo) != plan.head:
-        await _settle(query, "plan.stale")
-        return
-    payload = {
-        "kind": "approved_plan",
-        "items": plan.items,
-        "plan": plan.text,
-        "allow_push": True,
-    }
-    run_file = runner.launch(paths, payload, plan.project)
-    await _settle(query, "plan.started")
-    if isinstance(query.message, Message):
-        slot = slots.name_of(plan.project)
-        await show(bot, paths, query.message, slot, run_file.stem)
+    done = decisions.start_plan(
+        paths, registry.get(), callback_data.key, allow_push=True
+    )
+    await _settle(query, done.said)
+    if done.run and isinstance(query.message, Message):
+        slot = slots.name_of(done.project)
+        await show(bot, paths, query.message, slot, done.run.stem)
 
 
 @router.callback_query(PlanCb.filter(F.action == "skip"))
@@ -62,24 +46,16 @@ async def skip_plan(
 async def discuss_plan(
     query: CallbackQuery, callback_data: PlanCb, bot: Bot, paths: StatePaths
 ) -> None:
-    plan = plans.peek(paths, callback_data.key)
-    if plan is None:
-        await _settle(query, "approval.handled")
+    done = decisions.discuss_plan(paths, callback_data.key)
+    if done.run is None:
+        await _settle(query, done.said)
         return
-    text = t(
-        "plan.discuss",
-        project=plan.project,
-        lines=notice.lines(plan.items),
-        plan=plan.text,
-    )
-    payload = {"source": "bot", "kind": "owner", "text": text}
-    run_file = runner.launch(paths, payload, plan.project)
     await query.answer()
     if isinstance(query.message, Message):
         sent = await query.message.reply(t("plan.discussing"))
         track(
             bot,
             sent,
-            slots.scoped(paths, slots.name_of(plan.project)),
-            run_file.stem,
+            slots.scoped(paths, slots.name_of(done.project)),
+            done.run.stem,
         )

@@ -109,6 +109,7 @@ TEXTS = {
     "followup.ignore": "Ignore",
     "followup.ignored": "Ignored.",
     "followup.gone": "Already handled.",
+    "followup.continued": "The task goes on with it.",
     "followup.queued": "Queued behind the running task.",
     "command.waits": "Background waits and their cancel buttons",
     "waits.none": "No background waits.",

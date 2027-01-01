@@ -98,13 +98,15 @@ def park(paths: StatePaths, watch: dict, items: list[dict]) -> None:
     files.write_json(target, {**body, "items": items})
 
 
+def waiting(paths: StatePaths) -> list[tuple[str, dict]]:
+    return [
+        (file.stem, json.loads(file.read_text()))
+        for file in sorted(paths.followups.glob("*.json"))
+    ]
+
+
 def unannounced(paths: StatePaths) -> list[tuple[str, dict]]:
-    found = []
-    for file in sorted(paths.followups.glob("*.json")):
-        data = json.loads(file.read_text())
-        if not data.get("announced"):
-            found.append((file.stem, data))
-    return found
+    return [(name, data) for name, data in waiting(paths) if not data.get("announced")]
 
 
 def mark_announced(paths: StatePaths, name: str) -> None:

@@ -8,8 +8,28 @@ AUTOCOMPACT_TOKENS = "150000"
 MCP_KEEP = ("exa", "synapsse")
 DEFAULT_JSON = Path.home() / ".claude.json"
 ROUTER_TOOLS = "Bash,Read"
-ROUTER_ALLOWED = "Bash(ghost *),Read"
-ROUTER_DENIED = "Bash(ghost web *)"
+# The main chat reads the team's words too, so it gets these commands and no other.
+ROUTER_COMMANDS = (
+    "ls",
+    "show",
+    "state",
+    "look",
+    "sessions",
+    "limits",
+    "new",
+    "run",
+    "suggest",
+    "rename",
+    "adopt",
+    "archive",
+    "stop",
+    "close",
+    "answer",
+    "plan",
+    "followup",
+    "waits",
+    "remind",
+)
 READ_TOOLS = "Bash,Read,ToolSearch"
 READ_ONLY_TOOLS = (
     "Read Grep Glob Bash(git log:*) Bash(git diff:*) Bash(git status:*) "
@@ -52,9 +72,24 @@ def connectors(state_dir: Path, sources: list[Path], keep: tuple[str, ...]) -> P
     return target
 
 
-def flags(
-    *, plan_mode: bool, router: bool = False, allow_push: bool = False
-) -> list[str]:
+def router_flags(readable: list[Path]) -> list[str]:
+    """Without the owner's settings it is a third smaller; dontAsk refuses all that is
+    not listed, so their permission rules are not needed here."""
+    allowed = [f"Bash(ghost {name}:*)" for name in ROUTER_COMMANDS]
+    allowed += [f"Read(/{folder}/**)" for folder in readable]
+    return [
+        "--setting-sources",
+        "project",
+        "--permission-mode",
+        "dontAsk",
+        "--tools",
+        ROUTER_TOOLS,
+        "--allowedTools",
+        ",".join(allowed),
+    ]
+
+
+def flags(*, plan_mode: bool, allow_push: bool = False) -> list[str]:
     if plan_mode:
         return [
             "--permission-mode",
@@ -65,21 +100,6 @@ def flags(
             READ_ONLY_TOOLS,
         ]
     denied = [*NEVER, *(() if allow_push else PUSH)]
-    if router:
-        # Without the owner's settings it is a third smaller; dontAsk refuses all
-        # that is not listed, so their permission rules are not needed here.
-        return [
-            "--setting-sources",
-            "project",
-            "--permission-mode",
-            "dontAsk",
-            "--tools",
-            ROUTER_TOOLS,
-            "--allowedTools",
-            ROUTER_ALLOWED,
-            "--disallowedTools",
-            ROUTER_DENIED,
-        ]
     return [
         "--permission-mode",
         "auto",

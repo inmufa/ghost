@@ -16,13 +16,16 @@ from ghost import (
     accounts,
     adopt,
     chat,
+    chat_commands,
     closing,
     control,
     inbox,
     ledger,
     picker,
     policy,
+    private,
     pushes,
+    reminders,
     runner,
     saved,
     service,
@@ -217,6 +220,10 @@ def cmd_show(app: App, args: argparse.Namespace) -> int:
     print(f"session {app.session(item.slug) or 'not started'}")
     if history := chat.entry(app.paths, item.slug).get("history"):
         print(f"\nlast request: {history[-1]['ask']}\n\n{history[-1]['answer']}")
+    for row in talk.last(app.paths, item.slug, args.last) if args.last else []:
+        who = "owner" if row["from"] == "me" else "task"
+        at = reminders.when({"due": row["at"]})
+        print(f"\n[{at}] {who}: {private.cover(row['text'])}")
     return 0
 
 
@@ -487,6 +494,8 @@ def _task_commands(sub: argparse._SubParsersAction) -> None:
         command = sub.add_parser(name, help=text)
         command.set_defaults(func=func)
         command.add_argument("task")
+        if name == "show":
+            command.add_argument("--last", type=int, default=0, metavar="COUNT")
 
 
 def _web_commands(sub: argparse._SubParsersAction) -> None:
@@ -509,6 +518,7 @@ def parser() -> argparse.ArgumentParser:
     sub = root.add_subparsers(dest="cmd")
     _task_commands(sub)
     _web_commands(sub)
+    chat_commands.register(sub)
     listing = sub.add_parser("ls", help="list tasks")
     listing.set_defaults(func=cmd_ls)
     listing.add_argument("--all", action="store_true")

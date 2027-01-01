@@ -20,6 +20,7 @@ TEXTS = {
     "ask.head": "**Question** from **{project}**\n\n{question}",
     "ask.answered": "Answer sent",
     "ask.handled": "Already answered",
+    "ask.passed": "The task has your answer and goes on.",
     "ask.followup": "You asked: {question}\nThe owner answered: {answer}\nContinue the task.",
     "plan.stale": "The repo changed since this plan was made, so it was dropped. Ask again.",
     "plan.tampered": "This plan no longer matches what you saw, so it was dropped.",
