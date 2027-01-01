@@ -20,6 +20,7 @@ function lineOf(task: Task, needs: Need[], light: Light) {
 function Row({ task, needs }: { task: Task; needs: Need[] }) {
   const light = lightOf({ tasks: [task], needs }, task.id);
   const isOpen = useApp((s) => s.task === task.id);
+  const at = lastAt(task);
   return (
     <button
       className={isOpen ? "row on" : "row"}
@@ -31,7 +32,7 @@ function Row({ task, needs }: { task: Task; needs: Need[] }) {
         <b>{task.name}</b>
         <small>{lineOf(task, needs, light)}</small>
       </span>
-      <time>{light === "working" ? "Now" : shortTime(lastAt(task))}</time>
+      <time>{light === "working" ? "Now" : at > 0 && shortTime(at)}</time>
     </button>
   );
 }

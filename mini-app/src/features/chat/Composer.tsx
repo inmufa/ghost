@@ -1,17 +1,12 @@
-import { type KeyboardEvent, useLayoutEffect, useRef, useState } from "react";
-import { VoiceBar } from "@/features/chat/VoiceBar";
+import { type ChangeEvent, type KeyboardEvent, useRef } from "react";
+import { FileRow } from "@/features/chat/FileRow";
+import { useGrow } from "@/features/chat/useGrow";
+import { useLetter } from "@/features/chat/useLetter";
 import { useVoice } from "@/features/chat/useVoice";
-import { send, stop } from "@/features/data/store";
-import { patchApp } from "@/features/shell/app-store";
-import { runTime } from "@/lib/time";
-import { Fold } from "@/ui/Fold";
+import { VoiceBar } from "@/features/chat/VoiceBar";
+import { sendVoice, stop } from "@/features/data/actions";
+import { isWide, patchApp } from "@/features/shell/app-store";
 import { Icon } from "@/ui/Icon";
-import { usePresence } from "@/ui/motion";
-import { isWide } from "@/features/shell/app-store";
-
-const TALLEST = 150;
-/** What was typed but not sent, per chat. */
-const drafts = new Map<string, string>();
 
 interface Props {
   id: string;
@@ -19,110 +14,65 @@ interface Props {
   isWorking: boolean;
 }
 
-/** The field grows with its text, and the list above keeps the same room free. */
-function useGrow(text: string) {
-  const field = useRef<HTMLTextAreaElement>(null);
-  const box = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
-    const el = field.current;
-    if (!el) return;
-    el.style.height = "0";
-    el.style.height = `${String(Math.min(TALLEST, el.scrollHeight))}px`;
-  }, [text]);
-  useLayoutEffect(() => {
-    const el = box.current;
-    const room = el?.closest<HTMLElement>(".room");
-    if (!el || !room) return;
-    const sizes = new ResizeObserver(() =>
-      room.style.setProperty("--say", `${String(el.offsetHeight)}px`),
-    );
-    sizes.observe(el);
-    return () => sizes.disconnect();
-  }, []);
-  return { field, box };
-}
-
-function FileRow({ files, onDrop }: { files: string[]; onDrop: (name: string) => void }) {
-  const [shown] = usePresence(files.length ? files : null, 300);
-  return (
-    <Fold isOpen={files.length > 0}>
-      <div className="files slide">
-        {shown?.map((name) => (
-          <span key={name}>
-            <Icon name="doc" size={17} />
-            <em>{name}</em>
-            <button aria-label={`Remove ${name}`} onClick={() => onDrop(name)}>
-              <Icon name="x" size={14} />
-            </button>
-          </span>
-        ))}
-      </div>
-    </Fold>
-  );
-}
-
 export function Composer({ id, name, isWorking }: Props) {
-  const [text, setText] = useState(drafts.get(id) ?? "");
-  const [files, setFiles] = useState<string[]>([]);
+  const letter = useLetter(id);
+  const { text, files, isSending, isFull } = letter;
   const { field, box } = useGrow(text);
   const picker = useRef<HTMLInputElement>(null);
-  const voice = useVoice();
-  const isTalking = voice.startedAt !== null;
-  const isFull = text.trim() !== "" || files.length > 0;
+  const voice = useVoice((sound) => sendVoice(id, sound));
+  const isTalking = voice.phase === "talking";
+  const isWriting = voice.phase === "writing";
+  const isLocked = isSending || isWriting;
 
-  function write(value: string) {
-    setText(value);
-    drafts.set(id, value);
-  }
-  function submit() {
-    if (!isFull) return;
-    send(id, text.trim(), files);
-    write("");
-    setFiles([]);
-  }
   function onKeyDown(e: KeyboardEvent) {
     if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing || !isWide()) return;
     e.preventDefault();
-    submit();
+    if (isFull && !isLocked) void letter.submit();
   }
-  async function sendVoice() {
-    const length = await voice.done();
-    send(id, "", [`Voice, ${runTime(0, length * 1000)}`]);
+  function onPick(e: ChangeEvent<HTMLInputElement>) {
+    letter.addFiles([...(e.target.files ?? [])]);
+    e.target.value = "";
   }
 
-  const main = isTalking || isFull ? "up" : isWorking ? "stop" : "mic";
+  const main = isTalking || isFull || isWriting ? "up" : isWorking ? "stop" : "mic";
   const label = { up: "Send", stop: "Stop", mic: "Speak" }[main];
   function onMain() {
-    if (isTalking) void sendVoice();
-    else if (main === "up") submit();
-    else if (main === "stop") stop(id);
+    if (isTalking) void voice.finish();
+    else if (main === "up") void letter.submit();
+    else if (main === "stop") void stop(id);
     else void voice.start();
   }
   return (
     <div className="say" data-rise ref={box}>
-      <div className="clear pen">
-        <FileRow files={files} onDrop={(n) => setFiles(files.filter((f) => f !== n))} />
+      <div className="clear pen" aria-busy={isLocked}>
+        <FileRow files={files} isLocked={isLocked} onDrop={letter.dropFile} />
         <div className="penline">
           <button
             className="rnd"
             aria-label={isTalking ? "Throw the recording away" : "Add a file"}
+            disabled={isLocked}
             onClick={() => (isTalking ? voice.cancel() : picker.current?.click())}
           >
             <span key={String(isTalking)} className="pop">
               <Icon name={isTalking ? "trash" : "plus"} size={21} />
             </span>
           </button>
-          {isTalking ? (
-            <VoiceBar mic={voice.mic} />
-          ) : (
+          {isTalking && <VoiceBar mic={voice.mic} />}
+          {isWriting && (
+            <p className="note" role="status">
+              Writing down what you said
+            </p>
+          )}
+          {voice.phase === "idle" && (
             <textarea
               ref={field}
               rows={1}
               value={text}
+              readOnly={isSending}
               placeholder={id === "ghost" ? "Message Ghost" : "Message"}
               aria-label={`Message ${name}`}
               enterKeyHint="enter"
-              onChange={(e) => write(e.target.value)}
+              onChange={(e) => letter.write(e.target.value)}
               onKeyDown={onKeyDown}
               onFocus={() => patchApp({ isTyping: true })}
               onBlur={() => patchApp({ isTyping: false })}
@@ -132,6 +82,7 @@ export function Composer({ id, name, isWorking }: Props) {
           <button
             className={`rnd main ${main}`}
             aria-label={label}
+            disabled={isLocked}
             onPointerDown={(e) => e.preventDefault()}
             onClick={onMain}
           >
@@ -141,17 +92,7 @@ export function Composer({ id, name, isWorking }: Props) {
           </button>
         </div>
       </div>
-      <input
-        ref={picker}
-        type="file"
-        multiple
-        hidden
-        onChange={(e) => {
-          const names = [...(e.target.files ?? [])].map((f) => f.name);
-          setFiles([...new Set([...files, ...names])]);
-          e.target.value = "";
-        }}
-      />
+      <input ref={picker} type="file" multiple hidden onChange={onPick} />
     </div>
   );
 }

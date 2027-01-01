@@ -12,7 +12,7 @@ import { usePainted, usePresence } from "@/ui/motion";
 function Left() {
   const light = useLight("ghost");
   const isGhost = useApp((s) => s.task === null);
-  const short = useData((s) => s.limits[0]);
+  const short = useData((s) => s.limits.find((l) => l.id === "five_hour"));
   return (
     <aside className="left">
       <header className="lockup">
@@ -38,7 +38,9 @@ function Left() {
         <Icon name="settings" size={21} />
         <span>
           <b>Settings</b>
-          {short && <small>{100 - short.used}% of the 5-hour limit left</small>}
+          {short && (
+            <small>{Math.max(0, 100 - Math.round(short.used))}% of the 5-hour limit left</small>
+          )}
         </span>
       </button>
     </aside>

@@ -1,24 +1,30 @@
 import { type SyntheticEvent, useState } from "react";
-import { settle, useTask } from "@/features/data/store";
+import { settle } from "@/features/data/actions";
+import { useTask } from "@/features/data/store";
 import type { Need } from "@/features/data/types";
-import { openPopup, openTask, toast } from "@/features/shell/app-store";
+import { goTab, openPopup, openTask, toast } from "@/features/shell/app-store";
 import { shortTime } from "@/lib/time";
 import { Fold } from "@/ui/Fold";
 import { Icon } from "@/ui/Icon";
 
-type Of<K extends Need["kind"]> = Extract<Need, { kind: K }>;
+/** Sends the owner's yes or no. True when the server has it. */
+type Answer = (isYes: boolean, text?: string) => Promise<boolean>;
+interface Of<K extends Need["kind"]> {
+  need: Extract<Need, { kind: K }>;
+  answer: Answer;
+}
 
-function Question({ need }: { need: Of<"question"> }) {
+function Question({ need, answer }: Of<"question">) {
   const [text, setText] = useState("");
   function onSubmit(e: SyntheticEvent) {
     e.preventDefault();
-    if (text.trim()) settle(need, text.trim());
+    if (text.trim()) void answer(true, text.trim());
   }
   return (
     <>
       <div className="choices">
         {need.options.map((option) => (
-          <button key={option} className="go in" onClick={() => settle(need, option)}>
+          <button key={option} className="go in" onClick={() => void answer(true, option)}>
             {option}
           </button>
         ))}
@@ -41,21 +47,22 @@ function Question({ need }: { need: Of<"question"> }) {
 interface Pair {
   no: string;
   yes: string;
-  onNo: () => void;
-  onYes: () => void;
+  answer: Answer;
+  /** What the yes does first, when it is not sent right away. */
+  onYes?: () => void;
 }
-const Buttons = ({ no, yes, onNo, onYes }: Pair) => (
+const Buttons = ({ no, yes, answer, onYes }: Pair) => (
   <div className="pair">
-    <button className="go in" onClick={onNo}>
+    <button className="go in" onClick={() => void answer(false)}>
       {no}
     </button>
-    <button className="go" onClick={onYes}>
+    <button className="go" onClick={onYes ?? (() => void answer(true))}>
       {yes}
     </button>
   </div>
 );
 
-function Push({ need }: { need: Of<"push"> }) {
+function Push({ need, answer }: Of<"push">) {
   const [isOpen, setOpen] = useState(false);
   const ask = () =>
     openPopup({
@@ -63,7 +70,7 @@ function Push({ need }: { need: Of<"push"> }) {
       text: "Others can see them there right away.",
       stay: "Not now",
       go: "Push",
-      onYes: () => settle(need, "Push it"),
+      onYes: () => void answer(true),
     });
   return (
     <>
@@ -80,23 +87,23 @@ function Push({ need }: { need: Of<"push"> }) {
           <Icon name="down" size={15} />
         </button>
       </div>
-      <Buttons no="Not now" yes="Push" onNo={() => settle(need, null)} onYes={ask} />
+      <Buttons no="Not now" yes="Push" answer={answer} onYes={ask} />
     </>
   );
 }
 
-function Draft({ need }: { need: Of<"draft"> }) {
+function Draft({ need, answer }: Of<"draft">) {
   const [text, setText] = useState(need.text);
+  async function sendIt() {
+    if (await answer(true, text)) toast(`Going out to ${need.to}`);
+  }
   const ask = () =>
     openPopup({
       title: `Send it to ${need.to}?`,
       text: "It goes out from your account and can't be taken back from here.",
       stay: "Not yet",
       go: "Send",
-      onYes: () => {
-        settle(need, null);
-        toast(`Sent to ${need.to}`);
-      },
+      onYes: () => void sendIt(),
     });
   return (
     <>
@@ -108,45 +115,61 @@ function Draft({ need }: { need: Of<"draft"> }) {
           onChange={(e) => setText(e.target.value)}
         />
       </div>
-      <Buttons no="Drop" yes="Send" onNo={() => settle(need, null)} onYes={ask} />
+      <Buttons no="Drop" yes="Send" answer={answer} onYes={ask} />
     </>
   );
 }
 
-function Allow({ need }: { need: Of<"allow"> }) {
+function Allow({ need, answer }: Of<"allow">) {
   return (
     <>
       {need.details && <p className="letter">{need.details}</p>}
-      <Buttons
-        no="No"
-        yes="Allow once"
-        onNo={() => settle(need, "No, do it another way")}
-        onYes={() => settle(need, "Allowed")}
-      />
+      <Buttons no="No" yes="Allow once" answer={answer} />
     </>
   );
 }
 
-function Body({ need }: { need: Need }) {
+function Suggestion({ need, answer }: Of<"suggestion">) {
+  return (
+    <>
+      {need.details && <p className="letter">{need.details}</p>}
+      <Buttons no="Skip" yes="Start" answer={answer} />
+    </>
+  );
+}
+
+function Newcomer({ need, answer }: Of<"device">) {
+  return (
+    <>
+      <p className="number">{need.code}</p>
+      <p>Check that it shows this number.</p>
+      <Buttons no="No" yes="Allow" answer={answer} />
+    </>
+  );
+}
+
+function Body({ need, answer }: { need: Need; answer: Answer }) {
   switch (need.kind) {
     case "question":
-      return <Question need={need} />;
+      return <Question need={need} answer={answer} />;
     case "push":
-      return <Push need={need} />;
+      return <Push need={need} answer={answer} />;
     case "draft":
-      return <Draft need={need} />;
+      return <Draft need={need} answer={answer} />;
     case "allow":
-      return <Allow need={need} />;
+      return <Allow need={need} answer={answer} />;
     case "suggestion":
-      return (
-        <Buttons
-          no="Skip"
-          yes="Start"
-          onNo={() => settle(need, null)}
-          onYes={() => settle(need, "Yes, do it")}
-        />
-      );
+      return <Suggestion need={need} answer={answer} />;
+    case "device":
+      return <Newcomer need={need} answer={answer} />;
   }
+}
+
+/** The chat a card comes from. */
+function openFrom(task: string) {
+  if (task !== "ghost") return openTask(task);
+  openTask(null);
+  goTab("ghost");
 }
 
 const KIND: Record<Need["kind"], string> = {
@@ -155,20 +178,28 @@ const KIND: Record<Need["kind"], string> = {
   allow: "wants to",
   push: "is ready",
   draft: "wrote",
+  device: "asks",
 };
 
 export function NeedCard({ need, hasName }: { need: Need; hasName: boolean }) {
   const task = useTask(need.task);
+  const [isBusy, setBusy] = useState(false);
+  async function answer(isYes: boolean, text?: string) {
+    setBusy(true);
+    const isSettled = await settle(need, isYes, text);
+    setBusy(false);
+    return isSettled;
+  }
   return (
-    <article className="need">
+    <article className={isBusy ? "need busy" : "need"} inert={isBusy}>
       {hasName && task && (
-        <button className="from" onClick={() => openTask(task.id)}>
+        <button className="from" onClick={() => openFrom(task.id)}>
           <b>{task.name}</b> {KIND[need.kind]}
           <time>{shortTime(need.at)}</time>
         </button>
       )}
       <h3>{need.title}</h3>
-      <Body need={need} />
+      <Body need={need} answer={answer} />
     </article>
   );
 }

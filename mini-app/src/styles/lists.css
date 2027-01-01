@@ -66,6 +66,7 @@
   margin-bottom: -6px;
   font-size: 14px;
   color: var(--t2);
+  white-space: nowrap;
   transition: color 0.2s;
 }
 .from b {
@@ -108,9 +109,14 @@
   background: var(--bg);
   font-size: 15px;
 }
+.need p.letter,
 .need .grow:after,
 .need .grow textarea {
   padding: 12px 16px;
+}
+.need p.letter {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 .changes {
   padding-bottom: 10px;

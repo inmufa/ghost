@@ -40,6 +40,7 @@ declare global {
 }
 
 const SCRIPT = "https://telegram.org/js/telegram-web-app.js";
+const SCRIPT_WAIT_MS = 8000;
 const isInside = () => location.hash.includes("tgWebAppData=");
 
 /** The Mini App bridge, or null in a normal browser. */
@@ -95,6 +96,8 @@ export function startTelegram(): Promise<TelegramApp | null> {
     const script = document.createElement("script");
     script.src = SCRIPT;
     script.onerror = () => resolve(null);
+    // Where telegram.org is blocked the script may hang without an error.
+    setTimeout(() => resolve(null), SCRIPT_WAIT_MS);
     script.onload = () => {
       const app = telegram();
       if (app) start(app);

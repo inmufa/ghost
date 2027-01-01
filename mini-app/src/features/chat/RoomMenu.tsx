@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { closeTask, setModel, startFresh } from "@/features/data/store";
+import { closeTask, setModel, startFresh } from "@/features/data/actions";
 import { MODELS, type Task } from "@/features/data/types";
-import { closePage, openPopup, openSheet } from "@/features/shell/app-store";
+import { openPopup, openSheet, toast } from "@/features/shell/app-store";
 import { Menu } from "@/features/shell/Menu";
 import type { useMenu } from "@/features/shell/useMenu";
 
@@ -13,7 +13,7 @@ function askFresh(task: Task) {
     text: `${task.name} forgets this chat. Your files and projects stay as they are.`,
     stay: "Keep it",
     go: "Start fresh",
-    onYes: () => startFresh(task.id),
+    onYes: () => void startFresh(task.id),
   });
 }
 function askClose(task: Task) {
@@ -26,8 +26,8 @@ function askClose(task: Task) {
     go: "Close",
     isBad: true,
     onYes: () => {
-      closePage();
-      closeTask(task.id);
+      toast(`Closing ${task.name}`);
+      void closeTask(task.id);
     },
   });
 }
@@ -66,7 +66,7 @@ export function RoomMenu({ task, menu }: { task: Task; menu: ReturnType<typeof u
         options={MODELS}
         value={task.model}
         onPick={(value) => {
-          setModel(task.id, value);
+          void setModel(task.id, value);
           setModels(null);
         }}
         onClose={() => setModels(null)}

@@ -10,7 +10,12 @@ export type SheetName = "newTask" | "rename";
 interface Toast {
   id: number;
   text: string;
-  undo?: () => void;
+  action?: Action;
+}
+/** A button inside a toast. */
+interface Action {
+  label: string;
+  run: () => void;
 }
 /** A question in the middle of the screen, before something that is hard to take back. */
 export interface Popup {
@@ -29,6 +34,8 @@ interface App {
   /** A tab that arrived with the finger must not play its entrance again. */
   isStill: boolean;
   isTyping: boolean;
+  /** A recording that a reload would lose. */
+  isHolding: boolean;
   sheet: SheetName | null;
   popup: Popup | null;
   /** What "back" does first: closes a menu. */
@@ -44,6 +51,7 @@ export const useApp = create<App>(() => ({
   peek: null,
   isStill: false,
   isTyping: false,
+  isHolding: false,
   sheet: null,
   popup: null,
   stepBack: null,
@@ -58,11 +66,15 @@ export const closeSheet = () => patchApp({ sheet: null });
 export const openPopup = (popup: Popup) => patchApp({ popup });
 export const closePopup = () => patchApp({ popup: null });
 
+const SHORTEST_MS = 1900;
+const LETTER_MS = 65;
+const ACTION_MS = 9000;
 let toastTimer: ReturnType<typeof setTimeout> | undefined;
-export function toast(text: string, undo?: () => void) {
+export function toast(text: string, action?: Action) {
   clearTimeout(toastTimer);
-  patchApp({ toast: { id: Date.now(), text, undo } });
-  toastTimer = setTimeout(() => patchApp({ toast: null }), undo ? 5000 : 1900);
+  patchApp({ toast: { id: Date.now(), text, action } });
+  const wait = action ? ACTION_MS : Math.max(SHORTEST_MS, text.length * LETTER_MS);
+  toastTimer = setTimeout(() => patchApp({ toast: null }), wait);
 }
 
 export function copyText(text: string) {

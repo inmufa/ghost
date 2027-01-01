@@ -32,7 +32,10 @@ export async function openMic(): Promise<Mic> {
       },
       take: () =>
         new Promise((done) => {
-          tape.addEventListener("stop", () => done(new Blob(parts, { type: tape.mimeType })));
+          const give = () => done(new Blob(parts, { type: tape.mimeType }));
+          // A phone call ends the recording by itself. What was said until then counts.
+          if (tape.state === "inactive") return give();
+          tape.addEventListener("stop", give);
           tape.stop();
         }),
       close() {

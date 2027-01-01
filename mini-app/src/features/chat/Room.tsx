@@ -1,11 +1,12 @@
-import { Fragment, useLayoutEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Mark, Visor } from "@/features/brand/Mark";
 import { Word } from "@/features/brand/Word";
 import { Composer } from "@/features/chat/Composer";
 import { RoomMenu } from "@/features/chat/RoomMenu";
 import { Said } from "@/features/chat/Said";
 import { Working } from "@/features/chat/Working";
-import { send, useLight, useTask } from "@/features/data/store";
+import { loadTalk, send } from "@/features/data/actions";
+import { useLight, useTask } from "@/features/data/store";
 import type { Message, Task } from "@/features/data/types";
 import { Needs } from "@/features/needs/Needs";
 import { closePage } from "@/features/shell/app-store";
@@ -41,7 +42,8 @@ function useEnd(last: Message | undefined) {
   }, []);
   useLayoutEffect(() => {
     if (last?.from === "me") isNear.current = true;
-    if (isNear.current) toEnd();
+    // A chat that just loaded opens at its end. Only what comes in live moves there.
+    if (isNear.current) toEnd(last?.cameAt !== undefined);
   }, [last]);
   function onScroll() {
     const el = list.current!;
@@ -56,6 +58,12 @@ function useEnd(last: Message | undefined) {
 }
 
 function Empty({ task }: { task: Task }) {
+  const [isAsking, setAsking] = useState(false);
+  async function ask(idea: string) {
+    setAsking(true);
+    await send(task.id, idea);
+    setAsking(false);
+  }
   return (
     <div className="empty">
       <Mark light="idle" size={92} />
@@ -63,12 +71,34 @@ function Empty({ task }: { task: Task }) {
       {task.id === "ghost" && (
         <div className="ideas">
           {IDEAS.map((idea) => (
-            <button key={idea} className="chip" onClick={() => send(task.id, idea)}>
+            <button key={idea} className="chip" disabled={isAsking} onClick={() => void ask(idea)}>
               {idea}
             </button>
           ))}
         </div>
       )}
+    </div>
+  );
+}
+
+/** Stands above the newest message while the rest of the chat is on its way. */
+function Older({ task }: { task: Task }) {
+  if (task.talk === "failed") {
+    return (
+      <div className="older" role="alert">
+        <p>The chat did not load</p>
+        <button className="chip" onClick={() => void loadTalk(task.id)}>
+          Try again
+        </button>
+      </div>
+    );
+  }
+  if (task.talk === "ready" || task.messages.length > 1) return null;
+  return (
+    <div className="ghosted" role="status" aria-label="Loading the chat">
+      {["62%", "88%", "74%", "40%"].map((width) => (
+        <i key={width} style={{ width }} />
+      ))}
     </div>
   );
 }
@@ -125,6 +155,10 @@ export function Room({ id, isPage = false }: { id: string; isPage?: boolean }) {
   const task = useTask(id);
   const isWideNow = useWide();
   const messages = task?.messages ?? [];
+  const talk = task?.talk;
+  useEffect(() => {
+    if (talk === "none") void loadTalk(id);
+  }, [id, talk]);
   const { list, isAway, toEnd, onScroll } = useEnd(messages.at(-1));
   // A closed task stays on the screen without its data while the page slides away.
   const [shown] = usePresence(task ?? null, 600);
@@ -133,7 +167,10 @@ export function Room({ id, isPage = false }: { id: string; isPage?: boolean }) {
     <section className={isPage ? "room page" : "room"} data-lift aria-label={shown.name}>
       <div className="talk" data-end ref={list} onScroll={onScroll}>
         <div className="lane">
-          {shown.messages.length === 0 && !shown.isWorking && <Empty task={shown} />}
+          <Older task={shown} />
+          {shown.talk === "ready" && shown.messages.length === 0 && !shown.isWorking && (
+            <Empty task={shown} />
+          )}
           {shown.messages.map((m, i) => {
             const day = dayOf(m.at);
             const before = shown.messages[i - 1];

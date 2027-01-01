@@ -73,6 +73,9 @@
   flex-wrap: wrap;
   gap: 6px;
 }
+.mine .files {
+  justify-content: flex-end;
+}
 .files span {
   display: flex;
   align-items: center;

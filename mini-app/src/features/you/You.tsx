@@ -1,9 +1,11 @@
 import type { CSSProperties } from "react";
-import { setModel, signOut, signOutAll, useData, useTask } from "@/features/data/store";
+import { setModel, signOut, signOutAll } from "@/features/data/actions";
+import { useData, useTask } from "@/features/data/store";
 import { type Device, type Limit, MODELS } from "@/features/data/types";
 import { openPopup } from "@/features/shell/app-store";
 import { ChoiceLine, Line } from "@/features/shell/Lines";
 import { setTheme, useTheme } from "@/lib/theme";
+import { seenTime, startsOver } from "@/lib/time";
 import { Icon } from "@/ui/Icon";
 import { Switch } from "@/ui/Switch";
 import { useLeaving } from "@/ui/useLeaving";
@@ -11,7 +13,7 @@ import { useLeaving } from "@/ui/useLeaving";
 const HIGH = 80;
 
 function Meter({ limit }: { limit: Limit }) {
-  const left = 100 - limit.used;
+  const left = Math.max(0, 100 - Math.round(limit.used));
   return (
     <div className="meter">
       <b>{limit.name}</b>
@@ -25,7 +27,7 @@ function Meter({ limit }: { limit: Limit }) {
         aria-valuemax={100}
         style={{ "--left": left / 100 } as CSSProperties}
       />
-      <small>{limit.resets}</small>
+      <small>{startsOver(limit.resetsAt)}</small>
     </div>
   );
 }
@@ -33,26 +35,27 @@ function Meter({ limit }: { limit: Limit }) {
 function askOut(device: Device) {
   openPopup({
     title: `Sign out ${device.name}?`,
-    text: "It needs your password and your OK in Telegram to come back.",
+    text: "To come back it needs your password and a yes from a signed-in device.",
     stay: "Keep it",
     go: "Sign out",
     isBad: true,
-    onYes: () => signOut(device.id),
+    onYes: () => void signOut(device.id),
   });
 }
 function askAllOut() {
   openPopup({
     title: "Sign out everywhere?",
-    text: "Every device needs your password and your OK in Telegram again.",
+    text: "Every device needs your password again. The first one also needs your yes in Telegram.",
     stay: "Stay",
     go: "Sign out",
     isBad: true,
-    onYes: signOutAll,
+    onYes: () => void signOutAll(),
   });
 }
 
 function Devices() {
   const devices = useData((s) => s.devices);
+  const thisDevice = useData((s) => s.thisDevice);
   const shown = useLeaving(devices);
   return (
     <ul className="lines">
@@ -62,9 +65,9 @@ function Devices() {
             <Icon name={item.name.includes("Telegram") ? "mobile" : "laptop"} size={22} />
             <span>
               {item.name}
-              <small>{item.isThis ? "This device" : item.seen}</small>
+              <small>{item.id === thisDevice ? "This device" : seenTime(item.seen)}</small>
             </span>
-            {!item.isThis && (
+            {item.id !== thisDevice && (
               <button className="chip" onClick={() => askOut(item)}>
                 Sign out
               </button>
@@ -91,6 +94,7 @@ export function You() {
         {limits.map((limit) => (
           <Meter key={limit.id} limit={limit} />
         ))}
+        {limits.length === 0 && <small>Known after the next answer</small>}
       </div>
       <h2 className="part">Ghost</h2>
       <div className="lines">
@@ -99,7 +103,7 @@ export function You() {
           text="Model of the main chat"
           options={MODELS}
           value={ghost?.model ?? "opus"}
-          onPick={(model) => setModel("ghost", model)}
+          onPick={(model) => void setModel("ghost", model)}
         />
         <Switch
           icon="moon"

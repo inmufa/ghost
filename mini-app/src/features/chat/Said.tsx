@@ -11,10 +11,10 @@ const FRESH_MS = 1000;
 function Files({ names }: { names: string[] }) {
   return (
     <div className="files">
-      {names.map((name) => (
-        <span key={name}>
+      {names.map((name, i) => (
+        <span key={`${name}-${String(i)}`}>
           <Icon name={name.startsWith("Voice") ? "sound" : "doc"} size={17} />
-          {name}
+          <em>{name}</em>
         </span>
       ))}
     </div>
@@ -54,7 +54,7 @@ function Answer({ message, look }: { message: Message; look: string }) {
 /** One message. The owner's stand in a bubble, Ghost's are plain text on the page. */
 export const Said = memo(function Said({ message }: { message: Message }) {
   // Only a message that arrives now plays its entrance, not the whole chat each time it opens.
-  const [look] = useState(() => (Date.now() - message.at < FRESH_MS ? "fresh" : ""));
+  const [look] = useState(() => (Date.now() - (message.cameAt ?? 0) < FRESH_MS ? "fresh" : ""));
   if (message.from === "ghost") return <Answer message={message} look={look} />;
   return (
     <article className={`mine ${look}`}>

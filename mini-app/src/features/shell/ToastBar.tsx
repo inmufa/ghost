@@ -7,14 +7,14 @@ export function ToastBar() {
   return (
     <div id="toast" role="status" className={toast ? "on" : ""}>
       {shown?.text}
-      {shown?.undo && (
+      {shown?.action && (
         <button
           onClick={() => {
-            shown.undo?.();
+            shown.action?.run();
             patchApp({ toast: null });
           }}
         >
-          Undo
+          {shown.action.label}
         </button>
       )}
     </div>

@@ -1,25 +1,34 @@
 import { create } from "zustand";
-import { openTask, patchApp, toast } from "@/features/shell/app-store";
-import { ANSWER, DEVICES, LIMITS, NEEDS, STEPS, TASKS } from "@/features/data/sample";
-import type { Device, Light, Limit, Message, Model, Need, Task } from "@/features/data/types";
+import type {
+  Card,
+  Device,
+  Light,
+  Limit,
+  Message,
+  Need,
+  Snapshot,
+  Task,
+} from "@/features/data/types";
+
+/** "away" means the server did not answer yet, "out" that the owner has to sign in. */
+export type Phase = "starting" | "away" | "out" | "in";
 
 interface Data {
-  /** False until the door lets the owner in. */
-  isIn: boolean;
+  phase: Phase;
+  /** False while changes do not come in. */
+  isLive: boolean;
   tasks: Task[];
   needs: Need[];
   limits: Limit[];
   devices: Device[];
+  thisDevice: string;
+  projects: string[];
 }
-export const useData = create<Data>(() => ({
-  isIn: !new URLSearchParams(location.search).has("door"),
-  tasks: TASKS,
-  needs: NEEDS,
-  limits: LIMITS,
-  devices: DEVICES,
-}));
-const { setState, getState } = useData;
+const NOTHING = { tasks: [], needs: [], limits: [], devices: [], thisDevice: "", projects: [] };
+export const useData = create<Data>(() => ({ phase: "starting", isLive: true, ...NOTHING }));
+const { setState } = useData;
 
+export const findTask = (id: string) => useData.getState().tasks.find((t) => t.id === id);
 export const useTask = (id: string) => useData((s) => s.tasks.find((t) => t.id === id));
 export function lightOf({ tasks, needs }: Pick<Data, "tasks" | "needs">, id: string): Light {
   const isWorking = tasks.find((t) => t.id === id)?.isWorking;
@@ -31,89 +40,61 @@ export function lightOf({ tasks, needs }: Pick<Data, "tasks" | "needs">, id: str
 }
 export const useLight = (id: string) => useData((s) => lightOf(s, id));
 
-const patchTask = (id: string, change: (task: Task) => Partial<Task>) =>
+export const patchTask = (id: string, change: (task: Task) => Partial<Task>) =>
   setState(({ tasks }) => ({
     tasks: tasks.map((t) => (t.id === id ? { ...t, ...change(t) } : t)),
   }));
-const addMessage = (id: string, message: Pick<Message, "from" | "text" | "files" | "details">) =>
-  patchTask(id, (t) => ({
-    messages: [...t.messages, { ...message, id: crypto.randomUUID(), at: Date.now() }],
+
+/** The card brings only the newest message, an opened chat keeps the others. */
+function taskOf({ last, ...card }: Card, before: Task | undefined): Task {
+  if (!last) return { ...card, messages: [], talk: "ready" };
+  if (!before || before.talk === "none") return { ...card, messages: [last], talk: "none" };
+  const isComplete = before.messages.some((m) => m.id === last.id);
+  const talk = isComplete || before.talk !== "ready" ? before.talk : "none";
+  return { ...card, messages: before.messages, talk };
+}
+
+export const showTask = (card: Card) =>
+  setState(({ tasks }) => {
+    const before = tasks.find((t) => t.id === card.id);
+    const task = taskOf(card, before);
+    return { tasks: before ? tasks.map((t) => (t === before ? task : t)) : [...tasks, task] };
+  });
+export const dropTask = (id: string) =>
+  setState(({ tasks }) => ({ tasks: tasks.filter((t) => t.id !== id) }));
+
+/** New messages of a chat that is open here. The others get them when they are opened. */
+export const addMessages = (id: string, said: Message[]) =>
+  patchTask(id, ({ messages, talk }) => {
+    if (talk === "none") return {};
+    const known = new Set(messages.map((m) => m.id));
+    const cameAt = Date.now();
+    const fresh = said.filter((m) => !known.has(m.id)).map((m) => ({ ...m, cameAt }));
+    return fresh.length ? { messages: [...messages, ...fresh] } : {};
+  });
+
+/** A whole chat from the server. What came in live after it was read stays. */
+export const fillTalk = (id: string, talk: Message[]) =>
+  patchTask(id, ({ messages }) => {
+    const known = new Set(talk.map((m) => m.id));
+    const end = talk.at(-1)?.at ?? 0;
+    const later = messages.filter((m) => !known.has(m.id) && m.at > end);
+    return { messages: [...talk, ...later], talk: "ready" };
+  });
+
+export const showAll = ({ tasks: cards, needs, devices, projects, limits, thisDevice }: Snapshot) =>
+  setState(({ tasks }) => ({
+    needs,
+    devices,
+    projects,
+    limits,
+    thisDevice,
+    tasks: cards.map((card) => {
+      const before = tasks.find((t) => t.id === card.id);
+      const task = taskOf(card, before);
+      // A chat that could not load gets another try with every new connection.
+      return task.talk === "failed" ? { ...task, talk: "none" } : task;
+    }),
+    phase: "in",
   }));
-
-const STEP_MS = 1600;
-const timers = new Map<string, ReturnType<typeof setTimeout>>();
-
-function work(id: string, at = 0) {
-  clearTimeout(timers.get(id));
-  const step = STEPS[at];
-  if (step === undefined) {
-    patchTask(id, () => ({ isWorking: false, step: "" }));
-    addMessage(id, { from: "ghost", text: ANSWER });
-    return;
-  }
-  patchTask(id, (t) => ({
-    isWorking: true,
-    step,
-    startedAt: at ? t.startedAt : Date.now(),
-  }));
-  timers.set(
-    id,
-    setTimeout(() => work(id, at + 1), STEP_MS),
-  );
-}
-
-export function send(id: string, text: string, files: string[] = []) {
-  const isBusy = getState().tasks.find((t) => t.id === id)?.isWorking;
-  addMessage(id, { from: "me", text, files });
-  if (isBusy) toast("It will read this at its next step");
-  else work(id);
-}
-export function stop(id: string) {
-  clearTimeout(timers.get(id));
-  patchTask(id, () => ({ isWorking: false, step: "" }));
-  addMessage(id, { from: "ghost", text: "Stopped. What is done so far stays." });
-}
-
-/** Takes the card away. `text` is what the owner answered, and the task goes on with it. */
-export function settle(need: Need, text: string | null) {
-  setState(({ needs }) => ({ needs: needs.filter((n) => n.id !== need.id) }));
-  if (text) send(need.task, text);
-}
-
-export function startTask(text: string, folder: string) {
-  const id = crypto.randomUUID();
-  const words = text.split(/\s+/).slice(0, 4).join(" ");
-  const task: Task = {
-    id,
-    name: words.charAt(0).toUpperCase() + words.slice(1),
-    folder,
-    isWorking: false,
-    step: "",
-    startedAt: 0,
-    model: "sonnet",
-    messages: [],
-  };
-  setState(({ tasks }) => ({ tasks: [...tasks, task] }));
-  send(id, text);
-  openTask(id);
-}
-export const rename = (id: string, name: string) => patchTask(id, () => ({ name }));
-export const setModel = (id: string, model: Model) => patchTask(id, () => ({ model }));
-export function startFresh(id: string) {
-  clearTimeout(timers.get(id));
-  patchTask(id, () => ({ messages: [], isWorking: false, step: "" }));
-}
-export function closeTask(id: string) {
-  clearTimeout(timers.get(id));
-  setState(({ tasks, needs }) => ({
-    tasks: tasks.filter((t) => t.id !== id),
-    needs: needs.filter((n) => n.task !== id),
-  }));
-}
-export const signOut = (id: string) =>
-  setState(({ devices }) => ({ devices: devices.filter((d) => d.id !== id) }));
-export function signOutAll() {
-  patchApp({ task: null, tab: "ghost", isYouOpen: false });
-  setState({ isIn: false });
-}
-export const letIn = () => setState({ isIn: true });
+export const showSignedOut = () => setState({ ...NOTHING, phase: "out", isLive: true });

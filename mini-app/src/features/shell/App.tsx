@@ -1,5 +1,6 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Room } from "@/features/chat/Room";
+import { start } from "@/features/data/live";
 import { useData } from "@/features/data/store";
 import { Desk } from "@/features/desk/Desk";
 import { Door } from "@/features/door/Door";
@@ -27,12 +28,13 @@ import { NewTask, Rename } from "@/features/tasks/TaskSheets";
 import { TasksPage } from "@/features/tasks/TasksPage";
 import { You } from "@/features/you/You";
 import { followKeyboard } from "@/lib/keyboard";
-import { setBackButton, startTelegram } from "@/lib/telegram";
+import { setBackButton } from "@/lib/telegram";
 import { followSystem } from "@/lib/theme";
 import { usePresence } from "@/ui/motion";
 import { useWide } from "@/ui/useWide";
 
 const SPLASH_MS = 1150;
+const SPLASH_OUT_MS = 600;
 
 /** One step back: closes what is on top. */
 function stepBack() {
@@ -59,17 +61,25 @@ function useBack() {
 
 function useStart() {
   useEffect(() => {
-    void startTelegram();
+    void start();
     const stops = [followKeyboard(), followSystem(), followHistory()];
-    const splash = document.getElementById("splash");
-    const timer = setTimeout(() => splash?.classList.add("out"), SPLASH_MS);
-    const gone = setTimeout(() => splash?.remove(), SPLASH_MS + 600);
-    return () => {
-      stops.forEach((stop) => stop());
-      clearTimeout(timer);
-      clearTimeout(gone);
-    };
+    return () => stops.forEach((stop) => stop());
   }, []);
+}
+
+/** The logo stays until its entrance is over and there is something to show behind it. */
+function useSplash(isReady: boolean) {
+  const [isOver, setOver] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setOver(true), SPLASH_MS);
+    return () => clearTimeout(timer);
+  }, []);
+  useEffect(() => {
+    if (!isOver || !isReady) return;
+    const splash = document.getElementById("splash");
+    splash?.classList.add("out");
+    setTimeout(() => splash?.remove(), SPLASH_OUT_MS);
+  }, [isOver, isReady]);
 }
 
 function Phone() {
@@ -117,17 +127,19 @@ function Inside() {
 }
 
 export function App() {
-  const isIn = useData((s) => s.isIn);
-  const [door, isLeaving] = usePresence(isIn ? null : "door", 520);
+  const phase = useData((s) => s.phase);
+  const isOutside = phase === "out" || phase === "away";
+  const [door, isLeaving] = usePresence(isOutside ? phase : null, 520);
   useStart();
+  useSplash(phase !== "starting");
   useBack();
   useTaps();
   useNoPageZoom();
   return (
     <>
       <LensFilter />
-      {isIn && <Inside />}
-      {door && <Door isLeaving={isLeaving} />}
+      {phase === "in" && <Inside />}
+      {door && <Door isAway={door === "away"} isLeaving={isLeaving} />}
     </>
   );
 }
