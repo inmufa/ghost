@@ -42,7 +42,6 @@ def test_answers_to_a_yes_or_no_share_a_row() -> None:
         keyboards.suggestion_keyboard("a", "1"),
         keyboards.allow_keyboard("a", "1"),
         keyboards.followup_keyboard("1"),
-        keyboards.queue_keyboard(),
     ):
         assert [len(row) for row in markup.inline_keyboard] == [2]
 

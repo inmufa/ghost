@@ -7,7 +7,6 @@ import sys
 from aiogram import Bot, Dispatcher
 from aiogram.client.default import DefaultBotProperties
 from aiogram.enums import ParseMode
-from aiogram.types import BotCommand
 
 from ghost.app.context import Context
 from ghost.app.server import serve
@@ -20,38 +19,9 @@ from ghost.bot.middlewares.markdown import BoldMiddleware
 from ghost.bot.mirroring import mirror_loop
 from ghost.bot.supervise import supervise
 from ghost.bot.waitloop import wait_loop
-from ghost.locales import t
 from ghost.paths import StatePaths
 from ghost.projects import ProjectRegistry
 from ghost.settings import BotSettings
-
-COMMAND_NAMES = (
-    "status",
-    "sessions",
-    "queue",
-    "send",
-    "stop",
-    "close",
-    "new",
-    "compact",
-    "model",
-    "account",
-    "usage",
-    "waits",
-    "tasks",
-    "retry",
-    "pending",
-    "chats",
-    "remind",
-    "intent",
-    "venice",
-    "login",
-    "doctor",
-    "help",
-)
-COMMANDS = [
-    BotCommand(command=name, description=t(f"command.{name}")) for name in COMMAND_NAMES
-]
 
 DEFAULTS = DefaultBotProperties(
     parse_mode=ParseMode.HTML, link_preview_is_disabled=True
@@ -86,7 +56,7 @@ async def run() -> None:
     if not settings.has_chat:
         dispatcher.message.outer_middleware(AppOnlyMiddleware(settings))
     dispatcher.include_router(build_router())
-    await bot.set_my_commands(COMMANDS)
+    await bot.delete_my_commands()
     await topics.setup(bot, paths, wanted=settings.has_chat)
     if settings.has_chat:
         progress.resume(bot, paths)

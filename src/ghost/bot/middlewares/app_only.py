@@ -9,11 +9,11 @@ from ghost.locales import t
 from ghost.settings import Settings
 
 Handler = Callable[[Message, dict[str, Any]], Awaitable[Any]]
-WELCOME = ("/start", "/help")
+WELCOME = ("/start",)
 
 
 class AppOnlyMiddleware(BaseMiddleware):
-    """Talking happens in the app; only the commands it has no screen for stay."""
+    """Talking happens in the app; only /start and the commands it has no screen for."""
 
     def __init__(self, settings: Settings) -> None:
         self._settings = settings

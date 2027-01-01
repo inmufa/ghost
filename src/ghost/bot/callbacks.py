@@ -33,17 +33,9 @@ class AccountCb(CallbackData, prefix="acct"):
     key: str = ""
 
 
-class QueueCb(CallbackData, prefix="que"):
-    action: str
-
-
 class FollowCb(CallbackData, prefix="fup"):
     action: str
     name: str
-
-
-class WaitCb(CallbackData, prefix="wait"):
-    id: str
 
 
 class PushCb(CallbackData, prefix="push"):
@@ -62,17 +54,8 @@ class AllowCb(CallbackData, prefix="alw"):
     key: str
 
 
-class AdoptCb(CallbackData, prefix="adp"):
-    session: str
-
-
 class PadCb(CallbackData, prefix="pad"):
     key: str
-
-
-class SessionCb(CallbackData, prefix="ses"):
-    action: str
-    slot: str
 
 
 class KnockCb(CallbackData, prefix="knock"):

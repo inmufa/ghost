@@ -14,15 +14,12 @@ from ghost.bot.handlers import (
     questions,
     refusals,
     schedule,
-    sessions,
     signin,
     suggestions,
-    tasks,
     text,
     unknown,
     venice,
     voice,
-    waits,
 )
 
 
@@ -31,7 +28,6 @@ def build_router() -> Router:
     root.include_routers(
         commands.router,
         controls.router,
-        sessions.router,
         accounts.router,
         ops.router,
         approvals.router,
@@ -42,8 +38,6 @@ def build_router() -> Router:
         followups.router,
         questions.router,
         schedule.router,
-        tasks.router,
-        waits.router,
         venice.router,
         signin.router,
         door.router,

@@ -8,7 +8,6 @@ from aiogram.utils.keyboard import InlineKeyboardBuilder
 from ghost import models
 from ghost.bot.callbacks import (
     AccountCb,
-    AdoptCb,
     AllowCb,
     ApprovalCb,
     AskCb,
@@ -19,10 +18,7 @@ from ghost.bot.callbacks import (
     PadCb,
     PlanCb,
     PushCb,
-    QueueCb,
-    SessionCb,
     SuggestCb,
-    WaitCb,
 )
 from ghost.locales import t
 
@@ -116,28 +112,12 @@ def account_keyboard(names: list[str], key: str = "") -> InlineKeyboardMarkup:
     return side_by_side(builder.buttons)
 
 
-def queue_keyboard() -> InlineKeyboardMarkup:
-    builder = InlineKeyboardBuilder()
-    builder.button(text=t("button.queue_send"), callback_data=QueueCb(action="send"))
-    builder.button(text=t("button.queue_drop"), callback_data=QueueCb(action="drop"))
-    return side_by_side(builder.buttons)
-
-
 def followup_keyboard(name: str) -> InlineKeyboardMarkup:
     builder = InlineKeyboardBuilder()
     for action in ("continue", "ignore"):
         builder.button(
             text=t(f"followup.{action}"),
             callback_data=FollowCb(action=action, name=name),
-        )
-    return side_by_side(builder.buttons)
-
-
-def waits_keyboard(ids: list[str]) -> InlineKeyboardMarkup:
-    builder = InlineKeyboardBuilder()
-    for index, wait_id in enumerate(ids, start=1):
-        builder.button(
-            text=t("wait.cancel", index=index), callback_data=WaitCb(id=wait_id)
         )
     return side_by_side(builder.buttons)
 
@@ -169,33 +149,3 @@ def allow_keyboard(task: str, key: str) -> InlineKeyboardMarkup:
             callback_data=AllowCb(action=action, task=task, key=key),
         )
     return side_by_side(builder.buttons)
-
-
-def sessions_keyboard(
-    found: list[dict], current: str, others: list[tuple[str, str]] = ()
-) -> InlineKeyboardMarkup:
-    """Tasks (a link when they have a topic), then other sessions to take over."""
-    builder = InlineKeyboardBuilder()
-    widths = []
-    for item in found:
-        slot, state = item["slot"], item["state"]
-        mark = t("session.current") if slot == current else ""
-        label = t("session.button", slot=slot, state=t(f"session.{state}"), mark=mark)
-        if link := item.get("link"):
-            builder.button(text=label, url=link)
-        else:
-            builder.button(text=label, callback_data=SessionCb(action="use", slot=slot))
-        if state == "running":
-            builder.button(
-                text=t("session.stop"),
-                callback_data=SessionCb(action="stop", slot=slot),
-            )
-        widths.append(2 if state == "running" else 1)
-    for session, title in others:
-        builder.button(
-            text=t("session.adopt", title=title)[:60],
-            callback_data=AdoptCb(session=session),
-        )
-        widths.append(1)
-    builder.adjust(*widths)
-    return builder.as_markup()

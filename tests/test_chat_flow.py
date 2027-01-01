@@ -7,7 +7,8 @@ import pytest
 
 from ghost import outbox
 from ghost.bot import delivery, progress
-from ghost.bot.handlers import files, unknown
+from ghost.bot.handlers import commands, files, unknown
+from ghost.locales import t
 
 
 def _bot(**extra):
@@ -89,9 +90,21 @@ async def test_an_album_becomes_one_message(paths, monkeypatch):
     assert text.count("photo.jpg, saved at") == 3
 
 
-async def test_a_mistyped_command_gets_a_suggestion():
-    names = [SimpleNamespace(command="compact"), SimpleNamespace(command="stop")]
-    bot = SimpleNamespace(get_my_commands=AsyncMock(return_value=names))
-    message = SimpleNamespace(text="/compacr", answer=AsyncMock())
-    await unknown.unknown(message, bot)
-    assert "/compact?" in message.answer.await_args.args[0]
+@pytest.mark.parametrize("text", ["/tasks", "hello"])
+async def test_any_other_message_gets_the_app_button(settings_for, paths, text):
+    settings = settings_for(paths)
+    settings.APP_URL = "https://ghost.example"
+    message = SimpleNamespace(text=text, answer=AsyncMock())
+    await unknown.unknown(message, settings)
+    sent = message.answer.await_args
+    assert sent.args[0] == t("app.only")
+    button = sent.kwargs["reply_markup"].inline_keyboard[0][0]
+    assert button.web_app.url.startswith("https://ghost.example")
+
+
+async def test_start_answers_with_the_app_button(settings_for, paths):
+    settings = settings_for(paths)
+    settings.APP_URL = "https://ghost.example"
+    message = SimpleNamespace(text="/start", answer=AsyncMock())
+    await commands.start(message, settings)
+    assert message.answer.await_args.kwargs["reply_markup"] is not None

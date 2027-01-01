@@ -42,8 +42,8 @@ TEXTS = {
     ),
     "worker.open": (
         "This session is open in a Claude window right now, and two writers would "
-        "split it. Close it there (or run `ghost close {slug}`), then send "
-        "/retry {key}"
+        "split it. Close it there (or run `ghost close {slug}`), then send the "
+        "message again."
     ),
     "routed": 'Goes to <a href="{link}">{slot}</a>.',
     "started": "<b>From the main chat</b>\n{text}",

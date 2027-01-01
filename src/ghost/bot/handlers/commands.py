@@ -3,20 +3,20 @@ from aiogram.filters import Command, CommandObject, CommandStart
 from aiogram.types import Message
 
 from ghost import chat_lookup, control, outbox, pending, slots
+from ghost.bot.alerts.buttons import open_keyboard
 from ghost.bot.formatting import esc
-from ghost.bot.keyboards import approval_keyboard, control_keyboard
+from ghost.bot.keyboards import control_keyboard
 from ghost.locales import t
 from ghost.paths import StatePaths
-from ghost.projects import ProjectRegistry, all_aliases
+from ghost.projects import ProjectRegistry
+from ghost.settings import Settings
 
 router = Router(name="commands")
 
 
 @router.message(CommandStart())
-@router.message(Command("help"))
-async def start(message: Message, registry: ProjectRegistry) -> None:
-    aliases = ", ".join(f"<code>{esc(a)}</code>" for a in all_aliases(registry.get()))
-    await message.answer(t("help", projects=aliases))
+async def start(message: Message, settings: Settings) -> None:
+    await message.answer(t("app.only"), reply_markup=open_keyboard(settings))
 
 
 @router.message(Command("status"))
@@ -50,16 +50,3 @@ async def find_chats(
         return
     chat_lookup.ask(paths, query)
     await message.answer(t("chats.asked", query=esc(query)))
-
-
-@router.message(Command("pending"))
-async def show_pending(message: Message, paths: StatePaths) -> None:
-    drafts = pending.drafts(paths)
-    if not drafts:
-        await message.answer(t("pending.none"))
-        return
-    for draft in drafts:
-        await message.answer(
-            t("draft", key=esc(draft.key), text=esc(draft.text)),
-            reply_markup=approval_keyboard(draft.key),
-        )

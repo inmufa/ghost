@@ -52,34 +52,37 @@ Ghost stays on the owner's Mac, next to the projects and sessions. An SSH tunnel
 Once the owner says the app works, `ghost topics` lists the old topics and `ghost topics --delete` deletes them with their messages.
 
 ## Bot commands
-None is removed yet. "Ask Ghost" is a plain sentence in the main chat, which can read and settle these itself.
+Telegram's command list is empty. `/start` answers with the button that opens the app, and so does any message the bot has no use for. The buttons under alerts stay.
 
-| Command | In the app instead |
+Removed, because the app does the same:
+
+| Command | In the app |
 |---|---|
-| `/status` | Tasks and Needs you; ask Ghost "what is going on?" |
-| `/sessions` | Tasks; ask Ghost about other windows |
-| `/queue` | ask Ghost (no list on a screen) |
-| `/send` | nothing to press: a busy task reads a new message at its next step |
+| `/sessions`, `/tasks` | Tasks; ask Ghost about other windows |
+| `/queue`, `/send` | a busy task reads a new message at its next step |
 | `/stop` | the stop button of the chat |
 | `/close` | chat menu, Close task |
 | `/new` | chat menu, Start fresh |
-| `/model` | chat menu, Model |
-| `/account` | You shows the active limit; a stopped run offers the other account; ask Ghost to switch |
-| `/usage` | You, Claude limit. Tokens and last runs: ask Ghost |
-| `/waits` | ask Ghost, also to cancel one |
-| `/tasks` | Tasks |
-| `/retry` | Needs you, after a limit. Other failures: ask Ghost to send it again |
+| `/retry` | Needs you, after a limit; otherwise ask Ghost to send it again |
 | `/pending` | Needs you, drafts |
-| `/remind` | ask Ghost |
+| `/waits`, `/remind` | ask Ghost, also to cancel or forget one |
 | `/help` | not needed |
-| `/compact` | missing (a session compacts by itself when it grows) |
-| `/chats` | missing |
-| `/intent` | missing |
-| `/venice` | missing |
-| `/login` | missing: signing the browser in to a site stays in the bot |
-| `/doctor` | missing |
 
-Plan, follow-up and limit messages keep their buttons in the bot too.
+Nothing in the app forces a waiting message past a long command: stop the task and send it again.
+
+Kept and typed by hand, because the app cannot do it:
+
+| Command | Missing in the app |
+|---|---|
+| `/status` | pause and resume |
+| `/model` | the effort level (the model is in the chat menu) |
+| `/account` | switching the Claude account by hand |
+| `/usage` | tokens and last runs |
+| `/compact` | compacting now (a session also does it by itself) |
+| `/chats`, `/intent` | the watched team chats |
+| `/venice` | Venice |
+| `/login` | signing the hidden browser in to a site |
+| `/doctor` | the health check |
 
 ## Later
 - The hidden browser's screen, for signing in to sites from the phone.

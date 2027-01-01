@@ -53,10 +53,3 @@ def test_routing_prefers_name_then_reply_then_current(paths):
 
 def test_without_a_current_session_messages_go_to_general(paths):
     assert resolve(paths, _message(), None) == slots.GENERAL
-
-
-def test_overview_lists_projects_and_skips_team_sessions(paths):
-    slots.scoped(paths, "kigo.team")
-    found = sessions.overview(paths, {"kigo": None, "lapka": None})
-    assert [f["slot"] for f in found] == ["general", "kigo", "lapka"]
-    assert {f["state"] for f in found} == {"idle"}

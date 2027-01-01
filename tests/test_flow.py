@@ -15,13 +15,11 @@ from ghost import (
     prompts,
     saved,
     session,
-    slots,
     waitctl,
     waits,
     worker,
 )
 from ghost.bot import supervise, waitloop
-from ghost.bot.handlers.controls import show_queue
 
 FAKE_CLAUDE = textwrap.dedent(
     """
@@ -177,15 +175,6 @@ def test_follow_ups_go_to_the_task_not_to_a_plan(paths):
     assert data["key"] == "8"
     assert data["items"] == [items[0]]
     assert "!90 breaks login" in followups.continue_text(followups.take(paths, name))
-
-
-async def test_queue_lists_stacked_messages(paths):
-    control.stack(
-        slots.scoped(paths, "kigo"), {"text": "so you finished all the tasks?"}
-    )
-    message = SimpleNamespace(answer=AsyncMock())
-    await show_queue(message, paths)
-    assert "finished all the tasks" in message.answer.call_args.args[0]
 
 
 def _wait(paths, **extra):

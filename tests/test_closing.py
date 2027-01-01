@@ -7,7 +7,6 @@ from aiogram.exceptions import TelegramBadRequest
 from ghost import chat, closing, runner, saved, transcripts
 from ghost.adopt import adopt
 from ghost.bot import topics
-from ghost.bot.handlers import controls
 
 
 @pytest.fixture
@@ -34,14 +33,7 @@ async def test_close_removes_the_topic_and_new_work_brings_it_back(
     paths, settings_for, flat
 ):
     bot, settings = _bot(), settings_for(paths)
-    message = SimpleNamespace(
-        text="/close",
-        message_thread_id=7,
-        chat=SimpleNamespace(id=5),
-        answer=AsyncMock(),
-    )
-    await controls.close_task(message, bot, paths)
-    assert "message_thread_id" not in bot.send_message.await_args.kwargs
+    closing.close(paths, "flat")
     await topics.sync(bot, settings, paths)
     await topics.sync(bot, settings, paths)
     bot.delete_forum_topic.assert_awaited_once_with(settings.REPORT_CHAT_ID, 7)

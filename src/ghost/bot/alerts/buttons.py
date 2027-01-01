@@ -39,5 +39,8 @@ def with_open(
     return InlineKeyboardMarkup(inline_keyboard=rows)
 
 
-def open_keyboard(settings: Settings, task: str = "") -> InlineKeyboardMarkup:
+def open_keyboard(settings: Settings, task: str = "") -> InlineKeyboardMarkup | None:
+    """None without an app: Telegram refuses a button that has no address."""
+    if not settings.APP_URL:
+        return None
     return InlineKeyboardMarkup(inline_keyboard=[[open_button(settings, task)]])
