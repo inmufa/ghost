@@ -19,7 +19,7 @@ def alarm():
 
 def test_the_way_is_open_on_the_server_itself_only():
     command = tunnel.command(Settings(_env_file=None))
-    assert command[command.index("-R") + 1] == "127.0.0.1:8765:127.0.0.1:8765"
+    assert command[command.index("-R") + 1] == "127.0.0.1:8765:127.0.0.1:8907"
     assert command[-1].startswith("ghost@")
     for option in (
         "ExitOnForwardFailure=yes",

@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <!-- Looks again by itself, so the app opens as soon as the Mac is back. -->
+    <meta http-equiv="refresh" content="15" />
+    <title>Ghost is asleep</title>
+    <style>
+      body {
+        display: grid;
+        place-content: center;
+        justify-items: center;
+        min-height: 100vh;
+        min-height: 100dvh;
+        margin: 0;
+        padding: 24px;
+        box-sizing: border-box;
+        background: #fff;
+        color: #000;
+        font: 17px/1.45 -apple-system, system-ui, "Segoe UI", Roboto, sans-serif;
+        text-align: center;
+      }
+      h1 {
+        margin: 26px 0 0;
+        font-size: 24px;
+        letter-spacing: -0.025em;
+      }
+      p {
+        max-width: 320px;
+        margin: 10px 0 28px;
+        color: #66625a;
+      }
+      a {
+        display: block;
+        padding: 14px 30px;
+        border-radius: 999px;
+        background: #000;
+        color: #fff;
+        font-weight: 600;
+        text-decoration: none;
+      }
+      path {
+        fill: #000;
+      }
+      @media (prefers-color-scheme: dark) {
+        body {
+          background: #000;
+          color: #fff;
+        }
+        p {
+          color: #a5a198;
+        }
+        a {
+          background: #fff;
+          color: #000;
+        }
+        path {
+          fill: #e6e3dc;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <svg width="112" height="112" viewBox="14 15 92 92" aria-hidden="true">
+      <path
+        fill-rule="evenodd"
+        d="M28 50A32 32 0 0 1 92 50L92 92L81.33 106L70.67 92L60 106L49.33 92L38.67 106L28 92ZM42 51L42 53L78 53L78 51Z"
+      />
+    </svg>
+    <h1>Ghost is asleep</h1>
+    <p>
+      The Mac it runs on is off, asleep or has no internet. Wake it up and this page opens by
+      itself.
+    </p>
+    <a href="/">Try again</a>
+  </body>
+</html>

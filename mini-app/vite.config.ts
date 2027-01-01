@@ -13,6 +13,6 @@ export default defineConfig({
     port: 5190,
     strictPort: true,
     // The bot's server. It takes changes from here only with APP_URL=http://127.0.0.1:5190.
-    proxy: { "/api": "http://127.0.0.1:8765" },
+    proxy: { "/api": "http://127.0.0.1:8907" },
   },
 });

@@ -15,6 +15,7 @@ from ghost.settings import Settings
 
 log = logging.getLogger(__name__)
 PAUSE = 10
+SERVER_PORT = 8765  # where nginx looks for the app
 OPTIONS = (
     "BatchMode=yes",
     "ConnectTimeout=10",
@@ -35,9 +36,8 @@ TROUBLES = {
 
 
 def command(settings: Settings) -> list[str]:
-    port = settings.APP_PORT
     options = [part for option in OPTIONS for part in ("-o", option)]
-    way = f"127.0.0.1:{port}:127.0.0.1:{port}"
+    way = f"127.0.0.1:{SERVER_PORT}:127.0.0.1:{settings.APP_PORT}"
     return ["ssh", "-N", "-T", *options, "-R", way, settings.TUNNEL_SERVER]
 
 
