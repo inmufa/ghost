@@ -22,6 +22,7 @@ const IDEAS = ["What is going on?", "What needs me?", "How much of the limit is 
 function useEnd(last: Message | undefined) {
   const list = useRef<HTMLDivElement>(null);
   const isNear = useRef(true);
+  const lastTop = useRef(0);
   const [isAway, setAway] = useState(false);
   const toEnd = (isSmooth = true) =>
     list.current?.scrollTo({
@@ -44,7 +45,11 @@ function useEnd(last: Message | undefined) {
   }, [last]);
   function onScroll() {
     const el = list.current!;
-    isNear.current = el.scrollHeight - el.scrollTop - el.clientHeight < NEAR;
+    // A list that grows also ends up away from its end. Only a move up means the owner reads there.
+    const isUp = el.scrollTop < lastTop.current - 1;
+    lastTop.current = el.scrollTop;
+    if (el.scrollHeight - el.scrollTop - el.clientHeight < NEAR) isNear.current = true;
+    else if (isUp) isNear.current = false;
     setAway(!isNear.current);
   }
   return { list, isAway, toEnd, onScroll };
