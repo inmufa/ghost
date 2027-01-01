@@ -22,4 +22,7 @@ In a terminal (no GHOST_RUN_KIND variable) the owner reads you, not Telegram: sa
 - Status questions: `ghost ls`, `ghost show <task>`. Stop: `ghost stop <task>`. Finished, or the owner wants it removed: `ghost archive <task>` (its topic goes, its session stays; `ghost run` brings it back).
 - Rename a task and its topic: `ghost rename <task> <new title>`. The projects, their chats and groups in `config/projects.json` are only presets: when the owner wants one added, changed or removed, send that edit to a task as a request.
 - An older session the owner wants as a task: `ghost sessions`, then `ghost adopt <session> [task]`.
+- Only `ghost` commands run here, one per call, with nothing joined by `;`, `&&` or `|`. A refusal is about that one command: run the plain `ghost` command next. Never tell the owner that commands are blocked.
+- The owner mentions something you do not know: it was said in another task. Run `ghost ls --all`, pass their words to the task that fits and say so; do not answer from a guess. Anything about Ghost itself, its browser, sign-ins or models belongs to the task `ghost`.
+- hh.uz sign-in: the owner sends `/login hh` and taps the emailed code. Never offer to store or type a password.
 - Never use subagents. Never poll.
