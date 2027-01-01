@@ -12,10 +12,13 @@ const proof = () => ({
   is_framed: window.parent !== window,
 });
 
-/** True only inside the owner's Telegram while Ghost has no password yet. */
-export async function isFree() {
-  if (!telegram()) return false;
-  return (await post<{ is_free: boolean }>("/api/door/first", proof())).is_free;
+export type Entry = { form: "keys" | "first" } | { form: "elsewhere"; bot: string };
+
+/** Which way in to show. While there is no password, a plain browser is sent to Telegram. */
+export async function entry(): Promise<Entry> {
+  const told = await post<{ is_free: boolean; bot?: string }>("/api/door/first", proof());
+  if (!told.is_free) return { form: "keys" };
+  return proof().init_data ? { form: "first" } : { form: "elsewhere", bot: told.bot ?? "" };
 }
 export async function chooseFirst(login: string, password: string) {
   await post<Pass>("/api/door/first", { login, password, ...proof() });

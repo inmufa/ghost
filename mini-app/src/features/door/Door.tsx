@@ -1,7 +1,15 @@
 import { useEffect, useRef, useState } from "react";
 import { Mark } from "@/features/brand/Mark";
 import { Word } from "@/features/brand/Word";
-import { isFree, isWrongKeys, MIN_LENGTH, signIn, waitForYes, wordsOf } from "@/features/data/door";
+import {
+  type Entry,
+  entry,
+  isWrongKeys,
+  MIN_LENGTH,
+  signIn,
+  waitForYes,
+  wordsOf,
+} from "@/features/data/door";
 import { connect } from "@/features/data/live";
 import { DoorForm } from "@/features/door/DoorForm";
 import { First } from "@/features/door/First";
@@ -55,6 +63,19 @@ function Away() {
   );
 }
 
+/** No password yet, and it can only be chosen in Telegram. */
+function Elsewhere({ bot }: { bot: string }) {
+  return (
+    <div className="wait">
+      <h1>No password yet</h1>
+      <p>
+        Open {bot ? `@${bot}` : "your Ghost bot"} in Telegram, press the Ghost button and choose
+        your login and password.
+      </p>
+    </div>
+  );
+}
+
 interface KeysProps {
   /** Why the owner is back at the form. */
   reason: string;
@@ -84,22 +105,19 @@ export function Door({ isAway, isLeaving }: { isAway: boolean; isLeaving: boolea
   const [code, setCode] = useState("");
   const [reason, setReason] = useState("");
   // Nothing is drawn until it is known which form this is; only Telegram can have the first one.
-  const [form, setForm] = useState<"keys" | "first" | null>(null);
-  const view = isAway ? "away" : code ? "wait" : form;
+  const [way, setWay] = useState<Entry | null>(null);
+  const view = isAway ? "away" : code ? "wait" : (way?.form ?? null);
   useEffect(() => {
     if (isAway) return;
-    isFree().then(
-      (isIt) => setForm(isIt ? "first" : "keys"),
-      (problem: unknown) => {
-        setReason(wordsOf(problem));
-        setForm("keys");
-      },
-    );
+    entry().then(setWay, (problem: unknown) => {
+      setReason(wordsOf(problem));
+      setWay({ form: "keys" });
+    });
   }, [isAway]);
   const body = useFadeOn<HTMLDivElement>(view, "translateY(14px)", 380);
   function backToKeys(why: string) {
     setReason(why);
-    setForm("keys");
+    setWay({ form: "keys" });
     setCode("");
   }
   const light = isLeaving ? "needs" : view === "wait" ? "working" : "idle";
@@ -111,6 +129,7 @@ export function Door({ isAway, isLeaving }: { isAway: boolean; isLeaving: boolea
         <div className="doorbody" ref={body}>
           {view === "away" && <Away />}
           {view === "first" && <First onSet={backToKeys} />}
+          {way?.form === "elsewhere" && view === "elsewhere" && <Elsewhere bot={way.bot} />}
           {view === "keys" && <Keys reason={reason} onWait={setCode} />}
           {view === "wait" && (
             <Waiting

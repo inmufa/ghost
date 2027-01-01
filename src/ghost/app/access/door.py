@@ -2,6 +2,7 @@
 
 import asyncio
 import logging
+from pathlib import Path
 
 from aiogram.exceptions import TelegramAPIError
 from aiogram.types import InlineKeyboardButton
@@ -128,12 +129,22 @@ async def keys(request: web.Request) -> web.Response:
     return response
 
 
+def _for_a_browser(context: Context, file: Path) -> dict:
+    """Outside Telegram: only whether to send the owner there, and to which bot."""
+    if password.is_set(file):
+        return {"is_free": False}
+    name = context.paths.bot_name
+    return {"is_free": True, "bot": name.read_text().strip() if name.exists() else ""}
+
+
 @routes.post("/api/door/first")
 async def first(request: web.Request) -> web.Response:
     """The owner chooses the password, in their Telegram and only while none is set."""
     context, body = request.app[CONTEXT], await body_of(request)
     proof = text_of(body, "init_data", init_data.MAX_CHARS, needed=False)
     address, file = address_of(request), context.settings.APP_FILE
+    if not proof and "password" not in body:
+        return web.json_response(_for_a_browser(context, file))
     if wait := context.lockout.wait(address, is_owner_telegram=bool(proof)):
         raise AppError(LOCKED, retry_after=wait)
     await _check_telegram(context, address, proof)

@@ -48,7 +48,7 @@ async def test_the_owner_chooses_it_in_telegram_and_is_in(page, file, context, c
 
 @pytest.mark.parametrize(
     "proof",
-    ["", "nonsense", sign(OWNER + 1), sign(token="42:another-bot"), sign(age=-3600)],
+    ["nonsense", sign(OWNER + 1), sign(token="42:another-bot"), sign(age=-3600)],
 )
 async def test_nobody_else_chooses_or_learns_that_it_is_free(page, file, paths, proof):
     for response in (await ask(page, proof), await choose(page, proof)):
@@ -56,6 +56,19 @@ async def test_nobody_else_chooses_or_learns_that_it_is_free(page, file, paths, 
     assert not password.is_set(file)
     assert devices.signed_in(paths) == []
     assert cookies.SESSION not in page.cookies
+
+
+async def test_a_plain_browser_is_only_sent_to_telegram(page, file, paths):
+    paths.bot_name.write_text("some_bot")
+    assert await (await ask(page, "")).json() == {"is_free": True, "bot": "some_bot"}
+    assert await code_of(await choose(page, "")) == errors.NOT_YOUR_TELEGRAM
+    assert not password.is_set(file)
+    assert devices.signed_in(paths) == []
+
+
+async def test_a_plain_browser_learns_nothing_once_it_is_set(page, context, paths):
+    paths.bot_name.write_text("some_bot")
+    assert await (await ask(page, "")).json() == {"is_free": False}
 
 
 async def test_a_proof_from_earlier_does_not_count(page, file):
