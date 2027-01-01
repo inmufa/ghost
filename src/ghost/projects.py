@@ -15,7 +15,6 @@ class Project:
     dms: frozenset[int]
     approver: int | None
     aliases: frozenset[str]
-    worktree: bool = False
     health_url: str = ""
     orders: tuple[dict, ...] = ()
     reply_tier: str = "draft"
@@ -26,13 +25,12 @@ def load_projects(path: Path) -> dict[str, Project]:
     return {
         name: Project(
             name=name,
-            repo=data["repo"],
+            repo=str(Path(data["repo"]).expanduser()),
             policy=data["policy"],
             groups=frozenset(int(chat) for chat in data.get("groups", {})),
             dms=frozenset(int(chat) for chat in data.get("dms", {})),
             approver=data.get("approver"),
             aliases=frozenset({name, *data.get("aliases", [])}),
-            worktree=bool(data.get("worktree", False)),
             health_url=data.get("health_url", ""),
             orders=tuple(data.get("orders", [])),
             reply_tier=data.get("reply_tier", "draft"),
@@ -69,22 +67,16 @@ def chat_projects(projects: dict[str, Project]) -> dict[int, str]:
     }
 
 
-def all_aliases(projects: dict[str, Project]) -> list[str]:
-    return sorted({alias for project in projects.values() for alias in project.aliases})
-
-
-def route(text: str, projects: dict[str, Project]) -> tuple[str | None, str]:
-    head, _, rest = text.strip().partition(" ")
-    key = head.lower().strip(":,-")
-    owners = {
-        alias.lower(): project.name
-        for project in projects.values()
-        for alias in project.aliases
+def chat_names(path: Path) -> dict[int, tuple[str, str]]:
+    """{chat: (its name, its project)} as written in the projects file."""
+    try:
+        raw = json.loads(path.read_text())
+    except (OSError, ValueError):
+        return {}
+    return {
+        int(chat): (str(name), project)
+        for project, data in raw.items()
+        if isinstance(data, dict)
+        for group in ("groups", "dms")
+        for chat, name in (data.get(group) or {}).items()
     }
-    if key in owners and rest.strip():
-        return owners[key], rest.strip()
-    words = {w.lower().strip("?.,!:;") for w in text.split()}
-    named = {owners[word] for word in words if word in owners}
-    if len(named) == 1:
-        return named.pop(), text.strip()
-    return None, text.strip()

@@ -55,10 +55,17 @@ def peek(paths: StatePaths, key: str) -> Plan | None:
     return _read(paths, key)
 
 
-def unannounced(paths: StatePaths) -> list[Plan]:
+def waiting(paths: StatePaths) -> list[Plan]:
     keys = [file.stem for file in sorted(paths.plans.glob("*.json"))]
-    fresh = [key for key in keys if not (paths.announced / f"plan-{key}").exists()]
-    return [plan for key in fresh if (plan := _read(paths, key))]
+    return [plan for key in keys if (plan := _read(paths, key))]
+
+
+def unannounced(paths: StatePaths) -> list[Plan]:
+    return [
+        plan
+        for plan in waiting(paths)
+        if not (paths.announced / f"plan-{plan.key}").exists()
+    ]
 
 
 def mark_announced(paths: StatePaths, key: str) -> None:

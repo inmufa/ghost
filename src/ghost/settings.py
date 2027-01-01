@@ -19,12 +19,23 @@ class Settings(BaseSettings):
     WORKER_MODEL: str = ""
     ACCOUNTS: dict[str, Path] = {
         "main": Path.home() / ".claude",
-        "claude2": Path.home() / ".claude2",
+        "claude2": Path.home() / "config" / ".claude2",
     }
-    FFMPEG_BIN: str = "/mnt/hdd/tools/bin/ffmpeg"
+    FFMPEG_BIN: str = "ffmpeg"
+    VENICE_KEY_FILE: Path = CONFIG_DIR / "venice.key"
+    VENICE_MODEL: str = "deepseek-v4-1-flash-1214-unrestricted"
+    WEB_PROFILE: Path = CONFIG_DIR / "browser"
+    SIGN_IN_EMAIL: str = ""
+    WEB_SCRIPTS: Path = Path.home() / ".local" / "share" / "ghost" / "web"
     TOKENS_DIR: Path = CONFIG_DIR / "tokens"
-    MIN_FREE_MB_FOR_ASR: int = 900
+    MIN_FREE_MB_FOR_ASR: int = 2000
     MAX_VOICE_SECONDS: int = 120
+
+    APP_URL: str = ""
+    APP_PORT: int = 8907
+    APP_FILE: Path = CONFIG_DIR / "app.json"
+    APP_PAGES: Path = ROOT / "mini-app" / "dist"
+    TUNNEL_SERVER: str = "ghost@144.91.81.209"
 
     TG_ENV_FILE: Path = Path.home() / ".config" / "telegram" / ".env"
     TG_SESSION: Path = Path.home() / ".config" / "telegram" / "session"

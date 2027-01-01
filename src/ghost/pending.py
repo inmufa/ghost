@@ -1,3 +1,4 @@
+import contextlib
 import hashlib
 import re
 import shutil
@@ -5,6 +6,7 @@ from dataclasses import dataclass
 
 from ghost.paths import StatePaths
 
+CHAT_KEY = re.compile(r"^to_(-?\d+)_")
 KEY_PATTERN = re.compile(r"^[A-Za-z0-9_.-]{1,40}$")
 
 
@@ -14,15 +16,23 @@ class Draft:
     text: str
 
 
+def chat_of(key: str) -> int | None:
+    """The chat a draft goes to; a ticket's draft goes to the project's approver."""
+    match = CHAT_KEY.match(key)
+    return int(match[1]) if match else None
+
+
 def is_valid_key(key: str) -> bool:
     return bool(KEY_PATTERN.match(key))
 
 
 def drafts(paths: StatePaths) -> list[Draft]:
-    return [
-        Draft(file.stem, file.read_text().strip())
-        for file in sorted(paths.pending.glob("*.txt"))
-    ]
+    found = []
+    for file in sorted(paths.pending.glob("*.txt")):
+        # Another process may have sent or dropped it at this very moment.
+        with contextlib.suppress(FileNotFoundError):
+            found.append(Draft(file.stem, file.read_text().strip()))
+    return found
 
 
 def unannounced(paths: StatePaths) -> list[Draft]:

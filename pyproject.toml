@@ -4,10 +4,14 @@ version = "0.1.0"
 description = "Personal assistant: Telegram bot, team-chat watcher and project workers"
 requires-python = ">=3.12,<3.13"
 dependencies = [
-    "aiogram>=3.31.0",
+    "aiogram>=3.34.0",
+    "playwright>=1.66.1",
     "pydantic-settings>=2.15.0",
     "telethon>=1.40.0",
 ]
+
+[project.scripts]
+ghost = "ghost.cli:main"
 
 [project.optional-dependencies]
 asr = [
@@ -45,16 +49,16 @@ ignore = [
     "COM812", "E501", "RUF012", "SIM102", "B904",
     "TRY003", "FBT001", "FBT002", "SIM108",
     "RUF001", "RUF002", "RUF003",
-    # /mnt/hdd is NTFS: every file shows as executable
-    "EXE002",
 ]
 
 [tool.ruff.lint.per-file-ignores]
-"tests/**" = ["S101", "PLR2004", "SLF001", "INP001", "S105", "S106"]
+"tests/**" = ["S101", "PLR2004", "SLF001", "INP001", "S105", "S106", "S603", "S607"]
 "src/ghost/runner.py" = ["S603"]
 "src/ghost/worker.py" = ["S603"]
 "src/ghost/asr/client.py" = ["S603"]
 "src/ghost/watcher/issues.py" = ["S603", "S607"]
+"src/ghost/cli.py" = ["T201", "S603"]
+"src/ghost/asr/transcribe_mac.py" = ["T201"]
 "src/ghost/asr/transcribe.py" = ["S603", "PLC0415", "T201"]
 
 [tool.ruff.lint.mccabe]
@@ -73,3 +77,4 @@ indent-style = "space"
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
 testpaths = ["tests"]
+pythonpath = ["."]

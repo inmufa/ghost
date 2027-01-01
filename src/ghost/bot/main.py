@@ -1,46 +1,40 @@
 import asyncio
 import logging
+import os
+import subprocess
+import sys
 
 from aiogram import Bot, Dispatcher
 from aiogram.client.default import DefaultBotProperties
 from aiogram.enums import ParseMode
-from aiogram.types import BotCommand
 
-from ghost.bot.delivery import delivery_loop
+from ghost.app.context import Context
+from ghost.app.server import serve
+from ghost.bot.delivery_loop import delivery_loop
 from ghost.bot.handlers import build_router
 from ghost.bot.middlewares.allowlist import AllowlistMiddleware
 from ghost.bot.middlewares.markdown import BoldMiddleware
+from ghost.bot.mirroring import mirror_loop
 from ghost.bot.supervise import supervise
 from ghost.bot.waitloop import wait_loop
-from ghost.locales import t
 from ghost.paths import StatePaths
 from ghost.projects import ProjectRegistry
 from ghost.settings import BotSettings
 
-COMMAND_NAMES = (
-    "status",
-    "sessions",
-    "queue",
-    "send",
-    "stop",
-    "new",
-    "compact",
-    "model",
-    "account",
-    "usage",
-    "waits",
-    "tasks",
-    "retry",
-    "pending",
-    "chats",
-    "remind",
-    "intent",
-    "doctor",
-    "help",
+DEFAULTS = DefaultBotProperties(
+    parse_mode=ParseMode.HTML, link_preview_is_disabled=True
 )
-COMMANDS = [
-    BotCommand(command=name, description=t(f"command.{name}")) for name in COMMAND_NAMES
-]
+
+
+def keep_awake() -> None:
+    """A Mac does not fall asleep by itself while the bot runs, on battery too."""
+    if sys.platform == "darwin":
+        subprocess.Popen(  # noqa: S603
+            ["caffeinate", "-i", "-w", str(os.getpid())],  # noqa: S607
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
 
 
 async def run() -> None:
@@ -48,29 +42,38 @@ async def run() -> None:
     settings = BotSettings()
     paths = StatePaths(settings.STATE_DIR)
     paths.ensure()
+    keep_awake()
     registry = ProjectRegistry(settings.projects_file)
     bot = Bot(
         settings.BOT_TOKEN.get_secret_value(),
-        default=DefaultBotProperties(parse_mode=ParseMode.HTML),
+        default=DEFAULTS,
     )
     bot.session.middleware(BoldMiddleware())
     dispatcher = Dispatcher(settings=settings, paths=paths, registry=registry)
     dispatcher.update.outer_middleware(AllowlistMiddleware(settings.ALLOWED_IDS))
     dispatcher.include_router(build_router())
-    await bot.set_my_commands(COMMANDS)
-    delivery = asyncio.create_task(
-        supervise(
-            "delivery", lambda: delivery_loop(bot, settings, paths), bot, settings
-        )
-    )
-    waiting = asyncio.create_task(
-        supervise("waits", lambda: wait_loop(bot, settings, paths), bot, settings)
-    )
+    await bot.delete_my_commands()
+    me = await bot.get_me()
+    # The app links back to the bot by its name.
+    paths.bot_name.write_text(me.username or "")
+    loops = {
+        "delivery": lambda: delivery_loop(bot, settings, paths),
+        "waits": lambda: wait_loop(bot, settings, paths),
+        "windows": lambda: mirror_loop(paths),
+    }
+    if settings.APP_URL:
+        context = Context(bot, settings, paths, registry)
+        loops["app"] = lambda: serve(context)
+    running = [
+        asyncio.create_task(supervise(name, loop, bot, settings))
+        for name, loop in loops.items()
+    ]
     try:
         await dispatcher.start_polling(
             bot, allowed_updates=dispatcher.resolve_used_update_types()
         )
     finally:
-        delivery.cancel()
-        waiting.cancel()
+        for task in running:
+            task.cancel()
+        await asyncio.gather(*running, return_exceptions=True)
         await bot.session.close()

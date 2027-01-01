@@ -1,32 +1,51 @@
-from aiogram.types import InlineKeyboardMarkup
+from collections.abc import Iterable
+from itertools import groupby
+from math import ceil
+
+from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 from aiogram.utils.keyboard import InlineKeyboardBuilder
 
 from ghost import models
 from ghost.bot.callbacks import (
     AccountCb,
-    ApprovalCb,
-    AskCb,
     ControlCb,
     EffortCb,
     FollowCb,
     ModelCb,
+    PadCb,
     PlanCb,
-    QueueCb,
-    SessionCb,
-    WaitCb,
 )
 from ghost.locales import t
 
+# The longest label that is still readable on a phone with this many in a row.
+LONGEST = {5: 5, 4: 7, 3: 10, 2: 17}
 
-def approval_keyboard(key: str) -> InlineKeyboardMarkup:
+
+def _in_a_row(labels: list[str]) -> int:
+    """How many fit side by side, so that the rows come out even."""
+    longest = max(map(len, labels))
+    fitting = next((n for n, most in LONGEST.items() if longest <= most), 1)
+    return ceil(len(labels) / ceil(len(labels) / fitting))
+
+
+def side_by_side(buttons: Iterable[InlineKeyboardButton]) -> InlineKeyboardMarkup:
+    """Short labels share a row, a label too long for that gets its own."""
+    rows = []
+    for is_short, group in groupby(buttons, lambda b: len(b.text) <= LONGEST[2]):
+        same = list(group)
+        width = _in_a_row([button.text for button in same]) if is_short else 1
+        rows += [same[i : i + width] for i in range(0, len(same), width)]
+    return InlineKeyboardMarkup(inline_keyboard=rows)
+
+
+def pad_keyboard() -> InlineKeyboardMarkup:
     builder = InlineKeyboardBuilder()
-    builder.button(
-        text=t("button.send"), callback_data=ApprovalCb(action="send", key=key)
-    )
-    builder.button(
-        text=t("button.cancel"), callback_data=ApprovalCb(action="cancel", key=key)
-    )
-    builder.adjust(2)
+    for digit in "123456789":
+        builder.button(text=digit, callback_data=PadCb(key=digit))
+    builder.button(text=t("button.cancel"), callback_data=PadCb(key="cancel"))
+    builder.button(text="0", callback_data=PadCb(key="0"))
+    builder.button(text=t("button.back"), callback_data=PadCb(key="back"))
+    builder.adjust(3)
     return builder.as_markup()
 
 
@@ -37,8 +56,7 @@ def plan_keyboard(key: str) -> InlineKeyboardMarkup:
     builder.button(
         text=t("button.discuss"), callback_data=PlanCb(action="discuss", key=key)
     )
-    builder.adjust(1)
-    return builder.as_markup()
+    return side_by_side(builder.buttons)
 
 
 def control_keyboard(*, paused: bool) -> InlineKeyboardMarkup:
@@ -46,16 +64,7 @@ def control_keyboard(*, paused: bool) -> InlineKeyboardMarkup:
     builder = InlineKeyboardBuilder()
     builder.button(text=t("button.stop"), callback_data=ControlCb(action="stop"))
     builder.button(text=t(f"button.{toggle}"), callback_data=ControlCb(action=toggle))
-    builder.adjust(2)
-    return builder.as_markup()
-
-
-def question_keyboard(key: str, options: list[str]) -> InlineKeyboardMarkup:
-    builder = InlineKeyboardBuilder()
-    for index, option in enumerate(options):
-        builder.button(text=option[:60], callback_data=AskCb(key=key, index=index))
-    builder.adjust(1)
-    return builder.as_markup()
+    return side_by_side(builder.buttons)
 
 
 def model_keyboard() -> InlineKeyboardMarkup:
@@ -77,16 +86,7 @@ def account_keyboard(names: list[str], key: str = "") -> InlineKeyboardMarkup:
         builder.button(
             text=t(label, name=name), callback_data=AccountCb(name=name, key=key)
         )
-    builder.adjust(1)
-    return builder.as_markup()
-
-
-def queue_keyboard() -> InlineKeyboardMarkup:
-    builder = InlineKeyboardBuilder()
-    builder.button(text=t("button.queue_send"), callback_data=QueueCb(action="send"))
-    builder.button(text=t("button.queue_drop"), callback_data=QueueCb(action="drop"))
-    builder.adjust(2)
-    return builder.as_markup()
+    return side_by_side(builder.buttons)
 
 
 def followup_keyboard(name: str) -> InlineKeyboardMarkup:
@@ -96,33 +96,4 @@ def followup_keyboard(name: str) -> InlineKeyboardMarkup:
             text=t(f"followup.{action}"),
             callback_data=FollowCb(action=action, name=name),
         )
-    builder.adjust(2)
-    return builder.as_markup()
-
-
-def waits_keyboard(ids: list[str]) -> InlineKeyboardMarkup:
-    builder = InlineKeyboardBuilder()
-    for index, wait_id in enumerate(ids, start=1):
-        builder.button(
-            text=t("wait.cancel", index=index), callback_data=WaitCb(id=wait_id)
-        )
-    builder.adjust(3)
-    return builder.as_markup()
-
-
-def sessions_keyboard(found: list[dict], current: str) -> InlineKeyboardMarkup:
-    builder = InlineKeyboardBuilder()
-    widths = []
-    for item in found:
-        slot, state = item["slot"], item["state"]
-        mark = t("session.current") if slot == current else ""
-        label = t("session.button", slot=slot, state=t(f"session.{state}"), mark=mark)
-        builder.button(text=label, callback_data=SessionCb(action="use", slot=slot))
-        if state == "running":
-            builder.button(
-                text=t("session.stop"),
-                callback_data=SessionCb(action="stop", slot=slot),
-            )
-        widths.append(2 if state == "running" else 1)
-    builder.adjust(*widths)
-    return builder.as_markup()
+    return side_by_side(builder.buttons)

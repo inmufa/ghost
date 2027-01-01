@@ -1,11 +1,10 @@
 import json
 import shutil
-import time
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 
-from ghost import inbox, ledger, runner, slots
+from ghost import inbox, keys, ledger, runner, slots
 from ghost.locales import t
 from ghost.paths import StatePaths
 from ghost.reminders import TZ
@@ -57,7 +56,7 @@ def stop(paths: StatePaths) -> StopResult:
     return StopResult(killed=request_interrupt(paths), cancelled=len(queued) + dropped)
 
 
-INTERRUPTIBLE = {"owner", "question", "team_batch"}
+INTERRUPTIBLE = {"owner", "team_batch"}
 
 
 def _kind_of(run_file: Path) -> str:
@@ -75,30 +74,17 @@ def owner_busy(paths: StatePaths) -> bool:
     return any(_kind_of(file) in INTERRUPTIBLE for file in files)
 
 
-def interrupt_active(paths: StatePaths) -> bool:
-    """Stop the running job at its next safe point so the stack can go next."""
-    try:
-        kind = json.loads(paths.active_file.read_text()).get("kind") or "owner"
-    except (OSError, ValueError):
-        return False
-    return kind in INTERRUPTIBLE and request_interrupt(paths)
-
-
 def stacked(paths: StatePaths) -> list[Path]:
     return sorted(paths.stacked.glob("*.json"))
 
 
 def stack(paths: StatePaths, entry: dict) -> int:
     """Park an owner message behind the running one; returns the stack size."""
-    target = paths.stacked / f"{time.time_ns()}.json"
+    target = paths.stacked / f"{keys.new()}.json"
     staging = target.with_suffix(".tmp")
     staging.write_text(json.dumps(entry))
     staging.rename(target)
     return len(stacked(paths))
-
-
-def peek_stack(paths: StatePaths) -> list[dict]:
-    return [json.loads(file.read_text()) for file in stacked(paths)]
 
 
 def take_stack(paths: StatePaths) -> list[dict]:

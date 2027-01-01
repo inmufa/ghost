@@ -1,3 +1,5 @@
+> History of the first version. The current design is in `README.md`.
+
 # Ghost - roadmap
 
 Ideas come from the OpenClaw research (OC) and from the owner's task flow (G). Each phase ships working, tested and pushed before the next starts.

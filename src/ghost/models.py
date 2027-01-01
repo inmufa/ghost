@@ -1,4 +1,4 @@
-import json
+import re
 from pathlib import Path
 
 from ghost.paths import StatePaths
@@ -19,31 +19,31 @@ def choose(paths: StatePaths, name: str) -> None:
     paths.model_file.write_text(name)
 
 
+def _task_file(paths: StatePaths, slot: str) -> Path:
+    return paths.slots / slot / "model"
+
+
+def of_task(paths: StatePaths, slot: str) -> str:
+    """The model the owner picked for this task alone."""
+    try:
+        name = _task_file(paths, slot).read_text().strip()
+    except OSError:
+        return ""
+    return name if name in CHOICES else ""
+
+
+def choose_for(paths: StatePaths, slot: str, name: str) -> None:
+    file = _task_file(paths, slot)
+    file.parent.mkdir(parents=True, exist_ok=True)
+    file.write_text(name)
+
+
 def active(paths: StatePaths, fallback: str = "") -> str:
     return chosen(paths) or fallback
 
 
-def claude_default(settings_file: Path = CLAUDE_SETTINGS) -> str:
-    """The model Claude Code uses when no --model flag is passed."""
-    try:
-        return str(json.loads(settings_file.read_text()).get("model") or "")
-    except (OSError, ValueError, AttributeError):
-        return ""
-
-
-DISPLAY = {"opus": "Opus 5.5", "sonnet": "Sonnet 5.5", "haiku": "Haiku 5.5"}
-_IDS = {
-    "claude-opus-5-5": "Opus 5.5",
-    "claude-sonnet-5-5": "Sonnet 5.5",
-    "claude-haiku-5-5": "Haiku 5.5",
-    "claude-fable-5-1": "Fable 5.1",
-}
-
-
-def display(name: str) -> str:
-    """Title-case name for a model alias or ID; unknown names pass through."""
-    key = name.removesuffix("[1m]")
-    return DISPLAY.get(key) or _IDS.get(key) or name
+DISPLAY = {"opus": "Opus", "sonnet": "Sonnet", "haiku": "Haiku"}
+_ID = re.compile(r"claude-([a-z]+)-(\d+)(?:-(\d{1,2}))?(?:-\d{8})?")
 
 
 EFFORTS = ("low", "medium", "high")

@@ -1,14 +1,11 @@
-from aiogram import Bot, F, Router
+from aiogram import F, Router
 from aiogram.filters import Command
 from aiogram.types import CallbackQuery, Message
 
-from ghost import chat, control, models, runner
+from ghost import chat, control, models, runner, slots
 from ghost.bot import sessions
-from ghost.bot.callbacks import ControlCb, EffortCb, ModelCb, QueueCb
-from ghost.bot.formatting import esc
-from ghost.bot.keyboards import control_keyboard, model_keyboard, queue_keyboard
-from ghost.bot.progress import track
-from ghost.bot.stack import drop_notice
+from ghost.bot.callbacks import ControlCb, EffortCb, ModelCb
+from ghost.bot.keyboards import control_keyboard, model_keyboard
 from ghost.locales import t
 from ghost.paths import StatePaths
 
@@ -34,41 +31,6 @@ def resume_text(paths: StatePaths) -> str:
 ACTIONS = {"stop": stop_text, "pause": pause_text, "resume": resume_text}
 
 
-@router.message(Command("stop"))
-async def stop(message: Message, paths: StatePaths) -> None:
-    await message.answer(stop_text(paths, _scope(message)))
-
-
-@router.message(Command("send"))
-async def send_stacked(message: Message, bot: Bot, paths: StatePaths) -> None:
-    await message.answer(await sessions.send(bot, paths, _scope(message)))
-
-
-@router.message(Command("queue"))
-async def show_queue(message: Message, paths: StatePaths) -> None:
-    lines = sessions.queue_lines(paths, PREVIEW)
-    if not lines:
-        await message.answer(t("queue.empty"))
-        return
-    body = t("queue.all", lines=esc("\n".join(lines)))
-    await message.answer(body, reply_markup=queue_keyboard())
-
-
-@router.callback_query(QueueCb.filter())
-async def queue_action(
-    query: CallbackQuery, callback_data: QueueCb, bot: Bot, paths: StatePaths
-) -> None:
-    if callback_data.action == "drop":
-        text = t("queue.dropped", count=sessions.clear(paths))
-        for sp in sessions.targets(paths, ""):
-            await drop_notice(bot, sp)
-    else:
-        text = await sessions.send(bot, paths)
-    await query.answer()
-    if isinstance(query.message, Message):
-        await query.message.edit_text(text)
-
-
 @router.callback_query(ControlCb.filter(F.action.in_(ACTIONS)))
 async def press(
     query: CallbackQuery, callback_data: ControlCb, paths: StatePaths
@@ -80,39 +42,22 @@ async def press(
         await query.message.answer(text, reply_markup=keyboard)
 
 
-def _scope(message: Message) -> str:
-    parts = (message.text or "").split(maxsplit=1)
-    return parts[1].strip().lower() if len(parts) > 1 else ""
-
-
-@router.message(Command("new"))
-async def new_chat(message: Message, paths: StatePaths) -> None:
-    project = _scope(message)
-    runs = chat.drop(paths, project) if project else chat.drop_all(paths)
-    dropped = sessions.clear(paths, project)
-    note = t("chat.had", runs=runs) if runs else t("chat.none")
-    if dropped:
-        note += " " + t("chat.stack", count=dropped)
-    await message.answer(t("chat.new", project=project or "all", note=note))
-
-
 @router.message(Command("compact"))
-async def compact_chat(message: Message, bot: Bot, paths: StatePaths) -> None:
+async def compact_chat(message: Message, paths: StatePaths) -> None:
     live = chat.threads(paths)
     if not live:
         await message.answer(t("compact.none"))
         return
-    arg = _scope(message)
+    words = (message.text or "").split(maxsplit=1)
+    arg = words[1].strip() if len(words) > 1 else ""
     first, _, rest = arg.partition(" ")
-    project = first if first in live else max(live, key=live.__getitem__)
-    focus = rest.strip() if first in live else arg
-    run_file = runner.launch(
+    project, focus = (first, rest.strip()) if first in live else (slots.GENERAL, arg)
+    runner.launch(
         paths,
         {"source": "bot", "kind": "owner", "text": focus, "compact": True},
-        project,
+        slots.project_of(project),
     )
-    sent = await message.answer(t("compact.start", project=project))
-    track(bot, sent, paths, run_file.stem)
+    await message.answer(t("compact.start", project=project))
 
 
 @router.message(Command("model"))

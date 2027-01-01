@@ -1,18 +1,18 @@
-from aiogram import Bot, Router
+from aiogram import Router
 from aiogram.types import CallbackQuery, Message
 
-from ghost import control, followups
+from ghost import control, followups, slots
 from ghost.bot.callbacks import FollowCb
-from ghost.bot.stack import busy, flush
 from ghost.locales import t
 from ghost.paths import StatePaths
+from ghost.sending import busy, start_stack
 
 router = Router(name="followups")
 
 
 @router.callback_query(FollowCb.filter())
 async def answer(
-    query: CallbackQuery, callback_data: FollowCb, bot: Bot, paths: StatePaths
+    query: CallbackQuery, callback_data: FollowCb, paths: StatePaths
 ) -> None:
     data = followups.take(paths, callback_data.name)
     await query.answer()
@@ -30,11 +30,11 @@ async def answer(
         "project": data["project"],
         "kind": "owner",
         "chat_id": query.message.chat.id,
-        "reply_to": query.message.message_id,
-        "cleanup": [],
     }
+    paths = slots.scoped(paths, slots.name_of(data["project"]))
     control.stack(paths, entry)
     if not busy(paths):
-        await flush(bot, paths)
+        start_stack(paths)
+        await query.message.answer(t("followup.started"))
         return
     await query.message.answer(t("followup.queued"))

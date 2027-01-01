@@ -3,6 +3,8 @@ import re
 from pathlib import Path
 from urllib.parse import urlparse
 
+from ghost.paths import StatePaths
+
 THINKING = "thinking"
 SHORT = 40
 DETAIL = 200
@@ -18,11 +20,6 @@ _BASH_RULES = (
     (r"curl|wget", "calling a URL"),
     (r"gh |glab ", "talking to the git host"),
 )
-
-
-def scrub(text: str) -> str:
-    """Hide internal run-file paths from anything shown in chat."""
-    return _RUN_FILE.sub("the task", text)
 
 
 def _short(text: str) -> str:
@@ -91,29 +88,6 @@ def of_event(event: dict) -> str | None:
     return label
 
 
-def entries_of(event: dict) -> list[dict]:
-    """Ordered chat entries of an assistant event: its text and its tool calls."""
-    if event.get("type") != "assistant":
-        return []
-    found = []
-    for block in event.get("message", {}).get("content", []):
-        kind = block.get("type")
-        if kind == "text" and str(block.get("text", "")).strip():
-            found.append({"kind": "text", "text": scrub(str(block["text"]).strip())})
-        elif kind == "tool_use":
-            args = block.get("input") or {}
-            name = block.get("name", "")
-            detail = str(args.get("command", "")) if name == "Bash" else ""
-            found.append(
-                {
-                    "kind": "tool",
-                    "text": label_for(name, args),
-                    "detail": scrub(detail.strip())[:DETAIL],
-                }
-            )
-    return found
-
-
 def result_of(line: str) -> str | None:
     try:
         event = json.loads(line)
@@ -178,3 +152,10 @@ def window_of(line: str) -> int:
         int(m.get("contextWindow") or 0) for m in used.values() if isinstance(m, dict)
     ]
     return max(sizes, default=0)
+
+
+def activity_of(paths: StatePaths, key: str) -> str:
+    """What the run is doing right now, in a few words."""
+    file = paths.activity / key
+    text = file.read_text().strip() if file.exists() else ""
+    return text or THINKING

@@ -1,17 +1,19 @@
+"""Does the owner's message itself approve pushing?"""
+
 import re
 
-QUESTION_START = re.compile(
-    r"^(what|which|who|when|where|why|how|is|are|do|does|did|any|show|list|tell me)\b",
+PUSH = re.compile(
+    r"\b(push|merge|deploy|release)\b(?!\s+(notification|message|token|button|note))"
+    r"|\bopen (an? |the )?(mr|pr|pull request|merge request)\b"
+    r"|\b(запушь|запуш|пуш|пушь|смержи|задеплой)\b",
     re.IGNORECASE,
 )
-ACTION_WORDS = re.compile(
-    r"\b(fix|merge|deploy|push|create|add|remove|delete|update|implement|run|release|"
-    r"open an?|write|change|rename|revert|rebase)\b",
+NEGATED = re.compile(
+    r"\b(don'?t|do not|not|no|never|without|before|не|без)\b[^.!?\n]{0,30}"
+    r"\b(push|merge|deploy|release|пуш\w*|мерж\w*|депло\w*)",
     re.IGNORECASE,
 )
 
 
-def is_question(text: str) -> bool:
-    body = text.strip()
-    asks = body.endswith("?") or bool(QUESTION_START.match(body))
-    return asks and not ACTION_WORDS.search(body)
+def asks_push(text: str) -> bool:
+    return bool(PUSH.search(text)) and not NEGATED.search(text)

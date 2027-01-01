@@ -1,4 +1,4 @@
-"""Standalone script run by the asr venv: transcribe.py <audio> <en|uz>."""
+"""Standalone script run by the asr venv: transcribe.py <audio> <auto|language>."""
 
 import os
 import subprocess
@@ -13,6 +13,8 @@ HOME = Path(os.environ["GHOST_ASR_HOME"])
 FFMPEG = os.environ.get("GHOST_FFMPEG", "ffmpeg")
 os.environ.setdefault("HF_HOME", str(HOME / "hf"))
 SAMPLE_RATE = 16000
+MODEL = "large-v3-turbo"
+UZBEK = HOME / "models" / "ct2-whisper-small-uzbek"
 
 
 def load_audio(source: str) -> np.ndarray:
@@ -29,16 +31,14 @@ def main() -> None:
     from faster_whisper import WhisperModel
 
     source, lang = sys.argv[1], sys.argv[2]
-    model_path = (
-        "Systran/faster-whisper-small.en"
-        if lang == "en"
-        else str(HOME / "models" / "ct2-whisper-small-uzbek")
-    )
+    # The tuned Uzbek model is used where someone put it; the same model as on
+    # a Mac serves everything else and finds the language itself.
+    model_path = str(UZBEK) if lang == "uz" and UZBEK.is_dir() else MODEL
     model = WhisperModel(model_path, device="cpu", compute_type="int8", cpu_threads=4)
     segments, _ = model.transcribe(
         load_audio(source),
-        language=lang,
-        beam_size=5 if lang == "en" else 1,
+        language=None if lang == "auto" else lang,
+        beam_size=1,
         condition_on_previous_text=False,
         vad_filter=False,
     )

@@ -11,6 +11,7 @@ import time
 import uuid
 from pathlib import Path
 
+from ghost import keys
 from ghost.paths import StatePaths
 
 READ_OPS = frozenset({"chats", "history", "search"})
@@ -43,7 +44,7 @@ def request(
         return {"error": "writing to Telegram is allowed only in the owner's runs"}
     paths.tg_requests.mkdir(parents=True, exist_ok=True)
     paths.tg_replies.mkdir(parents=True, exist_ok=True)
-    key = f"{time.time_ns()}-{uuid.uuid4().hex[:6]}"
+    key = f"{keys.new()}-{uuid.uuid4().hex[:6]}"
     _write(paths.tg_requests / f"{key}.json", {"op": op, **args})
     reply = paths.tg_replies / f"{key}.json"
     deadline = time.monotonic() + timeout

@@ -1,6 +1,6 @@
-from ghost.locales import en, flow, ops, tasks
+from ghost.locales import app, en, flow, ops, tasks
 
-TEXTS = {**en.TEXTS, **ops.TEXTS, **tasks.TEXTS, **flow.TEXTS}
+TEXTS = {**en.TEXTS, **ops.TEXTS, **tasks.TEXTS, **flow.TEXTS, **app.TEXTS}
 
 
 def t(key: str, /, **ctx: object) -> str:

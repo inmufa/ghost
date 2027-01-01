@@ -2,28 +2,31 @@ import fcntl
 import json
 import subprocess
 import sys
-import time
 from pathlib import Path
 
-from ghost import ledger
+from ghost import files, keys, ledger, saved
 from ghost.paths import StatePaths
 
 
 def spawn_worker(run_file: Path) -> None:
-    subprocess.Popen(
-        [sys.executable, "-m", "ghost.worker", str(run_file)],
-        start_new_session=True,
-        stdin=subprocess.DEVNULL,
-        stdout=subprocess.DEVNULL,
-        stderr=subprocess.DEVNULL,
-    )
+    with (run_file.parent.parent / "worker.log").open("a") as log:
+        subprocess.Popen(
+            [sys.executable, "-m", "ghost.worker", str(run_file)],
+            start_new_session=True,
+            stdin=subprocess.DEVNULL,
+            stdout=log,
+            stderr=log,
+        )
 
 
 def launch(paths: StatePaths, payload: dict, project: str | None) -> Path:
-    run_file = paths.runs / f"{time.time_ns()}.json"
+    saved.reopen(paths, project)
+    run_file = paths.runs / f"{keys.new()}.json"
     body = json.dumps({**payload, "project": project}, ensure_ascii=False, indent=1)
-    run_file.write_text(body)
+    files.write(run_file, body)
     ledger.create(paths, run_file.stem, project, payload)
+    if payload.get("source") == "cli":
+        files.write(paths.started / f"{run_file.stem}.json", body)
     spawn_worker(run_file)
     return run_file
 

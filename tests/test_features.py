@@ -11,20 +11,9 @@ from ghost import (
     questions,
     reminders,
     runner,
-    slots,
-    worker,
 )
 from ghost.activity import of_event, result_of
-from ghost.bot.progress import activity_of, orphaned, split_messages
-from ghost.settings import Settings
 from ghost.watcher.approvals import target_of
-
-
-def test_questions_are_told_from_actions():
-    assert intent.is_question("What is open on kigo?")
-    assert intent.is_question("any failing pipelines")
-    assert not intent.is_question("fix the login bug?")
-    assert not intent.is_question("merge MR 12")
 
 
 def test_notes_digest_drops_done_first_and_keeps_owner_asks():
@@ -102,7 +91,7 @@ def test_digest_is_silent_when_empty_and_sent_once_per_slot(paths):
     assert digest.current_slot(evening) is not None
     assert digest.tick(paths, evening) is False
     ledger.create(paths, "1", "kigo", {"text": "do it"})
-    ledger.set_status(paths, "1", "ok")
+    ledger.set_status(paths, "1", "timeout")
     later = time.time() + 7 * 86400
     later = later - later % 86400 + 12 * 3600  # midday UTC: always inside a slot
     assert digest.current_slot(later) is not None
@@ -113,21 +102,6 @@ def test_digest_is_silent_when_empty_and_sent_once_per_slot(paths):
 def test_reply_target_comes_from_the_draft_name():
     assert target_of("to_-1001234_fix", 5) == -1001234
     assert target_of("EXPERT-1", 5) == 5
-
-
-def test_every_worker_template_renders(paths):
-    settings = Settings(STATE_DIR=paths.root)
-    for kind in ("owner", "team_batch", "question"):
-        run = paths.runs / "1.json"
-        run.write_text("{}")
-        text = worker.build_prompt(settings, paths, run, "kigo", kind=kind, repo="/r")
-        assert text.startswith("You are Ghost")
-
-
-def test_activity_defaults_to_thinking_then_follows_the_worker(paths):
-    assert activity_of(paths, "k") == "thinking"
-    (paths.activity / "k").write_text("searching the web: x")
-    assert activity_of(paths, "k") == "searching the web: x"
 
 
 def test_activity_labels_from_stream_events():
@@ -145,26 +119,13 @@ def test_activity_labels_from_stream_events():
     assert result_of("garbage") is None
 
 
-def test_orphaned_running_task_detected(paths, monkeypatch):
-    sp = slots.scoped(paths, "kigo")
-    monkeypatch.setattr(runner, "is_busy", lambda p: p.slot == "kigo")
-    assert orphaned(paths, "k")
-    sp.active_file.write_text('{"key": "k"}')
-    assert not orphaned(paths, "k")
-    sp.active_file.write_text('{"key": "other"}')
-    assert orphaned(paths, "k")
-
-
-def test_split_messages_keeps_text_and_shows_latest_step():
-    entries = [
-        {"kind": "tool", "text": "Read", "detail": "a"},
-        {"kind": "text", "text": "hello"},
-        {"kind": "tool", "text": "Bash", "detail": "b"},
-        {"kind": "text", "text": "report"},
-    ]
-    kept, step = split_messages(entries, closing=False)
-    assert kept == ["hello", "report"]
-    assert step == ""
-    kept, step = split_messages(entries, closing=True)
-    assert kept == ["hello"]
-    assert "Bash" in step
+def test_a_push_is_approved_only_by_the_owners_own_words():
+    for text in ("push it", "ok merge MR 12", "deploy to dx", "open a PR"):
+        assert intent.asks_push(text), text
+    for text in (
+        "fix the login bug",
+        "don't push yet",
+        "commit but do not merge",
+        "add push notifications",
+    ):
+        assert not intent.asks_push(text), text

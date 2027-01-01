@@ -1,22 +1,21 @@
-"""Per-project conversation threads.
+"""Which Claude session belongs to a task, plus a short log of recent exchanges.
 
-A thread is resumed only while its prompt cache is still warm and it is not too big;
-otherwise the next run starts fresh from a short local digest of recent exchanges.
-The same digest carries a thread over to another Claude account.
+A task keeps the same session for good: every request resumes it. The log is only used
+when that session cannot be resumed, such as after a switch to another Claude account
+or after /new, so the next session does not start blind.
 """
 
 import json
 import time
+import uuid
 
 from ghost import filelock
 from ghost.paths import StatePaths
 
-WARM_SECONDS = 55 * 60
-MAX_RESUME_TOKENS = 90_000
 KEEP_EXCHANGES = 6
 ASK_CHARS = 700
 ANSWER_CHARS = 1500
-RECENT = "_recent"
+STICKY_LEVELS = ("normal", "hard")
 
 
 def _load(paths: StatePaths) -> dict:
@@ -28,107 +27,82 @@ def _load(paths: StatePaths) -> dict:
 
 
 def _save(paths: StatePaths, data: dict) -> None:
-    paths.chat_file.write_text(json.dumps(data, ensure_ascii=False))
+    staging = paths.chat_file.with_suffix(".tmp")
+    staging.write_text(json.dumps(data, ensure_ascii=False))
+    staging.replace(paths.chat_file)
 
 
-def _entry(paths: StatePaths, project: str) -> dict:
-    entry = _load(paths).get(project)
-    return entry if isinstance(entry, dict) else {}
+def entry(paths: StatePaths, task: str) -> dict:
+    found = _load(paths).get(task)
+    return found if isinstance(found, dict) else {}
 
 
-def session(paths: StatePaths, project: str, account: str, now: float = 0.0) -> str:
-    """The thread to resume, or empty when a fresh session is cheaper."""
-    entry = _entry(paths, project)
-    age = (now or time.time()) - float(entry.get("last_at") or 0)
-    if entry.get("account", account) != account or age > WARM_SECONDS:
-        return ""
-    if int(entry.get("tokens") or 0) > MAX_RESUME_TOKENS:
-        return ""
-    return str(entry.get("session") or "")
+def session(paths: StatePaths, task: str, account: str) -> str:
+    """The task's session on this account, or empty when it has none yet."""
+    return str((entry(paths, task).get("sessions") or {}).get(account) or "")
 
 
-def remember(  # noqa: PLR0913
-    paths: StatePaths,
-    project: str,
-    *,
-    session_id: str,
-    account: str,
-    tokens: int,
-    ask: str,
-    answer: str,
+def bind(paths: StatePaths, task: str, account: str, session_id: str) -> None:
+    with filelock.held(paths.chat_file):
+        data = _load(paths)
+        item = data.setdefault(task, {})
+        item.setdefault("sessions", {})[account] = session_id
+        _save(paths, data)
+
+
+def new_id() -> str:
+    return str(uuid.uuid4())
+
+
+def begin(paths: StatePaths, task: str, account: str) -> str:
+    """Give the task a new session id, saved before the first run starts."""
+    session_id = new_id()
+    bind(paths, task, account, session_id)
+    return session_id
+
+
+def remember(
+    paths: StatePaths, task: str, *, tokens: int, ask: str, answer: str, level: str = ""
 ) -> None:
     with filelock.held(paths.chat_file):
         data = _load(paths)
-        entry = data.get(project) if isinstance(data.get(project), dict) else {}
-        history = [
-            *entry.get("history", []),
-            {"ask": ask[:ASK_CHARS], "answer": answer},
-        ]
-        for item in history:
-            item["answer"] = item["answer"][:ANSWER_CHARS]
-        recent = data.get(RECENT) if isinstance(data.get(RECENT), list) else []
-        data[RECENT] = [*recent, {"project": project, **history[-1]}][-KEEP_EXCHANGES:]
-        data[project] = {
-            **entry,
-            "session": session_id,
-            "account": account,
-            "tokens": tokens,
-            "last_at": time.time(),
-            "history": history[-KEEP_EXCHANGES:],
-        }
+        item = data.setdefault(task, {})
+        row = {"ask": ask[:ASK_CHARS], "answer": answer[:ANSWER_CHARS]}
+        item["history"] = [*item.get("history", []), row][-KEEP_EXCHANGES:]
+        item["tokens"] = tokens
+        if level in STICKY_LEVELS:
+            item["level"] = level
+        item["last_at"] = time.time()
         _save(paths, data)
 
 
-def seed(paths: StatePaths, project: str) -> str:
-    """Summary plus the last exchanges, for a fresh session that continues the thread."""
-    data = _load(paths)
-    entry = _entry(paths, project)
-    own = entry.get("history", [])
-    others = [
-        item
-        for item in data.get(RECENT, [])
-        if isinstance(item, dict) and item.get("project") != project
-    ]
-    parts = [str(entry.get("summary") or "")]
-    parts.extend(
-        f"[{item.get('project', project)}] Owner: {item.get('ask', '')}\n"
-        f"Ghost: {item.get('answer', '')}"
-        for item in [*others, *own]
+def seed(paths: StatePaths, task: str) -> str:
+    """The last exchanges, for a new session that takes over the task."""
+    return "\n\n".join(
+        f"Owner: {row.get('ask', '')}\nGhost: {row.get('answer', '')}"
+        for row in entry(paths, task).get("history", [])
     )
-    return "\n\n".join(part for part in parts if part)
 
 
-def drop(paths: StatePaths, project: str) -> int:
-    """Forget a project's thread; returns how many exchanges it had."""
+def drop(paths: StatePaths, task: str) -> int:
+    """Forget a task's session and log; returns how many exchanges it had."""
     with filelock.held(paths.chat_file):
         data = _load(paths)
-        entry = data.pop(project, None)
+        item = data.pop(task, None) or {}
         _save(paths, data)
-        return len((entry or {}).get("history", []))
+        return len(item.get("history", []))
 
 
-def drop_all(paths: StatePaths) -> int:
-    with filelock.held(paths.chat_file):
-        data = _load(paths)
-        _save(paths, {})
-        data.pop(RECENT, None)
-        return sum(
-            len(e.get("history", [])) for e in data.values() if isinstance(e, dict)
-        )
-
-
-def threads(paths: StatePaths) -> dict[str, int]:
-    """Projects with a thread and how many exchanges each holds."""
+def threads(paths: StatePaths) -> dict[str, dict]:
+    """Tasks that have a session."""
     return {
-        name: len(e.get("history", []))
-        for name, e in _load(paths).items()
-        if isinstance(e, dict) and (e.get("session") or e.get("history"))
+        name: item
+        for name, item in _load(paths).items()
+        if isinstance(item, dict) and item.get("sessions")
     }
 
 
-def compacted(paths: StatePaths, project: str, text: str) -> None:
-    """Replace the thread by a summary that seeds the next fresh session."""
-    with filelock.held(paths.chat_file):
-        data = _load(paths)
-        data[project] = {"summary": text, "history": []}
-        _save(paths, data)
+def session_ids(paths: StatePaths) -> set[str]:
+    return {
+        sid for item in threads(paths).values() for sid in item["sessions"].values()
+    }

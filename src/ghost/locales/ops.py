@@ -1,7 +1,4 @@
 TEXTS = {
-    "command.doctor": "Check Ghost's own health",
-    "command.usage": "Limits, tokens and last runs",
-    "usage.none": "No usage recorded yet.",
     "usage.head": "**Usage** (runs / tokens in / out / cached / cost)\n{lines}",
     "usage.line": "- {label}: {runs} / {tin} / {tout} / {cached} / ${cost}",
     "limits.head": "**Claude limits**\n{lines}",
@@ -16,7 +13,6 @@ TEXTS = {
     "limits.none": "Claude limits: no data yet (no active window).",
     "usage.today": "last 24h",
     "usage.week": "last 7 days",
-    "command.tasks": "Task ledger",
     "doctor.head": "**Doctor**: {failed} problem(s)\n{lines}",
     "doctor.line": "{mark} {label} {detail}",
     "doctor.pass": "ok",
@@ -33,6 +29,18 @@ TEXTS = {
     "doctor.binary.glab": "glab binary",
     "doctor.binary.gh": "gh binary",
     "doctor.binary.git": "git binary",
+    "tunnel.port_taken": (
+        "ghost.inmufa.com cannot reach this Mac: another program on the server uses "
+        "the port. I keep trying."
+    ),
+    "tunnel.refused": (
+        "ghost.inmufa.com cannot reach this Mac: the server refused this Mac's key. "
+        "I keep trying."
+    ),
+    "tunnel.stranger": (
+        "ghost.inmufa.com cannot reach this Mac: the server shows another identity "
+        "than before, so I do not connect to it."
+    ),
     "log.none": "No runs recorded yet.",
     "log.head": "**Last runs**\n{lines}",
     "log.line": "- {when} **{project}** {kind}, {seconds}s, {tokens} tokens, {outcome}",
@@ -41,4 +49,39 @@ TEXTS = {
     "outcome.empty": "no output",
     "outcome.crashed": "crashed",
     "outcome.plan": "plan ready",
+    "venice.usage": (
+        "Usage: <code>/venice your question</code>. It remembers the last messages; "
+        "<code>/venice new</code> starts over."
+    ),
+    "venice.new": "Fresh Venice conversation.",
+    "venice.no_key": (
+        "There is no Venice key yet. Create one at venice.ai/settings/api, then run "
+        "<code>ghost venice</code> in the terminal and paste it there; it stays hidden."
+    ),
+    "venice.key": (
+        "Venice did not accept the key. Run <code>ghost venice</code> in the "
+        "terminal to enter a new one."
+    ),
+    "venice.credit": "The Venice account has no credit left.",
+    "venice.busy": "Venice is limiting requests right now. Try again in a minute.",
+    "venice.empty": "Venice returned an empty answer. Try again.",
+    "venice.failed": "Venice did not answer. Try again in a minute.",
+    "button.back": "⌫",
+    "login.usage": "Usage: <code>/login hh</code>",
+    "login.no_email": (
+        "Set <code>SIGN_IN_EMAIL</code> in <code>~/.config/ghost/bot.env</code> first."
+    ),
+    "login.asking": "Asking hh.uz to email a code. About 15 seconds.",
+    "login.code": "Tap the code from the hh.uz email.\n\n{dots}",
+    "login.checking": "Signing in.",
+    "login.done": "Signed in to hh.uz. Tasks can use it now.",
+    "login.already": "Already signed in to hh.uz.",
+    "login.wrong": "hh.uz did not accept the code. Send <code>/login hh</code> again.",
+    "login.cancelled": "Sign-in stopped. Nothing changed.",
+    "login.busy": "The browser is busy with another job. Try again in a minute.",
+    "login.old": "This sign-in is over. Send /login hh again.",
+    "login.changed": (
+        "hh.uz showed a different page than usual, maybe a check. Run "
+        "<code>ghost web login hh</code> on the computer."
+    ),
 }

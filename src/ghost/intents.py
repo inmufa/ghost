@@ -1,6 +1,7 @@
 import json
 import time
 
+from ghost import files
 from ghost.paths import StatePaths
 
 COOLDOWN = 3600
@@ -15,7 +16,7 @@ def _load(paths: StatePaths) -> list[dict]:
 
 
 def _save(paths: StatePaths, rows: list[dict]) -> None:
-    paths.intents.write_text(json.dumps(rows, ensure_ascii=False))
+    files.write_json(paths.intents, rows)
 
 
 def add(paths: StatePaths, word: str, message: str, now: float | None = None) -> None:

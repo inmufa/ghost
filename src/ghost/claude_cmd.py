@@ -1,16 +1,35 @@
-"""The claude command line for a worker, cut to what a run actually needs.
-
-Every turn re-reads the baseline (system prompt, tool schemas, hooks), so the
-baseline is kept small: no user hooks or plugins, a short tool list, one MCP server.
-"""
+"""The claude command line for a run of a saved session."""
 
 import json
+import os
 from pathlib import Path
 
-AUTOCOMPACT_TOKENS = "100000"
-MCP_KEEP = ("synapsse",)
-CLAUDE_JSON = Path.home() / ".claude.json"
-WORK_TOOLS = "Bash,Read,Edit,Write,WebSearch,ToolSearch"
+AUTOCOMPACT_TOKENS = "150000"
+MCP_KEEP = ("exa", "synapsse")
+DEFAULT_JSON = Path.home() / ".claude.json"
+ROUTER_TOOLS = "Bash,Read"
+# The main chat reads the team's words too, so it gets these commands and no other.
+ROUTER_COMMANDS = (
+    "ls",
+    "show",
+    "state",
+    "look",
+    "sessions",
+    "limits",
+    "new",
+    "run",
+    "suggest",
+    "rename",
+    "adopt",
+    "archive",
+    "stop",
+    "close",
+    "answer",
+    "plan",
+    "followup",
+    "waits",
+    "remind",
+)
 READ_TOOLS = "Bash,Read,ToolSearch"
 READ_ONLY_TOOLS = (
     "Read Grep Glob Bash(git log:*) Bash(git diff:*) Bash(git status:*) "
@@ -18,36 +37,59 @@ READ_ONLY_TOOLS = (
     "Bash(gh issue view:*) Bash(gh pr view:*) Bash(glab issue list:*) "
     "Bash(glab mr list:*) Bash(gh issue list:*) Bash(gh pr list:*)"
 )
+NEVER = ("Agent", "AskUserQuestion", "EnterWorktree")
+PUSH = (
+    "Bash(git push)",
+    "Bash(git push *)",
+    "Bash(git -C * push)",
+    "Bash(git -C * push *)",
+    "Bash(glab mr create *)",
+    "Bash(glab mr merge *)",
+    "Bash(gh pr create *)",
+    "Bash(gh pr merge *)",
+)
 
 
-NO_HOOKS = json.dumps({"disableAllHooks": True})
-
-
-def lean_flags(state_dir: Path, source: Path = CLAUDE_JSON) -> list[str]:
+def _servers(source: Path) -> dict:
     try:
-        servers = json.loads(source.read_text()).get("mcpServers") or {}
+        return json.loads(source.read_text()).get("mcpServers") or {}
     except (OSError, ValueError, AttributeError):
-        servers = {}
-    kept = {name: servers[name] for name in MCP_KEEP if name in servers}
-    target = state_dir / "worker-mcp.json"
-    target.write_text(json.dumps({"mcpServers": kept}))
-    target.chmod(0o600)
+        return {}
+
+
+def connectors(state_dir: Path, sources: list[Path], keep: tuple[str, ...]) -> Path:
+    """Copy the few connectors a run needs into a private file."""
+    known = {}
+    for source in sources:
+        known = {**_servers(source), **known}
+    body = {"mcpServers": {name: known[name] for name in keep if name in known}}
+    target = state_dir / ("mcp-tasks.json" if keep else "mcp-none.json")
+    staging = target.with_suffix(f".{os.getpid()}.tmp")
+    staging.touch(mode=0o600)
+    staging.chmod(0o600)
+    staging.write_text(json.dumps(body))
+    staging.replace(target)
+    return target
+
+
+def router_flags(readable: list[Path]) -> list[str]:
+    """Without the owner's settings it is a third smaller; dontAsk refuses all that is
+    not listed, so their permission rules are not needed here."""
+    allowed = [f"Bash(ghost {name}:*)" for name in ROUTER_COMMANDS]
+    allowed += [f"Read(/{folder}/**)" for folder in readable]
     return [
-        "--strict-mcp-config",
-        "--mcp-config",
-        str(target),
-        "--disable-slash-commands",
         "--setting-sources",
-        "project,local",
-        "--settings",
-        NO_HOOKS,
+        "project",
+        "--permission-mode",
+        "dontAsk",
+        "--tools",
+        ROUTER_TOOLS,
+        "--allowedTools",
+        ",".join(allowed),
     ]
 
 
-def flags(*, plan_mode: bool, model: str = "", effort: str = "") -> list[str]:
-    extra = ["--model", model] if model else []
-    if effort:
-        extra += ["--effort", effort]
+def flags(*, plan_mode: bool, allow_push: bool = False) -> list[str]:
     if plan_mode:
         return [
             "--permission-mode",
@@ -56,26 +98,45 @@ def flags(*, plan_mode: bool, model: str = "", effort: str = "") -> list[str]:
             READ_TOOLS,
             "--allowedTools",
             READ_ONLY_TOOLS,
-            *extra,
         ]
-    return ["--dangerously-skip-permissions", "--tools", WORK_TOOLS, *extra]
+    denied = [*NEVER, *(() if allow_push else PUSH)]
+    return [
+        "--permission-mode",
+        "auto",
+        "--permission-prompts=none",
+        "--disallowedTools",
+        ",".join(denied),
+    ]
 
 
-def build(
+def build(  # noqa: PLR0913
     claude_bin: str,
-    state_dir: Path,
     *,
-    read_only: bool,
+    session: str,
+    resume: bool,
+    title: str,
     model: str,
-    effort: str = "",
-    resume: str = "",
+    effort: str,
+    rules: str,
+    mcp_file: Path,
+    mode_flags: list[str],
+    settings: dict | None = None,
 ) -> list[str]:
     return [
         claude_bin,
         "-p",
+        *(["--resume", session] if resume else ["--session-id", session]),
+        f"--name={title}",
         "--autocompact",
         AUTOCOMPACT_TOKENS,
-        *flags(plan_mode=read_only, model=model, effort=effort),
-        *lean_flags(state_dir),
-        *(["--resume", resume] if resume else []),
+        "--model",
+        model,
+        "--effort",
+        effort,
+        "--strict-mcp-config",
+        "--mcp-config",
+        str(mcp_file),
+        *(["--append-system-prompt", rules] if rules else []),
+        *(["--settings", json.dumps(settings)] if settings else []),
+        *mode_flags,
     ]

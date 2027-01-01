@@ -2,14 +2,14 @@ import json
 import time
 from datetime import datetime
 
-from ghost import ledger, outbox
+from ghost import files, ledger, outbox
 from ghost.locales import t
 from ghost.paths import StatePaths
 from ghost.reminders import TZ
 
 SLOT_HOURS = (8, 20)
 MAX_LINES = 15
-FINISHED = {"ok", "plan", "timeout", "empty", "crashed", "cancelled"}
+UNSETTLED = {"plan", "timeout", "empty", "crashed", "failed", "limit"}
 
 
 def current_slot(now: float) -> str | None:
@@ -33,9 +33,9 @@ def tick(paths: StatePaths, now: float | None = None) -> bool:
     rows = [
         task
         for task in ledger.recent(paths, 200)
-        if task.created > state["since"] and task.status in FINISHED
+        if task.created > state["since"] and task.status in UNSETTLED
     ]
-    paths.digest_state.write_text(json.dumps({"slot": slot, "since": moment}))
+    files.write_json(paths.digest_state, {"slot": slot, "since": moment})
     if not rows:
         return False
     lines = [

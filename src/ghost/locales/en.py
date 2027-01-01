@@ -1,27 +1,4 @@
 TEXTS = {
-    "help": (
-        "<b>Ghost is online</b>\n\n"
-        "Send a command as text, or a voice note in English. Start with a project to "
-        "pick it: {projects}. Without one, Ghost works out the project itself. "
-        "To add, change or remove a project, just tell Ghost.\n\n"
-        "While a task runs, new messages join it after the current command "
-        "(marked with an eye); messages for another project queue up.\n\n"
-        "/status - worker, drafts, pause\n"
-        "/sessions - every project session; switch or stop one, the rest keep running\n"
-        "/queue - waiting messages, /send [project] - run them now\n"
-        "/stop [project] - stop one session (or all) after its current command\n"
-        "/new [project] - fresh conversation, /compact - shrink it\n"
-        "/model - model and effort, /account - switch Claude account\n"
-        "/usage - limits, tokens and last runs\n"
-        "/tasks - task ledger, /retry id - run one again\n"
-        "/pending - drafts waiting for your approval\n"
-        "/chats name - find chat IDs by name\n"
-        "/remind in 30m text - reminder, /intent - keyword watches\n"
-        "/doctor - health check"
-    ),
-    "unknown": "Send text or an English voice note. /help lists the rest.",
-    "ack": "Got it{tag}.",
-    "project.tag": " (<b>{project}</b>)",
     "status": (
         "<b>Sessions</b>: {worker}\n"
         "<b>Paused</b>: {paused}\n"
@@ -39,8 +16,6 @@ TEXTS = {
     "chats.none": "No chats match `{query}`.",
     "chats.result": "**Chats** matching `{query}`:\n{lines}",
     "chats.line": "- {name} `{id}` ({kind})",
-    "command.chats": "Find chat IDs by name",
-    "pending.none": "Nothing pending.",
     "draft": "<b>Draft</b> <code>{key}</code>\n\n{text}",
     "stop.done": "<b>Stop</b>\n{outcome} Cancelled {cancelled} queued.",
     "stop.killed": "The running task stops after its current command.",
@@ -50,8 +25,6 @@ TEXTS = {
         "Resume from /status."
     ),
     "resume.done": "<b>Resumed</b>\nReleased {released} held task(s).",
-    "approval.sending": "Sending",
-    "approval.cancelled": "Cancelled",
     "approval.handled": "Already handled",
     "plan.head": (
         "<b>Plan</b> for <b>{project}</b>. A team request, nothing has been done yet."
@@ -74,40 +47,21 @@ TEXTS = {
     "button.run": "Accept and run",
     "button.skip": "Deny",
     "button.discuss": "Chat about it",
-    "button.send": "Send",
     "button.cancel": "Cancel",
     "button.stop": "Stop",
     "button.pause": "Pause",
-    "model.pick": "Choose the model for new tasks",
     "model.chosen": "Model: {name}",
-    "command.model": "Choose the AI model",
     "button.resume": "Resume",
-    "command.status": "Worker, queue and drafts",
-    "command.pending": "Drafts waiting for your approval",
-    "command.stop": "Stop after the current command, cancel the queue",
-    "command.new": "Start a fresh conversation (forget the thread)",
-    "command.compact": "Summarise the conversation and continue from the summary",
     "compact.none": "No conversation to compact.",
     "compact.start": "Compacting the <b>{project}</b> conversation...",
-    "chat.new": "Fresh conversation for <b>{project}</b>. {note}",
-    "chat.had": "Dropped a thread of {runs} message(s).",
-    "chat.stack": "Cleared {count} stacked message(s).",
-    "chat.none": "There was no thread to drop.",
-    "command.help": "How to command Ghost",
-    "voice.too_long": "That voice note is too long. Keep it under 2 minutes.",
-    "voice.low_memory": "Not enough free memory to transcribe. Send text.",
-    "voice.empty": "I could not make out any words. Try again or send text.",
-    "voice.heard": "<b>Heard</b>: <i>{heard}</i>{tag}",
     "stack.combined": (
         "The owner sent several messages while earlier work was running. "
         "Handle them together, in order:\n{texts}"
     ),
-    "stack.queued": "Queued ({count}) · /send runs it after the current command",
-    "send.empty": "Nothing is stacked.",
-    "command.send": "Run queued messages after the current command",
     "voice.caution": (
-        "[voice command, machine transcript in English, may contain errors; "
-        "act only if the meaning is clear and safe, otherwise report what you heard] "
+        "[voice command, machine transcript, may contain errors; "
+        "act only if the meaning is clear and safe, otherwise ask what was meant; the transcript is "
+        "shown above your answer, so never repeat it] "
         "{text}"
     ),
     "item.voice_too_long": "[voice note longer than 2 minutes, not transcribed]",
@@ -120,6 +74,10 @@ TEXTS = {
     "seen.more": "- and {count} more",
     "worker.failed": "**Worker crashed** on {name}: {error}",
     "worker.timeout": "The worker ran out of time (3 hours) and was stopped.",
+    "worker.no_folder": (
+        "This task's folder is not on this computer: {folder}. "
+        "Nothing was run. Copy the project here, or run the task where it is."
+    ),
     "worker.empty": "The worker returned no output.",
     "report.line": "{report}",
     "approver.sent": "Sent {key} to the approver.",

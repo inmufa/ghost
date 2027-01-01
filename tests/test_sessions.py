@@ -1,10 +1,8 @@
 import fcntl
 import json
-from types import SimpleNamespace
 
 from ghost import control, runner, slots
 from ghost.bot import sessions
-from ghost.bot.stack import resolve
 
 
 def _queue(paths, name, project, kind="owner"):
@@ -35,28 +33,3 @@ def test_stopping_one_session_leaves_the_others_queued(paths):
     result = sessions.stop(paths, "kigo")
     assert result.cancelled == 1
     assert [f.stem for f in control.queued_runs(paths)] == ["2"]
-
-
-def _message(reply_id=None):
-    original = SimpleNamespace(message_id=reply_id) if reply_id else None
-    return SimpleNamespace(reply_to_message=original)
-
-
-def test_routing_prefers_name_then_reply_then_current(paths):
-    slots.link(paths, 50, "lapka")
-    slots.choose(paths, "e-expert")
-    assert resolve(paths, _message(50), "kigo") == "kigo"
-    assert resolve(paths, _message(50), None) == "lapka"
-    assert resolve(paths, _message(), None) == "e-expert"
-    assert resolve(paths, _message(99), None) == "e-expert"
-
-
-def test_without_a_current_session_messages_go_to_general(paths):
-    assert resolve(paths, _message(), None) == slots.GENERAL
-
-
-def test_overview_lists_projects_and_skips_team_sessions(paths):
-    slots.scoped(paths, "kigo.team")
-    found = sessions.overview(paths, {"kigo": None, "lapka": None})
-    assert [f["slot"] for f in found] == ["general", "kigo", "lapka"]
-    assert {f["state"] for f in found} == {"idle"}

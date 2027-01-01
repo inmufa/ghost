@@ -1,6 +1,8 @@
 from dataclasses import dataclass, replace
 from pathlib import Path
 
+PRIVATE = 0o700
+
 
 @dataclass(frozen=True)
 class StatePaths:
@@ -18,6 +20,10 @@ class StatePaths:
     @property
     def _scoped(self) -> Path:
         return self.slots / self.slot if self.slot else self.root
+
+    @property
+    def venice(self) -> Path:
+        return self.root / "venice.json"
 
     @property
     def outbox(self) -> Path:
@@ -144,8 +150,29 @@ class StatePaths:
         return self.root / "attachments"
 
     @property
-    def worktrees(self) -> Path:
-        return self.root / "worktrees"
+    def saved_file(self) -> Path:
+        return self.root / "saved.json"
+
+    @property
+    def pushes(self) -> Path:
+        return self.root / "pushes"
+
+    @property
+    def reports(self) -> Path:
+        return self.root / "reports"
+
+    @property
+    def started(self) -> Path:
+        """Runs launched outside the bot that it has not announced yet."""
+        return self.root / "started"
+
+    @property
+    def bot_name(self) -> Path:
+        return self.root / "bot_name"
+
+    @property
+    def parallel(self) -> Path:
+        return self.root / "parallel"
 
     @property
     def reminders(self) -> Path:
@@ -188,10 +215,6 @@ class StatePaths:
         return self.root / "limited"
 
     @property
-    def stack_notice(self) -> Path:
-        return self._scoped / "stack_notice.json"
-
-    @property
     def watches(self) -> Path:
         return self.root / "watches.json"
 
@@ -207,9 +230,36 @@ class StatePaths:
     def waits(self) -> Path:
         return self.root / "waits"
 
+    @property
+    def live(self) -> Path:
+        """Exchange with sessions that are open in a window."""
+        return self.root / "live"
+
+    @property
+    def hold_file(self) -> Path:
+        return self.root / "hold.json"
+
+    @property
+    def suggested(self) -> Path:
+        return self.root / "suggested"
+
+    @property
+    def refused(self) -> Path:
+        """Steps that wait for the owner's tap on Allow."""
+        return self.root / "refused"
+
+    @property
+    def line(self) -> Path:
+        """Who uses each shared tool now and who waits for it."""
+        return self.root / "line"
+
     def ensure(self) -> None:
         for folder in (
             self.slots,
+            self.live,
+            self.suggested,
+            self.refused,
+            self.line,
             self.waits,
             self.inbox,
             self.followups,
@@ -236,6 +286,10 @@ class StatePaths:
             self.tasks,
             self.questions,
             self.attachments,
-            self.worktrees,
+            self.pushes,
+            self.reports,
+            self.started,
+            self.parallel,
         ):
             folder.mkdir(parents=True, exist_ok=True)
+        self.root.chmod(PRIVATE)

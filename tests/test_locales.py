@@ -3,6 +3,7 @@ from pathlib import Path
 
 import pytest
 
+from ghost.digest import UNSETTLED
 from ghost.locales import TEXTS, t
 
 SRC = Path(__file__).resolve().parents[1] / "src" / "ghost"
@@ -30,11 +31,18 @@ def test_placeholders_are_plain_names(key):
 
 
 def test_t_fills_placeholders():
-    assert t("ack", tag=t("project.tag", project="kigo")) == "Got it (<b>kigo</b>)."
+    assert t("chats.asked", query="kigo") == "Looking for chats matching <b>kigo</b>."
 
 
-def test_dynamic_button_and_command_keys_exist():
-    for name in ("status", "pending", "stop", "queue", "account", "help"):
-        assert f"command.{name}" in TEXTS
-    for name in ("send", "cancel", "stop", "pause", "resume"):
+def test_dynamic_button_keys_exist():
+    for name in ("stop", "pause", "resume"):
         assert f"button.{name}" in TEXTS
+
+
+def test_every_status_a_run_can_have_has_its_text():
+    returned = re.compile(r'(?:return [^\n]*, |else )"([a-z]+)"(?:, \{|$)', re.M)
+    worker = set(returned.findall((SRC / "worker.py").read_text()))
+    assert {"ok", "limit", "failed"} <= worker
+    final = {"ok", "plan", "skipped", "timeout", "cancelled", "failed", "limit"}
+    statuses = final | UNSETTLED | worker | {"queued", "running"}
+    assert {f"status.{status}" for status in statuses} - TEXTS.keys() == set()

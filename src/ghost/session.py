@@ -5,6 +5,7 @@ import json
 import os
 import signal
 import subprocess
+import sys
 import tempfile
 import threading
 import time
@@ -13,6 +14,7 @@ from pathlib import Path
 
 from ghost import activity, inbox
 from ghost.paths import StatePaths
+from ghost.sharing import line, needs
 
 TIMEOUT_SECONDS = 3 * 60 * 60
 POLL_SECONDS = 1.0
@@ -37,6 +39,7 @@ class Outcome:
     usage: dict = field(default_factory=dict)
     interrupted: bool = False
     timed_out: bool = False
+    denials: list = field(default_factory=list)
 
 
 @dataclass
@@ -77,6 +80,14 @@ class _Live:
                     return
 
 
+def _is_in_line(live: _Live) -> bool:
+    """Every open call waits for a shared tool; the wait is not the tool's own time."""
+    waiting = line.waiting(live.paths.line) & set(live.tools)
+    for tool in waiting:
+        live.tools[tool] = time.time()
+    return bool(waiting) and len(waiting) == len(live.tools)
+
+
 def _interrupt_due(live: _Live) -> bool:
     flag = live.paths.interrupt_flag
     if not flag.exists():
@@ -85,18 +96,22 @@ def _interrupt_due(live: _Live) -> bool:
         waited = time.time() - flag.stat().st_mtime
     except OSError:
         return False
-    return not live.tools or waited > INTERRUPT_GRACE
+    return not live.tools or _is_in_line(live) or waited > INTERRUPT_GRACE
 
 
-def _children(pid: int) -> list[int]:
-    found = []
-    for stat in Path("/proc").glob("[0-9]*/stat"):
-        try:
-            fields = stat.read_text().rsplit(")", 1)[1].split()
-        except (OSError, IndexError):
-            continue
-        if int(fields[1]) == pid:
-            found.append(int(stat.parent.name))
+def _children(pid: int) -> dict[int, str]:
+    """Direct children of a process with their command lines (Linux and macOS)."""
+    listed = subprocess.run(
+        ["ps", "-axo", "pid=,ppid=,command="],  # noqa: S607
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    found = {}
+    for row in listed.stdout.splitlines():
+        child, parent, command = (*row.split(maxsplit=2), "")[:3]
+        if parent == str(pid):
+            found[int(child)] = command
     return found
 
 
@@ -105,12 +120,8 @@ def _cut_stuck_tool(live: _Live) -> None:
     started = min(live.tools.values(), default=time.time())
     if time.time() - started < TOOL_LIMIT:
         return
-    for child in _children(live.proc.pid):
-        try:
-            cmdline = Path(f"/proc/{child}/cmdline").read_bytes()
-        except OSError:
-            continue
-        if TOOL_SHELL.encode() in cmdline:
+    for child, command in _children(live.proc.pid).items():
+        if TOOL_SHELL in command:
             with contextlib.suppress(ProcessLookupError):
                 os.kill(child, signal.SIGTERM)
     live.tools.clear()
@@ -124,6 +135,8 @@ def _feed(live: _Live) -> None:
             live.paths.interrupt_flag.unlink(missing_ok=True)
             os.kill(live.proc.pid, signal.SIGTERM)
             return
+        if live.tools:
+            _is_in_line(live)
         _cut_stuck_tool(live)
         if live.live and not live.closed and not live.tools:
             for entry in inbox.take(live.paths):
@@ -142,6 +155,7 @@ def _track_tools(live: _Live, event: dict) -> None:
             live.tools[block.get("id")] = time.time()
         elif block.get("type") == "tool_result":
             live.tools.pop(block.get("tool_use_id"), None)
+            line.end(live.paths.line, str(block.get("tool_use_id")), keep=needs.keep)
 
 
 def _ack(live: _Live, event: dict) -> None:
@@ -159,6 +173,12 @@ def _on_result(live: _Live, event: dict, out: Outcome) -> None:
     out.text = "\n\n".join(part for part in (out.text, text) if part)
     out.error = bool(event.get("is_error"))
     out.session = str(event.get("session_id") or out.session)
+    seen = {item.get("tool_use_id") for item in out.denials}
+    out.denials += [
+        item
+        for item in event.get("permission_denials") or []
+        if item.get("tool_use_id") not in seen
+    ]
     raw = event.get("usage") or {}
     for name in USAGE_FIELDS:
         out.usage[name] = out.usage.get(name, 0) + int(raw.get(name) or 0)
@@ -181,23 +201,35 @@ def _on_result(live: _Live, event: dict, out: Outcome) -> None:
         live.feed(entry)
 
 
-def _log(activity_file: Path | None, event: dict) -> None:
+def log_steps(activity_file: Path | None, event: dict) -> None:
     if not activity_file:
         return
-    entries = activity.entries_of(event)
-    if entries:
-        with activity_file.with_name(activity_file.name + ".log").open("a") as log:
-            log.writelines(json.dumps(entry) + "\n" for entry in entries)
     if label := activity.of_event(event):
         activity_file.write_text(label)
 
 
 def _event(line: str) -> dict:
+    """A stream event; notices carry `message` as plain text, which nothing reads."""
     try:
         event = json.loads(line)
     except ValueError:
         return {}
-    return event if isinstance(event, dict) else {}
+    if not isinstance(event, dict):
+        return {}
+    if not isinstance(event.get("message", {}), dict):
+        del event["message"]
+    return event
+
+
+def _keep_awake(pid: int) -> None:
+    """While a task runs, a Mac on its charger does not sleep."""
+    if sys.platform == "darwin":
+        subprocess.Popen(  # noqa: S603
+            ["caffeinate", "-s", "-w", str(pid)],  # noqa: S607
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
 
 
 def run(  # noqa: PLR0913
@@ -230,6 +262,7 @@ def run(  # noqa: PLR0913
         text=True,
         env=env,
     )
+    _keep_awake(proc.pid)
     state = _Live(proc=proc, paths=paths, key=key, project=project, live=live)
     if live:
         inbox.open_live(paths, key, project)
@@ -258,8 +291,8 @@ def run(  # noqa: PLR0913
 
 
 def _read(state: _Live, out: Outcome, activity_file: Path | None) -> None:
-    for line in state.proc.stdout:
-        event = _event(line)
+    for raw in state.proc.stdout:
+        event = _event(raw)
         if event.get("type") == "result":
             _on_result(state, event, out)
             continue
@@ -269,4 +302,4 @@ def _read(state: _Live, out: Outcome, activity_file: Path | None) -> None:
         _track_tools(state, event)
         if tokens := activity.context_of(event):
             out.tokens = tokens
-        _log(activity_file, event)
+        log_steps(activity_file, event)

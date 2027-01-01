@@ -1,11 +1,6 @@
 from aiogram.filters.callback_data import CallbackData
 
 
-class ApprovalCb(CallbackData, prefix="appr"):
-    action: str
-    key: str
-
-
 class PlanCb(CallbackData, prefix="plan"):
     action: str
     key: str
@@ -13,11 +8,6 @@ class PlanCb(CallbackData, prefix="plan"):
 
 class ControlCb(CallbackData, prefix="ctl"):
     action: str
-
-
-class AskCb(CallbackData, prefix="ask"):
-    key: str
-    index: int
 
 
 class ModelCb(CallbackData, prefix="mdl"):
@@ -33,19 +23,15 @@ class AccountCb(CallbackData, prefix="acct"):
     key: str = ""
 
 
-class QueueCb(CallbackData, prefix="que"):
-    action: str
-
-
 class FollowCb(CallbackData, prefix="fup"):
     action: str
     name: str
 
 
-class WaitCb(CallbackData, prefix="wait"):
-    id: str
+class PadCb(CallbackData, prefix="pad"):
+    key: str
 
 
-class SessionCb(CallbackData, prefix="ses"):
+class KnockCb(CallbackData, prefix="knock"):
     action: str
-    slot: str
+    key: str

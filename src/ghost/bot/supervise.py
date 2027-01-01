@@ -8,6 +8,7 @@ from collections.abc import Awaitable, Callable
 from aiogram import Bot
 from aiogram.exceptions import TelegramAPIError
 
+from ghost.bot.alerts.buttons import open_keyboard
 from ghost.bot.formatting import esc
 from ghost.locales import t
 from ghost.settings import Settings
@@ -26,7 +27,8 @@ async def alert(bot: Bot, settings: Settings, name: str, error: BaseException) -
     _alerted[name] = now
     text = t("loop.crashed", name=esc(name), error=esc(repr(error)[:300]))
     try:
-        await bot.send_message(settings.REPORT_CHAT_ID, text)
+        keyboard = open_keyboard(settings)
+        await bot.send_message(settings.REPORT_CHAT_ID, text, reply_markup=keyboard)
     except (TelegramAPIError, OSError):
         log.warning("could not alert the owner about %s", name)
 

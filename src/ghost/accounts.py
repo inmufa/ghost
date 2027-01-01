@@ -8,11 +8,20 @@ from ghost.paths import StatePaths
 
 DEFAULT_DIR = Path.home() / ".claude"
 LIMIT_TEXT = re.compile(
-    r"usage limit|rate limit|hit your limit|limit reached|limit will reset|"
+    r"usage limit|rate limit|hit your (?:[\w-]+ )?limit|limit reached|limit will reset|"
     r"out of extra usage",
     re.IGNORECASE,
 )
 LIMIT_SCAN = 400
+PARENT_VARS = frozenset(
+    {
+        "CLAUDECODE",
+        "CLAUDE_CODE_CHILD_SESSION",
+        "CLAUDE_CODE_SESSION_ID",
+        "CLAUDE_CONFIG_DIR",
+        "BOT_TOKEN",
+    }
+)
 
 
 def active(paths: StatePaths, accounts: dict[str, Path]) -> str:
@@ -37,6 +46,11 @@ def env(directory: Path) -> dict[str, str]:
     if directory.expanduser() == DEFAULT_DIR:
         return {}
     return {"CLAUDE_CONFIG_DIR": str(directory.expanduser())}
+
+
+def clean(source: dict[str, str]) -> dict[str, str]:
+    """The environment without the bot token and traces of the Claude session that started us."""
+    return {key: value for key, value in source.items() if key not in PARENT_VARS}
 
 
 def usage(directory: Path) -> dict:

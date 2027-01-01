@@ -1,0 +1,329 @@
+/* Screens, the page that slides in, menus, sheets, questions and short notes. */
+#app {
+  position: absolute;
+  inset: 0;
+  will-change: transform;
+  transition: transform 0.36s var(--go);
+}
+.pushed #app {
+  transform: translateX(-24%);
+  transition-duration: 0.46s;
+}
+.held #app,
+.held #page > * {
+  transition: none !important;
+}
+.screen {
+  position: absolute;
+  inset: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  touch-action: pan-y;
+  visibility: hidden;
+  opacity: 0;
+}
+.screen[data-tab="ghost"] {
+  overflow: hidden;
+}
+.screen.on {
+  visibility: visible;
+  opacity: 1;
+  animation: tab 0.3s var(--go);
+}
+.screen.peek {
+  visibility: visible;
+  opacity: 1;
+}
+.screen:is(.still, .peek) {
+  animation: none;
+}
+@keyframes tab {
+  from {
+    opacity: 0;
+    transform: translateX(var(--tx, 0));
+  }
+}
+.sheetless {
+  max-width: 600px;
+  min-height: 100%;
+  margin: 0 auto;
+  padding: calc(max(14px, var(--inset-top)) + 4px) 14px calc(104px + var(--inset-low));
+}
+/* Text that scrolls up fades out before it reaches Telegram's own buttons. */
+.sheetless:before,
+.talk:before {
+  content: "";
+  position: fixed;
+  z-index: 2;
+  inset: 0 0 auto;
+  height: calc(var(--inset-top) + 14px);
+  background: linear-gradient(var(--bg) 62%, transparent);
+  pointer-events: none;
+}
+.title {
+  padding: 6px 8px 14px;
+  font-size: 32px;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+}
+.titled {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+#page {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  overflow: hidden;
+}
+#page > * {
+  transform: translateX(104%);
+  will-change: transform;
+  box-shadow: 0 0 60px var(--drop);
+  transition: transform 0.36s var(--go);
+}
+.pushed #page > * {
+  transform: translateX(var(--d, 0px));
+  transition-duration: 0.46s;
+}
+
+#sorts {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+}
+#sorts > div {
+  position: absolute;
+  width: max-content;
+  min-width: 224px;
+  max-width: calc(100vw - 24px);
+  padding: 6px;
+  border-radius: 30px;
+  background: color-mix(in srgb, var(--sf) 80%, transparent);
+  -webkit-backdrop-filter: blur(24px) saturate(1.6);
+  backdrop-filter: blur(24px) saturate(1.6);
+  box-shadow:
+    inset 0 1px 0 var(--grim),
+    0 0 0 0.5px var(--gedge),
+    0 18px 44px -10px var(--drop);
+  animation: menu 0.26s var(--spring);
+  transition:
+    opacity 0.18s,
+    transform 0.2s var(--soft);
+}
+#sorts.out > div {
+  opacity: 0;
+  transform: scale(0.86);
+}
+@keyframes menu {
+  from {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+}
+#sorts button {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  width: 100%;
+  height: 48px;
+  padding: 0 18px;
+  border-radius: 24px;
+  font-size: 16px;
+  transition: background 0.16s;
+}
+#sorts span {
+  flex: 1;
+}
+#sorts button:active {
+  background: var(--s2);
+}
+#sorts [aria-checked="false"] .ic {
+  opacity: 0;
+}
+#sorts [aria-checked="true"] {
+  font-weight: 600;
+}
+#sorts .bad,
+.lines .bad {
+  color: var(--redt);
+}
+
+#shade,
+.behindwin {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  background: var(--shade);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s;
+}
+:is(#shade, .behindwin).on {
+  opacity: 1;
+  pointer-events: auto;
+}
+#sheet {
+  position: fixed;
+  z-index: 31;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  max-width: 600px;
+  margin: 0 auto;
+  padding: 0 14px calc(16px + var(--inset-low) + var(--kb, 0px));
+  border-radius: 34px 34px 0 0;
+  background: var(--sf);
+  transform: translateY(104%);
+  visibility: hidden;
+  transition:
+    transform 0.4s var(--go),
+    visibility 0s 0.4s;
+}
+#sheet.on {
+  transform: none;
+  visibility: visible;
+  transition: transform 0.46s var(--go);
+}
+#sheet.drag {
+  transition: none;
+}
+.grip {
+  display: grid;
+  place-items: center;
+  height: 26px;
+  touch-action: none;
+  cursor: grab;
+}
+.grip:before {
+  content: "";
+  width: 40px;
+  height: 5px;
+  border-radius: 3px;
+  background: var(--s3);
+}
+.shead {
+  display: flex;
+  flex-direction: row-reverse;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 0 10px 8px;
+}
+.shead h2 {
+  font-size: 22px;
+  letter-spacing: -0.02em;
+}
+.shead .rnd {
+  background: var(--s2);
+}
+.sform {
+  display: grid;
+  gap: 14px;
+}
+.sform h3 {
+  padding-left: 8px;
+  margin-bottom: -4px;
+  font-size: 14px;
+  color: var(--t2);
+}
+.sform .grow {
+  max-height: 34vh;
+  overflow: auto;
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 8px;
+  margin-bottom: 8px;
+}
+
+.popup {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  transition: opacity 0.2s;
+}
+.popup.leaving {
+  opacity: 0;
+}
+.behind {
+  position: absolute;
+  inset: 0;
+  background: var(--shade);
+  animation: fade 0.24s;
+}
+.ask-box {
+  position: relative;
+  width: min(344px, 100%);
+  padding: 24px 16px 16px;
+  border-radius: 34px;
+  background: var(--sf);
+  text-align: center;
+  box-shadow:
+    inset 0 0 0 0.5px var(--gedge),
+    0 30px 70px -20px var(--drop);
+  animation: menu 0.3s var(--spring);
+  transition: transform 0.2s var(--soft);
+}
+.leaving .ask-box {
+  transform: scale(0.94);
+}
+.ask-box h2 {
+  font-size: 19px;
+  letter-spacing: -0.015em;
+}
+.ask-box p {
+  margin: 8px 8px 20px;
+  color: var(--t2);
+}
+.popup-go,
+.pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+#toast,
+#offline {
+  position: fixed;
+  z-index: 80;
+  left: 50%;
+  padding: 11px 18px;
+  border-radius: 22px;
+  background: var(--ink);
+  color: var(--bg);
+  font-weight: 600;
+  font-size: 14px;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: 0.28s var(--soft);
+}
+#toast {
+  top: calc(max(8px, var(--inset-top)) + 62px);
+  transform: translate(-50%, -16px);
+}
+#toast.on,
+#offline.on {
+  opacity: 1;
+  transform: translate(-50%, 0);
+  pointer-events: auto;
+}
+#toast button {
+  margin-left: 14px;
+  text-decoration: underline;
+}
+#offline {
+  top: calc(max(12px, var(--inset-top)) + 2px);
+  transform: translate(-50%, -16px);
+}
+@media (hover: hover) {
+  #sorts button:hover {
+    background: var(--s2);
+  }
+}

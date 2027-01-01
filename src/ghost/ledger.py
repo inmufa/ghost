@@ -3,6 +3,7 @@ import json
 import time
 from dataclasses import dataclass
 
+from ghost import files
 from ghost.paths import StatePaths
 from ghost.projects import KEY_PATTERN
 
@@ -44,7 +45,7 @@ def create(paths: StatePaths, key: str, project: str | None, payload: dict) -> N
         "created": time.time(),
         "payload": payload,
     }
-    (paths.tasks / f"{key}.json").write_text(json.dumps(entry, ensure_ascii=False))
+    files.write_json(paths.tasks / f"{key}.json", entry)
 
 
 def _load(paths: StatePaths, key: str) -> Task | None:
@@ -62,7 +63,7 @@ def set_status(paths: StatePaths, key: str, status: str) -> None:
     file = paths.tasks / f"{key}.json"
     if file.exists():
         raw = json.loads(file.read_text())
-        file.write_text(json.dumps({**raw, "status": status}, ensure_ascii=False))
+        files.write_json(file, {**raw, "status": status})
 
 
 def recent(paths: StatePaths, count: int) -> list[Task]:

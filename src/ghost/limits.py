@@ -11,6 +11,7 @@ CREDENTIALS = Path.home() / ".claude" / ".credentials.json"
 USAGE_URL = "https://api.anthropic.com/api/oauth/usage"
 WINDOWS = ("five_hour", "seven_day")
 LIVE_TTL = 60
+SAME_WINDOW = 600
 LIVE_TIMEOUT = 8
 _cache: dict[str, tuple[float, dict]] = {}
 
@@ -56,27 +57,42 @@ def cached(credentials: Path = CREDENTIALS) -> dict:
 
 
 def current(credentials: Path = CREDENTIALS) -> dict:
-    """Live account usage over the newest snapshots (snapshots are the main account's)."""
-    if credentials != CREDENTIALS:
-        return cached(credentials)
-    return {**read(), **cached(credentials)}
+    """Usage of one account: its snapshots, and the live numbers where they exist."""
+    saved = read(account=credentials.parent)
+    return {**saved, **cached(credentials)} if credentials.exists() else saved
 
 
-def read(directory: Path = SNAPSHOTS, now: float | None = None) -> dict:
-    """Newest known {window: {pct, resets_at}} per limit window."""
+def _of_account(snap: dict, account: Path | None) -> bool:
+    transcript = snap.get("transcript_path")
+    return not account or not transcript or Path(transcript).is_relative_to(account)
+
+
+def read(
+    directory: Path = SNAPSHOTS, now: float | None = None, account: Path | None = None
+) -> dict:
+    """{window: {pct, resets_at}} of the current limit windows.
+
+    An idle session keeps saving the percentage it saw last, so the newest file can
+    be the most outdated one. Usage only grows inside a window: the highest wins.
+    """
     now = time.time() if now is None else now
-    found: dict[str, tuple[float, dict]] = {}
+    found: dict[str, dict] = {}
     for file in directory.glob("*.json"):
         try:
             snap = json.loads(file.read_text())
         except (OSError, ValueError):
             continue
-        taken = float(snap.get("_snapshot_at") or 0)
+        if not _of_account(snap, account):
+            continue
         for name in WINDOWS:
             window = (snap.get("rate_limits") or {}).get(name) or {}
             pct, resets_at = window.get("used_percentage"), window.get("resets_at")
             if pct is None or not resets_at or resets_at <= now:
                 continue
-            if name not in found or taken > found[name][0]:
-                found[name] = (taken, {"pct": float(pct), "resets_at": resets_at})
-    return {name: value for name, (_, value) in found.items()}
+            best = found.get(name)
+            ahead = resets_at - best["resets_at"] if best else SAME_WINDOW + 1
+            if ahead > SAME_WINDOW or (
+                ahead >= -SAME_WINDOW and float(pct) > best["pct"]
+            ):
+                found[name] = {"pct": float(pct), "resets_at": resets_at}
+    return found

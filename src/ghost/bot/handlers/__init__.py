@@ -2,21 +2,16 @@ from aiogram import Router
 
 from ghost.bot.handlers import (
     accounts,
-    approvals,
     commands,
     controls,
-    files,
+    door,
     followups,
     ops,
     plans,
-    questions,
     schedule,
-    sessions,
-    tasks,
-    text,
+    signin,
     unknown,
-    voice,
-    waits,
+    venice,
 )
 
 
@@ -25,19 +20,14 @@ def build_router() -> Router:
     root.include_routers(
         commands.router,
         controls.router,
-        sessions.router,
         accounts.router,
         ops.router,
-        approvals.router,
         plans.router,
         followups.router,
-        questions.router,
         schedule.router,
-        tasks.router,
-        waits.router,
-        voice.router,
-        files.router,
-        text.router,
+        venice.router,
+        signin.router,
+        door.router,
         unknown.router,
     )
     return root

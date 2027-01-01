@@ -1,0 +1,214 @@
+/* Colours, type and resets. Black, white, bone and one red. */
+body {
+  --bg: #fff;
+  --sf: #f5f3ee;
+  --s2: #e9e6df;
+  --s3: #d5d1c7;
+  --ink: #000;
+  --t2: #66625a;
+  --ln: #e7e4dc;
+  --red: #ff4d2e;
+  --redt: #c42c0f;
+  --bone-a: #4a4843;
+  --bone-b: #000;
+  --on: #fff;
+  --gloss: rgb(255 255 255/0.34);
+  --gfill: rgb(255 255 255/0.66);
+  --grim: #fff;
+  --gedge: rgb(40 34 20/0.14);
+  --drop: rgb(40 34 20/0.2);
+  --shade: rgb(30 27 20/0.34);
+  --go: cubic-bezier(0.32, 0.72, 0, 1);
+  --spring: cubic-bezier(0.3, 1.3, 0.5, 1);
+  --soft: cubic-bezier(0.23, 1, 0.32, 1);
+  --inset-top: var(--top, env(safe-area-inset-top, 0px));
+  --inset-low: var(--low, env(safe-area-inset-bottom, 0px));
+  --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", Roboto, "Segoe UI";
+  color-scheme: light;
+}
+body[data-theme="dark"] {
+  --bg: #000;
+  --sf: #151513;
+  --s2: #232220;
+  --s3: #3b3935;
+  --ink: #fff;
+  --t2: #a5a198;
+  --ln: #262522;
+  --redt: #ff7b62;
+  --bone-a: #f6f4ee;
+  --bone-b: #bdb9af;
+  --on: #000;
+  --gloss: rgb(255 255 255/0.9);
+  --gfill: rgb(38 37 34/0.62);
+  --grim: rgb(255 255 255/0.24);
+  --gedge: rgb(255 255 255/0.1);
+  --drop: rgb(0 0 0/0.6);
+  --shade: rgb(0 0 0/0.6);
+  color-scheme: dark;
+}
+* {
+  box-sizing: border-box;
+  margin: 0;
+}
+[hidden] {
+  display: none !important;
+}
+html,
+body {
+  height: 100%;
+  overflow: hidden;
+  touch-action: pan-x pan-y;
+}
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font:
+    500 15px/1.35 var(--font),
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none;
+  user-select: none;
+}
+button,
+input,
+textarea {
+  font: inherit;
+  color: inherit;
+  border: 0;
+  background: none;
+  padding: 0;
+  text-align: inherit;
+}
+button {
+  cursor: pointer;
+  touch-action: manipulation;
+}
+button:disabled {
+  cursor: default;
+}
+input,
+textarea {
+  -webkit-user-select: text;
+  user-select: text;
+  caret-color: var(--red);
+  outline: 0;
+}
+textarea {
+  display: block;
+  width: 100%;
+  resize: none;
+}
+input::placeholder,
+textarea::placeholder {
+  color: var(--t2);
+  opacity: 1;
+}
+input[type="search"]::-webkit-search-cancel-button {
+  display: none;
+}
+a {
+  color: inherit;
+}
+ul,
+ol {
+  list-style: none;
+  padding: 0;
+}
+b,
+h1,
+h2,
+h3 {
+  font-weight: 600;
+}
+small,
+time {
+  font-size: 13px;
+  color: var(--t2);
+}
+em,
+i {
+  font-style: normal;
+}
+::selection {
+  background: color-mix(in srgb, var(--red) 34%, transparent);
+}
+:focus-visible {
+  outline: 2px solid var(--t2);
+  outline-offset: 2px;
+}
+:is(input, textarea):focus-visible {
+  outline: 0;
+}
+.ic {
+  flex: none;
+  overflow: visible;
+}
+.ic .ln {
+  stroke-width: var(--add);
+}
+.ic .dr {
+  stroke-width: var(--w);
+}
+.ic .f,
+.dock .on .ic .o {
+  display: none;
+}
+.dock .on .ic .f {
+  display: inline;
+}
+.turned {
+  display: grid;
+  transform: rotate(90deg);
+}
+
+/* Opens and closes with its own height. */
+.fold {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows 0.32s var(--go),
+    opacity 0.22s;
+}
+.fold > div {
+  min-height: 0;
+  overflow: hidden;
+}
+.fold.open {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+li.fold.open {
+  animation: unfold 0.36s var(--go);
+}
+@keyframes unfold {
+  from {
+    grid-template-rows: 0fr;
+    opacity: 0;
+  }
+}
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: scale(0.4) rotate(-20deg);
+  }
+}
+::view-transition-group(root) {
+  animation-duration: 0.36s;
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *:before,
+  *:after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

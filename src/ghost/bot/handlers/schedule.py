@@ -1,37 +1,13 @@
-import time
-
 from aiogram import Router
 from aiogram.filters import Command, CommandObject
 from aiogram.types import Message
 
-from ghost import intents, reminders
+from ghost import intents
 from ghost.bot.formatting import esc
 from ghost.locales import t
 from ghost.paths import StatePaths
 
 router = Router(name="schedule")
-
-
-@router.message(Command("remind"))
-async def remind(message: Message, command: CommandObject, paths: StatePaths) -> None:
-    if not command.args:
-        rows = reminders.waiting(paths)
-        lines = [
-            t("reminder.line", when=reminders.when(r), text=esc(r["text"]))
-            for r in rows
-        ]
-        text = (
-            t("reminder.list", lines="\n".join(lines)) if rows else t("reminder.none")
-        )
-        await message.answer(text)
-        return
-    parsed = reminders.parse(command.args, time.time())
-    if parsed is None:
-        await message.answer(t("reminder.usage"))
-        return
-    due, what = parsed
-    reminders.add(paths, due, what)
-    await message.answer(t("reminder.set", when=reminders.when({"due": due})))
 
 
 def _intent_lines(paths: StatePaths) -> list[str]:

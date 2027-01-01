@@ -1,6 +1,6 @@
 {
   "kigo": {
-    "repo": "/mnt/hdd/projects/kigo-api",
+    "repo": "~/projects/kigo-backend",
     "gitlab": "kigo-family/kigo-api",
     "aliases": ["kigo"],
     "groups": {"-1003955663391": "KiGo SPORT * MATCH * PLAY"},
@@ -16,7 +16,7 @@
     "policy": "GitLab kigo-family/kigo-api, use glab. Feature branch + MR, wait for green CI, rebase, MERGE to main yourself (the user authorized it; main redeploys prod), then notify. Micro fixes may go straight to main. Read rules.md and security.md first. Never run manual deploys or touch servers/DNS/firewall without an explicit go."
   },
   "e-expert": {
-    "repo": "/mnt/hdd/unicon/e-expert",
+    "repo": "~/unicon/e-expert",
     "gitlab": "unicon-dev/e-expert",
     "aliases": ["expert", "e-expert", "eexpert"],
     "gitlab_host": "git.unicon.uz",
@@ -40,7 +40,7 @@
     "members_without_dm_seen": ["Asadbek Botirov 626922484", "Fazliddin 204007546", "Ali 610570674", "Ilhom Xusanov 901072295", "Fayzulla 49970456", "Farrukh 1089521330", "Khurshid 7134370533", "Zarifkhoja 460261566", "DR 63379050"]
   },
   "lapka": {
-    "repo": "/mnt/hdd/projects/lapka",
+    "repo": "~/projects/lapka",
     "github": "inmufa/lapka",
     "aliases": ["lapka"],
     "groups": {},
@@ -48,7 +48,7 @@
     "policy": "GitHub inmufa/lapka, use gh. Branch from develop, PR into develop, merge it yourself when CI is green (that deploys the dx stack, dx.mylapka.uz), then check dx through its public URL. STOP there and report. Do NOT open or merge a PR into main (prod) unless the user's command says so. Read README.md first (environments and rollback). Paid client project: be careful with payments and data."
   },
   "veshalka-uzb": {
-    "repo": "/mnt/hdd/projects/veshalka-uzb",
+    "repo": "~/projects/veshalka-uzb",
     "github": "inmufa/veshalka-uzb",
     "aliases": ["veshalka"],
     "groups": {},

@@ -1,12 +1,11 @@
-import time
-
+from ghost import keys
 from ghost.paths import StatePaths
 
 MAX_RESULTS = 15
 
 
 def ask(paths: StatePaths, query: str) -> None:
-    (paths.requests / f"{time.time_ns()}.txt").write_text(query.strip())
+    (paths.requests / f"{keys.new()}.txt").write_text(query.strip())
 
 
 def take(paths: StatePaths) -> list[str]:

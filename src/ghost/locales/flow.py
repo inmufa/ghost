@@ -1,49 +1,26 @@
 TEXTS = {
-    "command.queue": "Messages waiting to run",
-    "command.account": "Claude accounts and their limits",
-    "queue.empty": "Nothing is waiting.",
-    "queue.head": (
-        "<b>Queue</b>: {count} stacked, {live} waiting for the running task\n{lines}"
-    ),
-    "queue.line": "- {text}",
-    "queue.slot": "{slot}: {count} stacked, {live} waiting for its running task",
-    "queue.all": "<b>Queue</b>\n{lines}",
-    "session.line": "<b>{slot}</b>: {text}",
-    "command.sessions": "Sessions: see them all and switch",
-    "sessions.head": (
-        "<b>Sessions</b> run side by side; switching never stops one.\n"
-        "Plain messages go to the current session. Reply to any Ghost message to "
-        "continue its session, or start a message with a project name."
-    ),
-    "session.button": "{slot} · {state}{mark}",
-    "session.current": " · current",
-    "session.running": "running",
-    "session.queued": "queued",
-    "session.warm": "has a thread",
-    "session.idle": "idle",
-    "session.stop": "Stop",
-    "session.chosen": "Now talking to {slot}. Other sessions keep running.",
-    "session.stopping": "{slot} stops after its current command.",
     "status.sessions": "<b>Running</b>: {running}",
-    "queue.dropped": "Dropped {count} stacked message(s).",
-    "button.queue_send": "Run now",
-    "button.queue_drop": "Drop all",
-    "send.after_step": "Runs as soon as the current command finishes.",
-    "send.behind": "Runs right after the current task.",
-    "send.started": "Started.",
-    "send.cut_in": (
-        "Your message is waiting for a long command. Stopping the task at the next "
-        "step (at most a minute), then your message runs."
-    ),
     "worker.stopped": "Stopped after the current command finished.",
     "compact.done": (
-        "Compacted <b>{project}</b>: about {before} tokens of history became a "
-        "{after}-token summary. The next message continues from it."
+        "Compacted **{project}**: about {before} tokens of history became a short "
+        "summary. The same session goes on."
     ),
-    "compact.cold": (
-        "The thread is already cold, so the next message starts fresh from a short "
-        "digest. Nothing to compact."
+    "worker.open": (
+        "This session is open in a Claude window right now, and two writers would "
+        "split it. Close it there (or run `ghost close {slug}`), then send the "
+        "message again."
     ),
+    "started": "<b>From the main chat</b>\n{text}",
+    "hold.on": (
+        "**Claude limit reached.** New team messages wait until {until} and are "
+        "then handled together."
+    ),
+    "live.waiting": (
+        "This session is open in a window and waits for your OK there "
+        "(terminal or Claude app)."
+    ),
+    "live.compact": "This session is open in a window; it compacts there by itself.",
+    "live.gone": "The window closed before the session answered. Send it again.",
     "model.current": "Model: <b>{name}</b> · effort: <b>{effort}</b>",
     "effort.button": "effort {name}",
     "effort.chosen": "Effort: {name}",
@@ -64,16 +41,23 @@ TEXTS = {
     "followup.ignore": "Ignore",
     "followup.ignored": "Ignored.",
     "followup.gone": "Already handled.",
+    "followup.continued": "The task goes on with it.",
     "followup.queued": "Queued behind the running task.",
-    "command.waits": "Background waits and their cancel buttons",
-    "waits.none": "No background waits.",
-    "waits.head": "<b>Waiting in the background</b>\n{lines}",
-    "waits.line": "{index}. {say} ({project}, every {every}s, {left} left, {tries} checks)",
+    "followup.started": "Started. The result comes to the app.",
     "wait.cancel": "Cancel {index}",
     "wait.cancelled": "Wait cancelled.",
     "wait.done": "**Done**: {say}\n```\n{output}\n```",
     "wait.failed": "**Failed**: {say}\n```\n{output}\n```",
     "wait.timeout": "**Timed out** after {tries} checks: {say}\n```\n{output}\n```",
+    "share.waiting": "waiting for {tool}, {name} is using it",
+    "share.still_busy": "{tool} is still busy. Nothing was run. Tell the owner, or "
+    "go on with something else and try again later.",
+    "share.background": "This uses {tool}, which only one chat may use at a time. "
+    "Run it in the foreground, so that it keeps its turn.",
+    "share.broken": "Ghost could not check whether {tool} is free, so nothing was "
+    "run: {error}",
+    "share.window": "an open window",
+    "share.terminal": "the terminal",
     "outcome.limit": "limit reached",
     "outcome.failed": "failed",
     "outcome.cancelled": "stopped",
