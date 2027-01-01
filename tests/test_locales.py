@@ -3,6 +3,8 @@ from pathlib import Path
 
 import pytest
 
+from ghost.bot.progress import FINAL
+from ghost.digest import UNSETTLED
 from ghost.locales import TEXTS, t
 
 SRC = Path(__file__).resolve().parents[1] / "src" / "ghost"
@@ -38,3 +40,11 @@ def test_dynamic_button_and_command_keys_exist():
         assert f"command.{name}" in TEXTS
     for name in ("send", "cancel", "stop", "pause", "resume"):
         assert f"button.{name}" in TEXTS
+
+
+def test_every_status_a_run_can_have_has_its_text():
+    returned = re.compile(r'(?:return [^\n]*, |else )"([a-z]+)"(?:, \{|$)', re.M)
+    worker = set(returned.findall((SRC / "worker.py").read_text()))
+    assert {"ok", "limit", "failed"} <= worker
+    statuses = FINAL | UNSETTLED | worker | {"queued", "running"}
+    assert {f"status.{status}" for status in statuses} - TEXTS.keys() == set()
