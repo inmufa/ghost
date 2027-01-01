@@ -1,7 +1,7 @@
 from aiogram import Router
 from aiogram.types import CallbackQuery, Message
 
-from ghost.app import devices
+from ghost.app.access import devices
 from ghost.bot.callbacks import KnockCb
 from ghost.locales import t
 from ghost.paths import StatePaths

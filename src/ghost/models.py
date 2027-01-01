@@ -20,6 +20,25 @@ def choose(paths: StatePaths, name: str) -> None:
     paths.model_file.write_text(name)
 
 
+def _task_file(paths: StatePaths, slot: str) -> Path:
+    return paths.slots / slot / "model"
+
+
+def of_task(paths: StatePaths, slot: str) -> str:
+    """The model the owner picked for this task alone."""
+    try:
+        name = _task_file(paths, slot).read_text().strip()
+    except OSError:
+        return ""
+    return name if name in CHOICES else ""
+
+
+def choose_for(paths: StatePaths, slot: str, name: str) -> None:
+    file = _task_file(paths, slot)
+    file.parent.mkdir(parents=True, exist_ok=True)
+    file.write_text(name)
+
+
 def active(paths: StatePaths, fallback: str = "") -> str:
     return chosen(paths) or fallback
 

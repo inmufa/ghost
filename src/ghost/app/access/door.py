@@ -7,10 +7,10 @@ from aiogram.exceptions import TelegramAPIError
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup, WebAppInfo
 from aiohttp import web
 
-from ghost.app import cookies, devices, init_data, names, password
+from ghost.app.access import cookies, devices, init_data, names, password
+from ghost.app.access.lockout import network_of
 from ghost.app.context import CONTEXT, Context, body_of, text_of
 from ghost.app.errors import LOCKED, OLD_TELEGRAM, WRONG_KEYS, AppError
-from ghost.app.lockout import network_of
 from ghost.bot.callbacks import KnockCb
 from ghost.bot.formatting import esc
 from ghost.locales import t

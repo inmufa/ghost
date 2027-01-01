@@ -8,7 +8,7 @@ from urllib.parse import urlencode
 import pytest
 from aiohttp.test_utils import TestClient, TestServer
 
-from ghost.app import cookies, devices, password
+from ghost.app.access import cookies, devices, password
 from ghost.app.context import Context
 from ghost.app.server import build
 from ghost.projects import ProjectRegistry

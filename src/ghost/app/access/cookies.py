@@ -2,7 +2,7 @@
 
 from aiohttp import web
 
-from ghost.app.devices import KNOCK_SECONDS, SESSION_SECONDS
+from ghost.app.access.devices import KNOCK_SECONDS, SESSION_SECONDS
 
 SESSION = "__Host-ghost"
 KNOCK = "__Host-ghost-knock"

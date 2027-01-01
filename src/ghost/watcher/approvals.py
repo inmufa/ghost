@@ -1,12 +1,11 @@
 import asyncio
 import logging
-import re
 import shutil
 
 from telethon import TelegramClient
 from telethon.errors import RPCError
 
-from ghost import outbox
+from ghost import outbox, pending
 from ghost.locales import t
 from ghost.paths import StatePaths
 from ghost.projects import Project, ProjectRegistry
@@ -19,12 +18,9 @@ def find_approver(projects: dict[str, Project]) -> int | None:
     return next((p.approver for p in projects.values() if p.approver), None)
 
 
-TARGET = re.compile(r"^to_(-?\d+)_")
-
-
 def target_of(key: str, approver: int) -> int:
-    match = TARGET.match(key)
-    return int(match[1]) if match else approver
+    chat = pending.chat_of(key)
+    return approver if chat is None else chat
 
 
 def auto_chats(projects: dict[str, Project]) -> set[int]:

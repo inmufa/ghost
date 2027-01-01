@@ -82,3 +82,18 @@ def route(text: str, projects: dict[str, Project]) -> tuple[str | None, str]:
     if key in owners and rest.strip():
         return owners[key], rest.strip()
     return None, text.strip()
+
+
+def chat_names(path: Path) -> dict[int, tuple[str, str]]:
+    """{chat: (its name, its project)} as written in the projects file."""
+    try:
+        raw = json.loads(path.read_text())
+    except (OSError, ValueError):
+        return {}
+    return {
+        int(chat): (str(name), project)
+        for project, data in raw.items()
+        if isinstance(data, dict)
+        for group in ("groups", "dms")
+        for chat, name in (data.get(group) or {}).items()
+    }

@@ -2,7 +2,7 @@
 
 import getpass
 
-from ghost.app import devices, password
+from ghost.app.access import devices, password
 from ghost.paths import StatePaths
 from ghost.settings import Settings
 

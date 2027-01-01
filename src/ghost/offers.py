@@ -15,9 +15,20 @@ def put(folder: Path, task: str, payload: dict) -> None:
     files.write_json(folder / f"{task}.json", body)
 
 
+def _read(file: Path) -> dict | None:
+    try:
+        return json.loads(file.read_text())
+    except (OSError, ValueError):
+        return None
+
+
+def waiting(folder: Path) -> list[dict]:
+    """All open offers; one taken at this very moment is left out."""
+    return [item for f in sorted(folder.glob("*.json")) if (item := _read(f))]
+
+
 def unannounced(folder: Path) -> list[dict]:
-    found = [json.loads(f.read_text()) for f in sorted(folder.glob("*.json"))]
-    return [item for item in found if not item["announced"]]
+    return [item for item in waiting(folder) if not item["announced"]]
 
 
 def mark_announced(folder: Path, item: dict) -> None:
@@ -30,9 +41,8 @@ def drop(folder: Path, task: str) -> None:
 
 def take(folder: Path, task: str, key: str = "") -> dict | None:
     """The payload of the open offer, which is then gone."""
-    try:
-        item = json.loads((folder / f"{task}.json").read_text())
-    except (OSError, ValueError):
+    item = _read(folder / f"{task}.json")
+    if item is None:
         return None
     if key and item["key"] != key:
         return None

@@ -35,3 +35,15 @@ def unpushed(repo: str) -> str:
         return ""
     ahead = _git(repo, "rev-list", "--count", "HEAD", "--not", "--remotes")
     return branch if ahead.isdigit() and int(ahead) else ""
+
+
+def subjects(repo: str, limit: int) -> list[str]:
+    """What the unpushed commits say, newest first."""
+    log = _git(repo, "log", "--format=%s", f"-{limit}", "HEAD", "--not", "--remotes")
+    return log.splitlines()
+
+
+def host(repo: str) -> str:
+    address = _git(repo, "remote", "get-url", "origin").lower()
+    known = {"github": "GitHub", "gitlab": "GitLab"}
+    return next((name for key, name in known.items() if key in address), "the server")

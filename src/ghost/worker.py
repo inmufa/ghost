@@ -104,14 +104,17 @@ def make_job(settings: Settings, paths: StatePaths, claimed: Path) -> Job:
 
 
 def engine(job: Job) -> tuple[str, str]:
-    """(model, effort) of a run; the owner's /model choice wins."""
+    """(model, effort) of a run; the owner's own choice wins."""
     if job.is_plan:
         return models.PLAN_MODEL, PLAN_EFFORT
+    own = models.of_task(job.paths, job.item.slug)
     if job.is_router:
-        return ROUTER_MODEL
+        model, effort = ROUTER_MODEL
+        return own or model, effort
     usage = accounts.active_usage(job.paths, job.settings.ACCOUNTS)
     model, effort = policy.pick(job.level, usage)
-    return models.chosen(job.paths) or model, models.effort(job.paths) or effort
+    model = own or models.chosen(job.paths) or model
+    return model, models.effort(job.paths) or effort
 
 
 def environment(job: Job) -> dict[str, str]:

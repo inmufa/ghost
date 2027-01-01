@@ -4,8 +4,10 @@ import asyncio
 
 from aiohttp import web
 
-from ghost.app import door, guard, pages
+from ghost.app import guard, pages
+from ghost.app.access import door
 from ghost.app.context import CONTEXT, Context
+from ghost.app.view import live, messages
 
 HOST = "127.0.0.1"
 MAX_BODY = 256 * 1024
@@ -18,7 +20,8 @@ def build(context: Context) -> web.Application:
     )
     app[CONTEXT] = context
     app.on_response_prepare.append(guard.add_headers)
-    for part in (door, pages):
+    live.attach(app)
+    for part in (door, messages, live, pages):
         app.add_routes(part.routes)
     return app
 

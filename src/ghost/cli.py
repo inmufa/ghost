@@ -33,7 +33,7 @@ from ghost import (
     transcripts,
     venice,
 )
-from ghost.app import web_login
+from ghost.app.access import web_login
 from ghost.bot.topics import link
 from ghost.paths import StatePaths
 from ghost.projects import load_projects

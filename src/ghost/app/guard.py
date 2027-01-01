@@ -9,7 +9,7 @@ from collections.abc import Awaitable, Callable
 
 from aiohttp import web
 
-from ghost.app import cookies, devices
+from ghost.app.access import cookies, devices, init_data
 from ghost.app.context import CONTEXT
 from ghost.app.errors import (
     BROKEN,
@@ -25,6 +25,7 @@ from ghost.app.errors import (
 log = logging.getLogger(__name__)
 Handler = Callable[[web.Request], Awaitable[web.StreamResponse]]
 DEVICE = web.RequestKey("device", devices.Device)
+TELEGRAM = "X-Telegram-Init-Data"
 OPEN_DOORS = frozenset({"/api/door/keys", "/api/door/enter"})
 READS = frozenset({"GET", "HEAD"})
 INLINE = re.compile(r"<(script|style)(?:\s[^>]*)?>(.*?)</\1>", re.DOTALL)
@@ -104,5 +105,11 @@ async def check(request: web.Request, handler: Handler) -> web.StreamResponse:
         device = devices.find(context.paths, token) if token else None
         if device is None:
             raise AppError(SIGNED_OUT)
+        # Telegram accounts on one phone share cookies; only the owner's may use them.
+        if opened_by := request.headers.get(TELEGRAM, ""):
+            settings = context.settings
+            init_data.check(
+                opened_by, context.bot.token, settings.ALLOWED_IDS, signing_in=False
+            )
         request[DEVICE] = device
     return await handler(request)

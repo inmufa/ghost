@@ -3,7 +3,8 @@ import stat
 
 import pytest
 
-from ghost.app import cookies, devices, errors, lockout, password
+from ghost.app import errors
+from ghost.app.access import cookies, devices, lockout, password
 from ghost.bot.callbacks import KnockCb
 
 from .conftest import OWNER, PASSWORD, Page, code_of, sign

@@ -10,8 +10,8 @@ from urllib.parse import urlsplit
 from aiogram import Bot
 from aiohttp import web
 
+from ghost.app.access.lockout import Lockout
 from ghost.app.errors import INVALID, AppError
-from ghost.app.lockout import Lockout
 from ghost.paths import StatePaths
 from ghost.projects import ProjectRegistry
 from ghost.settings import Settings
