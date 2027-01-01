@@ -103,7 +103,7 @@ def prepare(server: Server) -> None:
     say("Server: dependencies and screens")
     server.sh(
         f"cd {CODE} && UV_PROJECT_ENVIRONMENT=~/.local/share/ghost/venv "
-        "uv sync -q --frozen && make -s app >/dev/null "
+        "uv sync -q --frozen && (cd mini-app && npm ci --silent && npm run --silent build >/dev/null) "
         f"&& ln -sfn {Path(PYTHON).parent}/ghost ~/.local/bin/ghost"
     )
     say("Server: speech recognition and the service (left off)")
